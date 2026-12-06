@@ -6,7 +6,7 @@ const el = (tag, cls, html) => { const o = document.createElement(tag); if (cls)
 const MK = { focus:'\u266a', stop:'\u2026', lost:'?', hard:'!', rest:'z',
              away:'\u2192', down:'\u25bc', panic:'!!', out:'\u2015' };
 const STATE = { away:'離席中', withdraw:'ふさぎ込み', panic:'パニック',
-                parked:'クールダウン（終わりまで）', out:'別室' };
+                cool:'クールダウン中', parked:'クールダウン（終わりまで）', out:'別室' };
 
 // ---- 顔アイコン ----
 // assets/faces/face_{id}.png があればそれを使い、無ければコードで描く。

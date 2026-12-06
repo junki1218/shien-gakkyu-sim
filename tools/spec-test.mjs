@@ -1,5 +1,5 @@
 import { createSim } from '../game/src/sim.js';
-import { EVENTS } from '../game/src/data.js';
+import { EVENTS, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN } from '../game/src/data.js';
 const DT = 0.05 / 0.7;
 let ng = 0;
 const ok = (n,c,x='') => { console.log((c?'  OK  ':'  NG  ')+n+(x?'   '+x:'')); if(!c) ng++; };
@@ -30,7 +30,7 @@ console.log('① 安心度は全員 1分に1 下がる');
   const d = sim.s.kids.map((k,i) => +(b[i] - k.calm).toFixed(2));
   ok(`10分たった（実測 ${sim.s.clock.toFixed(1)}分）`, Math.abs(sim.s.clock - 10) < 0.1);
   ok('全員 10以上 下がった（その時間ならではの負担がのる子は少し多い）',
-     d.every(x => x >= 9.9 && x <= 12.5), d.join(' '));
+     d.every(x => x >= CALM_PER_MIN*10 - 0.1 && x <= CALM_PER_MIN*10 + 2.5), d.join(' '));
 }
 
 console.log('② 30を切ると、その子のやり方で崩れる');
@@ -50,7 +50,7 @@ console.log('② 30を切ると、その子のやり方で崩れる');
   mins(sim, 1);
   ok('ユイがふさぎ込んだ', sim.kid('yui').status === 'withdraw', sim.kid('yui').status);
   ok('本人の参加度が0になった', sim.kid('yui').engage === 0);
-  ok('ほかの子は 時間ぶん以外 下がっていない', Math.abs((keiBefore - sim.kid('kei').calm) - 1) < 0.4,
+  ok('ほかの子は 時間ぶん以外 下がっていない', Math.abs((keiBefore - sim.kid('kei').calm) - CALM_PER_MIN) < 0.4,
      (keiBefore - sim.kid('kei').calm).toFixed(2));
 }
 {
@@ -145,6 +145,71 @@ console.log('⑥ 同時に2人がパニックになっても 手段は増えな�
   sim.tick(DT);
   ok('2人目は 同じ手段をとれずゲームオーバー', sim.s.phase === 'result' && !!sim.result().over,
      String(sim.result().over));
+}
+
+console.log('⑦ クールダウンスペース');
+{
+  const sim = fresh(['cooldown']);
+  sim.s.kids.forEach(k => { k.calm = 80; });
+  ok(`席は ${COOL_SEATS} つ`, sim.coolFree() === COOL_SEATS, String(sim.coolFree()));
+  // 自分で避難したばかり（＝しばらく自分では行かない）ことにして、離席させる
+  const rin = sim.kid('rin'); rin.calm = 29.5; rin.coolAt = sim.s.clock;
+  sim.tick(DT);
+  const e = sim.s.ev?.event;
+  const ci = e ? e.choices.findIndex(c => c.cool) : -1;
+  ok('離席の対応に「クールダウンで休ませる」がある', ci >= 0);
+  sim.choose(ci);
+  ok('時間を決める段に進む', sim.s.ev.stage === 'mins', sim.s.ev.stage);
+  ok('選べるのは 5／10／15分', COOL_MINS.join('/') === '5/10/15', COOL_MINS.join('/'));
+  const e0 = rin.engage, c0 = rin.calm;
+  sim.chooseMins(10); sim.resume();
+  ok('クールダウンに入った', rin.status === 'cool', rin.status);
+  ok('10分後に出ると決まった', Math.abs(rin.coolUntil - (sim.s.clock + 10)) < 0.2);
+  mins(sim, 5);
+  ok('中にいるあいだ 参加度が落ちる', rin.engage < e0 - 8, `${e0.toFixed(0)}→${rin.engage.toFixed(0)}`);
+  ok('中にいるあいだ 安心度は上がる', rin.calm > c0 + 8, `${c0.toFixed(0)}→${rin.calm.toFixed(0)}`);
+  ok('決めた時間までは出てこない', rin.status === 'cool', rin.status);
+  mins(sim, 6);
+  ok('決めた時間で自分から出てくる', rin.status === '', rin.status);
+}
+
+console.log('⑧ 定員3と、休んでいる子への声かけ');
+{
+  const sim = fresh(['cooldown']);
+  sim.s.kids.forEach(k => { k.calm = 80; });
+  for (const id of ['haruto','yui','kei']) { const k = sim.kid(id); k.status = 'cool'; k.coolUntil = sim.s.clock + 15; }
+  ok('3人入ると 空きがない', sim.coolFree() === 0, String(sim.coolFree()));
+  clearQueue(sim);
+  const rin = sim.kid('rin'); rin.calm = 29.5; rin.brokeAt = -99; rin.coolAt = sim.s.clock;
+  sim.tick(DT);
+  const e = sim.s.ev?.event;
+  ok('満杯のときは「休ませる」が出ない', !!e && !e.choices.some(c => c.cool),
+     e ? e.choices.length + '択' : '-');
+  clearQueue(sim);
+  const h = sim.kid('haruto'); h.calledAt = -99;
+  ok('休んでいる子にも声をかけられる', sim.callable('haruto') === true);
+  sim.callOn('haruto');
+  const ev = sim.s.ev.event;
+  ok('クールダウン用の対応が出る', ev.title.includes('クールダウン'), ev.title);
+  const bi = ev.choices.findIndex(c => c.back && c.kind !== 'bad');
+  const before = h.calm;
+  sim.choose(bi); sim.resume();
+  ok('声をかけると 席に戻る', h.status === '', h.status);
+  ok('切り上げたぶん 安心度は下がる', h.calm < before, `${before.toFixed(0)}→${h.calm.toFixed(0)}`);
+  ok('1席 空いた', sim.coolFree() === 1, String(sim.coolFree()));
+}
+
+console.log('⑨ 自分で避難する（5分で戻る）');
+{
+  const sim = fresh(['cooldown']);
+  sim.s.kids.forEach(k => { k.calm = 80; });
+  const mei = sim.kid('mei'); mei.calm = 33;
+  sim.tick(DT);
+  ok('つらくなると 自分でクールダウンへ行く', mei.status === 'cool', mei.status);
+  ok(`いるのは ${COOL_SELF}分`, Math.abs(mei.coolUntil - (sim.s.clock + COOL_SELF)) < 0.2);
+  ok('空きは2つに減った', sim.coolFree() === 2, String(sim.coolFree()));
+  mins(sim, COOL_SELF + 1);
+  ok(`${COOL_SELF}分で席に戻る`, mei.status === '', mei.status);
 }
 
 console.log(ng ? `\n${ng}件 NG` : '\nぜんぶ OK');

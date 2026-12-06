@@ -1,5 +1,5 @@
 // 進行役：シミュレーション・3D・画面・音をつなぐ
-import { KIDS, SUPPORTS, TEACHER, DAY_MINUTES } from './data.js';
+import { KIDS, SUPPORTS, TEACHER, DAY_MINUTES, COOL_MINS} from './data.js';
 import { createSim } from './sim.js';
 import { createWorld } from './world.js';
 import { createUI, preloadFaces } from './ui.js';
@@ -64,9 +64,11 @@ function syncWorld(dt) {
       const h = world.people[k.id].home;
       if (world.atHome(k.id)) { world.placeAt(k.id, h[0], h[1]); setPose(k.id, 'down'); }
       else { setPose(k.id, 'idle'); world.walkTo(k.id, h[0], h[1]); }
-    } else if (k.resting || k.status === 'parked') {   // クールダウンスペースで休む
+    } else if (k.status === 'cool' || k.status === 'parked') {   // クールダウンスペースで休む
       setPose(k.id, 'idle');
-      world.walkTo(k.id, COOLDOWN[0] + .2, COOLDOWN[1] - .2);
+      const n = sim.s.kids.filter(o => o.status === 'cool' || o.status === 'parked')
+                          .findIndex(o => o.id === k.id);     // 3人まで入るので ずらして置く
+      world.walkTo(k.id, COOLDOWN[0] + .2, COOLDOWN[1] - .9 + n * .7);
     } else if (k.id === evWho) {
       setPose(k.id, kd.traits.includes('sound') ? 'ears' : 'idle');
     } else if (seated) {
@@ -105,7 +107,9 @@ function talkTeacher() {
 
 function showProfile(id) {
   const k = KIDS.find(x => x.id === id), st = sim.kid(id);
+  const left = Math.max(0, Math.ceil(st.coolUntil - sim.s.clock));
   const where = st.status === 'out'      ? '別室にいる。'
+              : st.status === 'cool'     ? `クールダウンスペースにいる（あと ${left}分）。`
               : st.status === 'parked'   ? 'クールダウンスペースで、終わりまで過ごす。'
               : st.status === 'panic'    ? 'パニックになっている。'
               : st.status === 'away'     ? '席を立っている。'
@@ -117,7 +121,9 @@ function showProfile(id) {
       : `${where}安心度 ${Math.round(st.calm)} ／ 参加度 ${Math.round(st.engage)}（合う支援 ${sim.fitCount(st)} 個）` });
   // 待っているだけでは、1分に1ずつ落ちる安心度に追いつかない。こちらから行ける唯一の手。
   ui.setChoices(sim.callable(id)
-    ? [{ label: st.status === 'withdraw' ? `${k.name}さんに 声をかける` : `${k.name}さんの ようすを見に行く`,
+    ? [{ label: st.status === 'withdraw' ? `${k.name}さんに 声をかける`
+               : st.status === 'cool'     ? `${k.name}さんの ところへ行く`
+               : `${k.name}さんの ようすを見に行く`,
          next:true, onClick: () => { audio.se('click'); if (sim.callOn(id)) enterEvent(); } }]
     : []);
 }
@@ -140,9 +146,24 @@ function enterEvent() {
       label: c.text, min: c.min,
       tag: ready ? '準備した支援' : missing ? '用意していない' : null,
       tagGray: !!missing,
-      onClick: () => { audio.se('click'); sim.choose(i); showChoiceResult(); },
+      onClick: () => { audio.se('click'); sim.choose(i);
+                       if (sim.s.ev.stage === 'mins') showMins(); else showChoiceResult(); },
     };
   }));
+  dirty.panel = true;
+}
+
+// 「クールダウンで休ませる」を選んだあと、何分いてもらうかを決める。
+// 長いほど落ち着くが、そのあいだ参加度は落ちつづける。
+function showMins() {
+  const e = sim.s.ev.event, k = KIDS.find(x => x.id === e.who);
+  ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:true,
+    text:`${k.name}さんを クールダウンスペースで 休ませる。\n何分 いてもらいますか。`,
+    sub:'決めた時間は、そこにいてもらう。長いほど落ち着くが、そのあいだ参加度は落ちつづける。<br>早く戻したくなったら、一覧の名前を押して声をかける（本人の安心度は少し下がる）。' });
+  ui.setChoices(COOL_MINS.map(min => ({
+    label:`${min}分 休ませる`, min,
+    onClick: () => { audio.se('click'); sim.chooseMins(min); showChoiceResult(); },
+  })));
   dirty.panel = true;
 }
 
@@ -153,8 +174,9 @@ function showChoiceResult() {
   const sign = v => (v > 0 ? '+' : '') + Math.round(v);
   const extra = [
     `${k.name}：安心度 ${sign(c.dc)} ／ 参加度 ${sign(c.de)}`,
-    `先生の体力 -${Math.round((c.st ?? 5) + (c.min ?? 0) * 0.8)}`,
-    c.min ? `この対応に ${c.min}分 かかる` : null,
+    `先生の体力 -${c.cost}`,
+    c.min ? `この対応に ${c.min}分 かかった` : null,
+    c.cool ? `${c.mins}分 クールダウンスペースにいる` : null,
   ].filter(Boolean).join('　／　');
   ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:c.kind === 'bad', text:c.res,
     sub:(c.weakened ? '用意していなかったので、その場でなんとかするしかなかった。効果は半分。<br>' : '') + extra });

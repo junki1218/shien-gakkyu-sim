@@ -212,6 +212,7 @@ button{font-family:inherit;cursor:pointer}
 .kid.st-away,.kid.st-panic{border-color:var(--bad);background:#3b2a33}
 .kid.st-withdraw{border-color:#D7A8E0;background:#332a3b}
 .kid.st-out,.kid.st-parked{opacity:.6}
+.kid.st-cool{border-color:#8FD4E8;background:#25333b}
 #overlay-box h2.over{color:#FF9D9D}
 
 /* ---- チュートリアルの図（見に行く・崩れの段階） ---- */

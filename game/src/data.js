@@ -244,8 +244,17 @@ export const LATER_EVENTS = [
 
 // ===== 崩れの段階（2026-12-07）=====
 // 安心度は、だれでも 1分に CALM_PER_MIN ずつ下がる。支援は下がり方をゆるめるだけ。
-export const CALM_PER_MIN = 1.0;   // 1分あたりの、全員共通の下がり
-export const BREAK_LINE   = 30;    // これを切ると、その子の崩れ方（hard）が出る
+export const CALM_PER_MIN = 0.5;   // 1分あたりの、全員共通の下がり
+export const BREAK_LINE   = 30;
+
+// クールダウンスペース。3人までしか入れず、中にいる子は参加度がどんどん落ちる。
+// 休ませるほど落ち着くが、そのぶん授業からは離れる——という取引にしてある。
+export const COOL_SEATS  = 3;          // 同時に入れる人数
+export const COOL_MINS   = [5, 10, 15]; // 送るときに選べる時間（分）
+export const COOL_SELF   = 5;          // 自分で避難したときにいる時間（分）
+export const COOL_LINE   = 34;         // これを切ると、自分でクールダウンへ行く
+export const COOL_CALM   = 2.6;        // 中にいるあいだ、1分あたり安心度が上がる量
+export const COOL_ENGAGE = 2.2;        // 中にいるあいだ、1分あたり参加度が下がる量    // これを切ると、その子の崩れ方（hard）が出る
 export const PANIC_LINE   = 10;    // 離席している子がここを切るとパニック
 export const AWAY_SHOCK   = 5;     // 離席が起きた瞬間、全員の安心度が下がる量（連鎖する）
 export const PANIC_SHOCK  = 10;    // パニックが起きた瞬間、ほかの子の安心度が下がる量
@@ -258,10 +267,10 @@ export const AWAY_EVENT = {
   title: '席を立って出ていこうとする',
   text: '{name}さんが いすを押して立ち上がり、ドアのほうへ歩き出した。\nほかの子の手も止まり、教室がざわついている。',
   choices: [
-    { needs:'cooldown', kind:'prevent', st:3, min:5, stay:'cooldown',
+    { needs:'cooldown', kind:'prevent', st:3, cool:true,
       text:'クールダウンスペースを指さして、「ここで休もう」と伝える',
-      eff:{calm:40,engage:-4}, cls:{calm:4,engage:1},
-      res:'{name}さんは仕切りの中に入り、5分で呼吸が落ち着いた。まわりの子も自分の作業に戻った。' },
+      eff:{calm:14,engage:-4}, cls:{calm:4,engage:1},
+      res:'{name}さんは仕切りの中に入った。まわりの子も自分の作業に戻った。\n{min}分たったら、自分で出てくる。' },
     { needs:'schedule', kind:'prevent', st:3,
       text:'予定表のところへ連れて行き、次にすることを指で示す',
       eff:{calm:36,engage:4}, cls:{calm:3,engage:1},
@@ -320,10 +329,36 @@ export const WITHDRAW_EVENT = {
       text:'「どうしたの」と理由をたずねる',
       eff:{calm:8,engage:6}, cls:{calm:0,engage:0},
       res:'{name}さんは首を横に振った。理由を言えるなら、もう言っている。' },
+    { needs:'cooldown', kind:'prevent', st:3, cool:true,
+      text:'「むこうで すこし休もうか」と、クールダウンスペースへさそう',
+      eff:{calm:12,engage:0}, cls:{calm:0,engage:0},
+      res:'{name}さんは黙って立ち上がり、仕切りの中に入った。\n{min}分たったら、自分で出てくる。' },
     { needs:null, kind:'bad', st:4,
       text:'いまは置いておき、ほかの子を見る',
       eff:{calm:-6,engage:0}, cls:{calm:0,engage:0},
       res:'{name}さんはそのまま伏せていた。だれにも迷惑をかけない子が、いちばん後まわしになる。' },
+  ],
+};
+
+// クールダウンスペースにいる子の名前を押したときに出る対応。
+// 中にいるあいだ参加度は落ちつづけるので、いつ戻すかを決めるのはプレイヤー。
+// 決めた時間より早く戻すこともできるが、切り上げたぶん本人の安心度は下がる。
+export const COOL_EVENT = {
+  title: 'クールダウンスペースにいる',
+  text: '{name}さんは仕切りの中にいる。息は落ち着いてきた。\nその間も授業は進んでいて、{name}さんの手は止まったままだ。',
+  choices: [
+    { needs:null, kind:'onsite', st:4, back:true,
+      text:'「そろそろ もどろうか」と声をかけて、席へさそう',
+      eff:{calm:-7,engage:12}, cls:{calm:0,engage:0},
+      res:'{name}さんは仕切りから出て、席に戻った。\n休みを切り上げたぶん、気持ちは少し下を向いている。' },
+    { needs:null, kind:'prevent', st:2,
+      text:'「あと すこし いていいよ」と、残りの時間を伝える',
+      eff:{calm:8,engage:0}, cls:{calm:0,engage:0},
+      res:'{name}さんは小さくうなずいた。休むことにも終わりが見えると、安心して休める。' },
+    { needs:null, kind:'bad', st:3, back:true,
+      text:'「みんな やってるよ」と、いま戻るように言う',
+      eff:{calm:-18,engage:5}, cls:{calm:0,engage:0},
+      res:'{name}さんは立ち上がったが、顔は下を向いたままだった。\n休んだことが、よくないことになってしまった。' },
   ],
 };
 
