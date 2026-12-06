@@ -1,19 +1,40 @@
-# 支援学級シミュレーションゲーム（企画段階）
+# 支援学級シミュレーションゲーム
 
 教員研修用のリアルタイムシミュレーションゲーム。特別支援学級（自閉症・情緒障害学級）の1日を舞台に、事前の環境調整とその場の声かけで、子どもたちが安心して過ごせる教室をつくる。
 
-![プレイ中の教室（画面イメージ）](docs/images/classroom-play.png)
+遊べるたたき台が `game/` にある。準備フェーズ → 時間の流れ → イベントで一時停止 → 選択 → 結果と振り返り、までひと通り動く。
+
+![イベント発生](docs/images/game-event.jpg)
+
+## 遊ぶ
+
+```
+python -m http.server 8788 --directory game
+```
+
+ブラウザで `http://localhost:8788/` を開く。操作はクリックだけ。1プレイは約8分（ゲーム内では8:40〜12:00）。
+
+three.js は CDN から読んでいる。オフラインで使うときは `game/` で `npm install three` して、`game/index.html` の importmap を `./node_modules/` に向ける。
 
 ## 中身
 
-- [docs/plan.md](docs/plan.md)：企画まとめ（目的、ゲーム設計、画面、技術選定、決定事項と未決事項）
+- [docs/plan.md](docs/plan.md)：企画まとめ（目的、ゲーム設計、画面、技術選定、決定事項と未決事項、たたき台の内容）
 - [docs/assets-and-licenses.md](docs/assets-and-licenses.md)：使用素材とライセンス
-- `docs/images/`：画面イメージ用の3D描画
-- `prototype/`：画面イメージを描いたThree.jsのコード（ゲーム本体ではない）
+- `game/`：遊べるたたき台
+  - `src/data.js`：子ども6人・支援カード6種・イベント8件。**文面と数値を直すのはここだけでよい**
+  - `src/sim.js`：時間の流れと、安心度・参加度の計算
+  - `src/world.js`：3Dの教室とキャラクター（外部モデルを使わず、すべてコードで作っている）
+  - `src/ui.js`：上部バー・右パネル・セリフ欄・結果画面
+- `docs/images/`：画面イメージと、たたき台の画面
+- `prototype/`：企画段階に画面イメージを描いたThree.jsのコード（ゲーム本体ではない）
 
-## 試作の描画を動かすには
+## たたき台の遊び方
 
-1. `prototype/` で `npm install`
-2. Kenney Mini Characters の `character-*.glb` と `Textures/colormap.png` を `prototype/models/` に置く
-3. `prototype/` で簡易サーバーを起動（例：`python3 -m http.server 8765`）し、`scene.html?scene=play` を開く
-   - `scene` は `prep`／`play`／`event` を切り替えられる
+1. **準備フェーズ**：6ポイントぶんの支援カードを教室に置く。カードは合計9ポイントぶんあるので、全部は置けない。子どもの名前を押すとプロフィールが出る
+2. **プレイ中**：時間割に沿って時間が流れる。頭上のマークが状態（♪集中／…手が止まった／?迷っている／!つらい／z休けい中）
+3. **イベント**：自動で止まり、対象の子にスポットが当たる。選択肢4つのうち、準備した支援を使うものには印が付く。用意していない支援を選ぶと効果は半分
+4. **結果**：安心度・参加度がどちらも60以上でクリア。選んだ対応の一覧と、予防が効いた回数が出る
+
+## 試作の描画（prototype/）を動かすには
+
+企画段階に画面イメージを描いたコード。Kenney Mini Characters の `character-*.glb` と `Textures/colormap.png` を `prototype/models/` に置かないと動かない。`game/` のほうは外部ファイルが要らない。

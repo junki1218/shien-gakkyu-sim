@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>支援学級シミュレーション（たたき台）</title>
+<link rel="stylesheet" href="style.css">
+<!-- three.js は CDN から読む。オフラインで使う場合は game/ で `npm install three` して
+     下の2行を "./node_modules/three/build/three.module.js" と
+     "./node_modules/three/examples/jsm/" に書き換える。 -->
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="app">
+
+  <header id="topbar">
+    <div class="clock"><span id="clock">8:40</span></div>
+    <div id="timetable" class="timetable"></div>
+    <div class="gauges">
+      <div class="gauge"><span class="glabel">安心度</span>
+        <div class="gbar"><i id="gauge-calm" class="calm"></i></div><span id="gnum-calm" class="gnum">0</span></div>
+      <div class="gauge"><span class="glabel">参加度</span>
+        <div class="gbar"><i id="gauge-engage" class="engage"></i></div><span id="gnum-engage" class="gnum">0</span></div>
+    </div>
+    <div id="speed" class="speed">
+      <button data-speed="0" title="一時停止">&#10073;&#10073;</button>
+      <button data-speed="1" class="on" title="ふつう">&#9654;</button>
+      <button data-speed="2" title="2倍速">&#9654;&#9654;</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <div id="canvas-wrap"></div>
+    <div id="paused-badge" class="hidden">一時停止中</div>
+    <div id="phase-badge">準備フェーズ</div>
+  </main>
+
+  <aside id="panel"></aside>
+
+  <footer id="dialogue">
+    <div id="speaker"><canvas id="face" width="112" height="112"></canvas><div id="speaker-name">　</div></div>
+    <div id="talk"></div>
+    <div id="choices"></div>
+  </footer>
+
+</div>
+
+<div id="overlay" class="hidden"><div id="overlay-box"></div></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

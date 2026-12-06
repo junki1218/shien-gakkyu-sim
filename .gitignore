@@ -2,3 +2,4 @@ node_modules/
 prototype/models/
 prototype/out/
 __pycache__/
+.claude/

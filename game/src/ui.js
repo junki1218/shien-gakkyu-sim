@@ -1,0 +1,169 @@
+// 画面（上部バー・右パネル・セリフ欄・結果）
+import { KIDS, SUPPORTS, TIMETABLE, PREP_POINTS } from './data.js';
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, html) => { const o = document.createElement(tag); if (cls) o.className = cls; if (html != null) o.innerHTML = html; return o; };
+const look = id => KIDS.find(k => k.id === id)?.look;
+
+// ---- 顔アイコン（2Dキャンバスで描く）----
+export function drawFace(cv, lk, teacher=false) {
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.clearRect(0,0,W,H);
+  c.fillStyle = '#D9E6F5'; c.fillRect(0,0,W,H);
+  if (!lk) return;
+  const cx = W/2, cy = H*0.52, r = W*0.30;
+  c.fillStyle = lk.shirt;                                   // 肩
+  c.beginPath(); c.ellipse(cx, H*1.02, W*0.40, H*0.26, 0, Math.PI, 0); c.fill();
+  c.fillStyle = lk.skin;                                    // 顔
+  c.beginPath(); c.ellipse(cx, cy, r, r*1.04, 0, 0, Math.PI*2); c.fill();
+  c.fillStyle = lk.hair;                                    // 髪
+  c.beginPath(); c.ellipse(cx, cy-r*0.12, r*1.04, r*0.95, 0, Math.PI, 0); c.fill();
+  if (lk.style === 'twin') { [-1,1].forEach(s=>{ c.beginPath(); c.arc(cx+s*r*0.98, cy, r*0.3, 0, 7); c.fill(); }); }
+  if (lk.style === 'long') { c.beginPath(); c.ellipse(cx, cy+r*0.3, r*1.06, r*1.1, 0, 0, Math.PI); c.fill(); }
+  if (lk.style === 'bob')  { [-1,1].forEach(s=>{ c.beginPath(); c.ellipse(cx+s*r*0.92, cy+r*0.15, r*0.26, r*0.5, 0, 0, 7); c.fill(); }); }
+  if (lk.style === 'spike'){ for (let i=-1;i<2;i++){ c.beginPath(); c.arc(cx+i*r*0.42, cy-r*0.92, r*0.22, 0, 7); c.fill(); } }
+  if (lk.style === 'pony') { c.beginPath(); c.arc(cx-r*1.05, cy-r*0.1, r*0.3, 0, 7); c.fill(); }
+  c.fillStyle = '#2A2430';                                  // 目と口
+  [-1,1].forEach(s=>{ c.beginPath(); c.ellipse(cx+s*r*0.36, cy+r*0.08, r*0.1, r*0.13, 0, 0, 7); c.fill(); });
+  c.beginPath(); c.ellipse(cx, cy+r*0.52, r*0.17, r*0.07, 0, 0, 7); c.fill();
+  if (teacher) { c.strokeStyle='#2A2430'; c.lineWidth=2;    // 大人はめがね
+    [-1,1].forEach(s=>{ c.beginPath(); c.arc(cx+s*r*0.36, cy+r*0.08, r*0.22, 0, 7); c.stroke(); }); }
+}
+
+export function createUI(handlers) {
+  const stage = $('stage');
+  const spot = el('div','spot');
+  Object.assign(spot.style, { position:'absolute', inset:'0', pointerEvents:'none', display:'none', transition:'background .25s' });
+  stage.appendChild(spot);
+
+  // 上部の時間割チップ
+  const ttWrap = $('timetable');
+  TIMETABLE.forEach(t => ttWrap.appendChild(el('div','tt', t.label)));
+
+  $('speed').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (b) handlers.onSpeed(+b.dataset.speed);
+  });
+
+  function renderTop(sim) {
+    const s = sim.s;
+    $('clock').textContent = sim.timeLabel();
+    const cur = sim.seg();
+    [...ttWrap.children].forEach((n,i) => {
+      const t = TIMETABLE[i];
+      n.className = 'tt' + (t === cur && s.phase !== 'prep' ? ' now' : s.clock >= t.to ? ' done' : '');
+    });
+    const c = sim.avg('calm'), e = sim.avg('engage');
+    $('gauge-calm').style.width = c + '%';   $('gnum-calm').textContent = c;
+    $('gauge-engage').style.width = e + '%'; $('gnum-engage').textContent = e;
+    [...$('speed').children].forEach(b => b.classList.toggle('on', +b.dataset.speed === s.speed));
+    $('speed').style.opacity = s.phase === 'play' ? 1 : .45;
+    $('paused-badge').classList.toggle('hidden', !(s.phase === 'event' || (s.phase === 'play' && s.speed === 0)));
+    $('phase-badge').textContent =
+      s.phase === 'prep' ? '準備フェーズ' : s.phase === 'result' ? '1日のおわり' : cur.label;
+  }
+
+  function renderPanel(sim) {
+    const s = sim.s, p = $('panel'); p.replaceChildren();
+    if (s.phase === 'prep') {
+      const h = el('div','ph','<span>支援カードを置く</span>');
+      h.appendChild(el('span','pts', `のこり ${sim.pointsLeft()} / ${PREP_POINTS} pt`));
+      p.appendChild(h);
+      SUPPORTS.forEach(sp => {
+        const on = sim.has(sp.id), afford = sp.cost <= sim.pointsLeft();
+        const card = el('div','card' + (on ? ' on' : afford ? '' : ' off'));
+        card.innerHTML = `<div class="cn"><span>${sp.name}</span><span class="cc">${sp.cost} pt</span></div>
+                          <div class="cd">${sp.desc}</div>`;
+        card.onclick = () => handlers.onToggle(sp.id);
+        p.appendChild(card);
+      });
+      p.appendChild(el('div','hr'));
+      const go = el('button','go','じゅぎょうを はじめる');
+      go.onclick = handlers.onStart; p.appendChild(go);
+      p.appendChild(el('div','note',
+        '置ける数には限りがあります。だれの、どの苦手に備えるかを選んでください。<br>' +
+        '子どもの名前を押すと、プロフィールが下に出ます。'));
+      const h2 = el('div','ph','<span>子どもたち</span><small>押すと見られます</small>');
+      h2.style.marginTop = '14px'; p.appendChild(h2);
+      KIDS.forEach(k => {
+        const row = el('div','kid', `<div class="kn"><span>${k.name}</span><span class="mark">…</span></div>
+                                     <div class="cd">にがて：${k.profile.nigate}</div>`);
+        row.onclick = () => handlers.onKid(k.id); p.appendChild(row);
+      });
+    } else {
+      p.appendChild(el('div','ph','<span>子どもたち</span><small>安心度 / 参加度</small>'));
+      const spotId = s.ev?.event.who;
+      s.kids.forEach(k => {
+        const row = el('div','kid' + (k.id === spotId ? ' spot' : ''));
+        const mk = { focus:'\u266a', stop:'\u2026', lost:'?', hard:'!', rest:'z' }[k.mark] || '';
+        row.innerHTML = `<div class="kn"><span>${k.name}${k.resting ? '（休けい中）' : ''}</span><span class="mark">${mk}</span></div>
+          <div class="bars">
+            <div class="row"><b>安心</b><span class="mini"><i style="width:${k.calm}%;background:var(--calm)"></i></span>${Math.round(k.calm)}</div>
+            <div class="row"><b>参加</b><span class="mini"><i style="width:${k.engage}%;background:var(--engage)"></i></span>${Math.round(k.engage)}</div>
+          </div>`;
+        row.onclick = () => handlers.onKid(k.id);
+        p.appendChild(row);
+      });
+      p.appendChild(el('div','hr'));
+      p.appendChild(el('div','ph','<span>置いた支援</span>'));
+      const box = el('div','placed');
+      if (s.placed.length) s.placed.forEach(id => box.appendChild(el('span','chip', sim.support(id).name)));
+      else box.appendChild(el('span','chip none','なし'));
+      p.appendChild(box);
+    }
+  }
+
+  function setTalk(name, lk, text, sub, teacher=false) {
+    $('speaker-name').textContent = name || '　';
+    drawFace($('face'), lk, teacher);
+    $('talk').innerHTML = text + (sub ? `<span class="sub">${sub}</span>` : '');
+  }
+
+  function setChoices(list) {
+    const box = $('choices'); box.replaceChildren();
+    list.forEach(c => {
+      const b = el('button', c.next ? 'next' : '', (c.tag ? `<span class="tag${c.tagGray ? ' gray' : ''}">${c.tag}</span>` : '') + c.label);
+      b.onclick = c.onClick; box.appendChild(b);
+    });
+  }
+
+  function setSpot(pos) {
+    if (!pos) { spot.style.display = 'none'; return; }
+    spot.style.display = 'block';
+    spot.style.background = `radial-gradient(circle 140px at ${pos.x}px ${pos.y}px, rgba(255,226,160,.12) 0 38%, rgba(10,14,24,.72) 100%)`;
+  }
+
+  function showResult(sim, onRestart) {
+    const r = sim.result(), s = sim.s;
+    const box = $('overlay-box');
+    const rows = s.log.map(l => {
+      const badge = l.kind === 'prevent' ? '<span style="color:#7FD6A8">予防が効いた</span>'
+                  : l.kind === 'weak'    ? '<span style="color:#F2C14E">用意がなく半分だけ</span>'
+                  : l.kind === 'onsite'  ? '<span style="color:#BFD6F7">その場でしのいだ</span>'
+                  :                        '<span style="color:#E07A7A">つらくさせた</span>';
+      return `<tr><td>${l.at}</td><td>${l.who}</td><td>${l.title}</td><td>${l.text}</td><td>${badge}</td></tr>`;
+    }).join('');
+    const kidRows = s.kids.map(k =>
+      `<tr><td>${k.name}</td><td>${Math.round(k.calm)}</td><td>${Math.round(k.engage)}</td></tr>`).join('');
+    box.innerHTML = `
+      <h2>${r.cleared ? 'クリア' : '1日おわり'}：安心度 ${r.calm} ／ 参加度 ${r.engage}</h2>
+      <div class="rank">${r.rank}（クリアは両方 ${r.line} 以上）</div>
+      <div class="tally">
+        <div>予防が効いた<b>${r.tally.prevent}</b>回</div>
+        <div>その場でしのいだ<b>${r.tally.onsite}</b>回</div>
+        <div>用意がなく半分だけ<b>${r.tally.weak}</b>回</div>
+        <div>つらくさせた<b>${r.tally.bad}</b>回</div>
+      </div>
+      <h3>置いた支援</h3>
+      <div class="placed">${s.placed.length ? s.placed.map(id=>`<span class="chip">${sim.support(id).name}</span>`).join('') : '<span class="chip none">なし</span>'}</div>
+      <h3>一人ひとりの終わりの状態</h3>
+      <table class="rt"><tr><th>名前</th><th>安心度</th><th>参加度</th></tr>${kidRows}</table>
+      <h3>選んだ対応（${s.log.length}件）</h3>
+      <table class="rt"><tr><th>時刻</th><th>対象</th><th>できごと</th><th>選んだ対応</th><th>結果</th></tr>${rows}</table>
+      <div class="hr"></div>
+      <button class="go" id="again">もう一度、準備からやる</button>`;
+    $('overlay').classList.remove('hidden');
+    $('again').onclick = () => { $('overlay').classList.add('hidden'); onRestart(); };
+  }
+
+  return { renderTop, renderPanel, setTalk, setChoices, setSpot, showResult, look };
+}
