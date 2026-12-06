@@ -68,7 +68,7 @@ function syncWorld(dt) {
       setPose(k.id, 'idle');
       const n = sim.s.kids.filter(o => o.status === 'cool' || o.status === 'parked')
                           .findIndex(o => o.id === k.id);     // 3人まで入るので ずらして置く
-      world.walkTo(k.id, COOLDOWN[0] + .2, COOLDOWN[1] - .9 + n * .7);
+      world.walkTo(k.id, COOLDOWN[0] + .25, COOLDOWN[1] - .6 + n * .6);  // 仕切りの中に収まる3か所
     } else if (k.id === evWho) {
       setPose(k.id, kd.traits.includes('sound') ? 'ears' : 'idle');
     } else if (seated) {
@@ -161,7 +161,7 @@ function showMins() {
     text:`${k.name}さんを クールダウンスペースで 休ませる。\n何分 いてもらいますか。`,
     sub:'決めた時間は、そこにいてもらう。長いほど落ち着くが、そのあいだ参加度は落ちつづける。<br>早く戻したくなったら、一覧の名前を押して声をかける（本人の安心度は少し下がる）。' });
   ui.setChoices(COOL_MINS.map(min => ({
-    label:`${min}分 休ませる`, min,
+    label:`${min}分 休ませる`,          // 「〇分」のタグは時計が進む印なので、ここでは付けない
     onClick: () => { audio.se('click'); sim.chooseMins(min); showChoiceResult(); },
   })));
   dirty.panel = true;
