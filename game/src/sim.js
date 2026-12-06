@@ -44,13 +44,20 @@ export function createSim() {
   // 先生の体力が切れてくると、同じ対応でも効きが悪くなる
   const tired = () => s.stamina >= 35 ? 1 : s.stamina >= 18 ? 0.75 : 0.55;
 
+  // 安心度は、何もしなければ下がりつづける。
+  // 学校にいるだけで気を張っている、というのが出発点。合った支援はその下がり方をゆるめるが、
+  // 時間が経つだけで安心度が「上がる」ことはない（上げられるのは対応と休けいだけ）。
+  const CALM_BASE = -0.20;   // 1分あたりの、ただ過ごしているだけで減るぶん
+  const CALM_EASE = 0.055;   // 合った支援1つが、下がり方をゆるめる量
+  const CALM_CAP  = -0.035;  // どれだけ整えても、これより上向きにはならない
+
   // ---- 毎フレームの変化（dt = ゲーム内の分）----
   function drift(dt) {
     const k2 = seg().kind;
     s.stamina = Math.max(0, s.stamina - 0.12 * dt);
     for (const k of s.kids) {
       const fit = fitCount(k);
-      let dc = -0.075, de = 0;                               // 1日ぶんの疲れ
+      let dc = CALM_BASE, de = 0;
 
       if (k2 === 'arrive') {
         if (k.traits.includes('crowd') || k.traits.includes('sound'))
@@ -67,8 +74,8 @@ export function createSim() {
         if (k.traits.includes('sound'))     dc -= has('earmuff') || has('seat') ? 0.04 : 0.19;
       }
 
-      dc += fit * 0.050;                                     // 合った支援がある安心感
-      de += fit * 0.035;
+      dc = Math.min(CALM_CAP, dc + fit * CALM_EASE);         // 合った支援は下がり方をゆるめるだけ
+      de += fit * 0.035;                                     // 参加度のほうは、支援で上向きになる
 
       // 休けい（自分で避難する／「〇分休む」対応で送られた）
       if (k.restUntil > s.clock) k.resting = true;
