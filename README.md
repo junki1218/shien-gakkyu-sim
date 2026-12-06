@@ -8,11 +8,15 @@
 
 ## 遊ぶ
 
+**https://junki1218.github.io/shien-gakkyu-sim/game/**
+
+ブラウザで開くだけ。操作はクリックだけで、1プレイは約8分（ゲーム内では8:40〜12:00）。研修で配るときはこのURLを伝える。
+
+手元で動かす場合は、リポジトリを取得して簡易サーバーを立てる（`index.html` を直接開くと、ES モジュールが読めず真っ白になる）。
+
 ```
 python -m http.server 8788 --directory game
 ```
-
-ブラウザで `http://localhost:8788/` を開く。操作はクリックだけ。1プレイは約8分（ゲーム内では8:40〜12:00）。
 
 three.js は CDN から読んでいる。オフラインで使うときは `game/` で `npm install three` して、`game/index.html` の importmap を `./node_modules/` に向ける。
 
