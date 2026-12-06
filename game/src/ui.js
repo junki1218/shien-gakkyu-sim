@@ -3,7 +3,10 @@ import { KIDS, SUPPORTS, TIMETABLE, PREP_POINTS, TEACHER, FACES_READY, FACES_WOR
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const o = document.createElement(tag); if (cls) o.className = cls; if (html != null) o.innerHTML = html; return o; };
-const MK = { focus:'\u266a', stop:'\u2026', lost:'?', hard:'!', rest:'z' };
+const MK = { focus:'\u266a', stop:'\u2026', lost:'?', hard:'!', rest:'z',
+             away:'\u2192', down:'\u25bc', panic:'!!', out:'\u2015' };
+const STATE = { away:'離席中', withdraw:'ふさぎ込み', panic:'パニック',
+                parked:'クールダウン（終わりまで）', out:'別室' };
 
 // ---- 顔アイコン ----
 // assets/faces/face_{id}.png があればそれを使い、無ければコードで描く。
@@ -145,7 +148,9 @@ export function createUI(handlers) {
       const spotId = s.ev?.event.who;
       s.kids.forEach(k => {
         const row = el('div','kid' + (k.id === spotId ? ' spot' : ''));
-        row.innerHTML = `<div class="kn"><span>${k.name}${k.resting ? '（休けい中）' : ''}</span><span class="mark">${MK[k.mark] || ''}</span></div>
+        const st = STATE[k.status] || (k.resting ? '休けい中' : '');
+        if (k.status) row.classList.add('st-' + k.status);
+        row.innerHTML = `<div class="kn"><span>${k.name}${st ? `<small>（${st}）</small>` : ''}</span><span class="mark">${MK[k.mark] || ''}</span></div>
           <div class="bars">
             <div class="row"><b>安心</b><span class="mini"><i style="width:${k.calm}%;background:var(--calm)"></i></span>${Math.round(k.calm)}</div>
             <div class="row"><b>参加</b><span class="mini"><i style="width:${k.engage}%;background:var(--engage)"></i></span>${Math.round(k.engage)}</div>
@@ -184,6 +189,13 @@ export function createUI(handlers) {
     spot.style.background = `radial-gradient(circle 140px at ${pos.x}px ${pos.y}px, rgba(255,226,160,.12) 0 38%, rgba(10,14,24,.72) 100%)`;
   }
 
+  // そっと出る知らせ（ふさぎ込みなど、手を止めさせないもの）
+  let flashT = 0;
+  function flash(text) {
+    const n = $('notice'); n.textContent = text; n.classList.remove('hidden');
+    clearTimeout(flashT); flashT = setTimeout(() => n.classList.add('hidden'), 4200);
+  }
+
   function setSound(on) { $('sound').classList.toggle('on', on); $('sound').innerHTML = on ? '&#9834;' : '&#9834;&#769;'; }
 
   function showResult(sim, onRestart) {
@@ -199,8 +211,8 @@ export function createUI(handlers) {
     const kidRows = s.kids.map(k =>
       `<tr><td>${k.name}</td><td>${Math.round(k.calm)}</td><td>${Math.round(k.engage)}</td></tr>`).join('');
     $('overlay-box').innerHTML = `
-      <h2>${r.cleared ? 'クリア' : '1時間目おわり'}：安心度 ${r.calm} ／ 参加度 ${r.engage} ／ 先生の体力 ${r.stamina}</h2>
-      <div class="rank">${r.rank}（クリアは安心度・参加度の両方が ${r.line} 以上）<br>${r.note}</div>
+      <h2 class="${r.over ? 'over' : ''}">${r.over ? 'ゲームオーバー' : r.cleared ? 'クリア' : '1時間目おわり'}：安心度 ${r.calm} ／ 参加度 ${r.engage} ／ 先生の体力 ${r.stamina}</h2>
+      <div class="rank">${r.over ? '' : r.rank + `（クリアは安心度・参加度の両方が ${r.line} 以上）<br>`}${r.note}</div>
       <div class="tally">
         <div>予防が効いた<b>${r.tally.prevent}</b>回</div>
         <div>その場でしのいだ<b>${r.tally.onsite}</b>回</div>
@@ -219,5 +231,5 @@ export function createUI(handlers) {
     $('again').onclick = () => { $('overlay').classList.add('hidden'); onRestart(); };
   }
 
-  return { renderTop, renderPanel, setTalk, setChoices, setSpot, setSound, showResult, TEACHER };
+  return { renderTop, renderPanel, setTalk, setChoices, setSpot, setSound, showResult, flash, TEACHER };
 }

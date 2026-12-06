@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const MARK = { focus:'\u266a', stop:'\u2026', lost:'?', hard:'!', rest:'z' };
+const MARK = { focus:'\u266a', stop:'\u2026', lost:'?', hard:'!', rest:'z',
+               away:'\u2192', down:'\u25bc', panic:'!!', out:'\u2015' };
 
 export function createWorld(container, kidsData, supportsData) {
   const renderer = new THREE.WebGLRenderer({ antialias:true });
@@ -168,7 +169,7 @@ export function createWorld(container, kidsData, supportsData) {
 
   function setPose(id, pose) {
     const p = people[id]; if (!p) return; p.pose = pose;
-    const sit = pose === 'sit';
+    const sit = pose === 'sit' || pose === 'down';
     p.lL.rotation.x = p.lR.rotation.x = sit ? -Math.PI/2 : 0;
     p.lL.position.set(-.12, sit ? .30 : .12, sit ? .14 : 0);
     p.lR.position.set( .12, sit ? .30 : .12, sit ? .14 : 0);
@@ -183,12 +184,20 @@ export function createWorld(container, kidsData, supportsData) {
   function placeAt(id, x, z) { const p = people[id]; if (!p) return; p.pos = [x,z]; p.target = null; p.g.position.x = x; p.g.position.z = z; }
   function goHome(id) { const p = people[id]; if (p) walkTo(id, p.home[0], p.home[1]); }
   function atHome(id) { const p = people[id]; return Math.hypot(p.pos[0]-p.home[0], p.pos[1]-p.home[1]) < .12; }
+  function setVisible(id, on) { const p = people[id]; if (p) p.g.visible = on; }
+  function setHelper(on) { helper.g.visible = on; }
   function setMark(id, key, color) { const p = people[id]; if (p) p.mark.draw(p.name, MARK[key] || '', color); }
   function setProps(ids) { for (const k in props) props[k].visible = ids.includes(k); }
 
   function anim(p, dt, moving) {
     p.t += dt;
-    if (p.pose === 'sit') {
+    if (p.pose === 'down') {                                       // ふさぎ込み：机に伏せる
+      p.g.position.y = .20;
+      p.hgrp.rotation.x = .62; p.hgrp.rotation.z = Math.sin(p.t*.5+p.ph)*.02;
+      p.aL.rotation.x = -1.35; p.aR.rotation.x = -1.35;
+      p.aL.rotation.z = .35;   p.aR.rotation.z = -.35;
+      p.g.rotation.y = 0;
+    } else if (p.pose === 'sit') {
       const w = Math.max(0, Math.sin(p.t * .33 * p.spd + p.ph));   // 書く → 少し休む をくり返す
       const q = p.t * 4.4 * p.spd + p.ph;
       p.g.position.y = .20 + Math.sin(p.t*1.8)*.006;
@@ -265,5 +274,6 @@ export function createWorld(container, kidsData, supportsData) {
     return { x:(v.x+1)/2*container.clientWidth, y:(1-v.y)/2*container.clientHeight };
   }
 
-  return { step, render, resize, setPose, setMark, setProps, walkTo, placeAt, goHome, atHome, screenOf, people };
+  return { step, render, resize, setPose, setMark, setProps, walkTo, placeAt, goHome, atHome,
+           screenOf, setVisible, setHelper, people };
 }

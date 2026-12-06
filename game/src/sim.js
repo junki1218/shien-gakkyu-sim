@@ -1,6 +1,8 @@
 // ゲームの進行と、安心度・参加度・先生の体力の計算。
 import { KIDS, SUPPORTS, EVENTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, CLEAR_LINE,
-         STAMINA_MAX, START_HOUR, START_MIN } from './data.js';
+         STAMINA_MAX, STAMINA_COST_RATE, START_HOUR, START_MIN,
+         CALM_PER_MIN, BREAK_LINE, PANIC_LINE, AWAY_SHOCK, PANIC_SHOCK, BACK_LINE, BREAK_COOL, CALL_COOL,
+         AWAY_EVENT, WITHDRAW_EVENT, PANIC_EVENT, CHECKIN_EVENT } from './data.js';
 
 const clamp = v => Math.max(0, Math.min(100, v));
 
@@ -13,7 +15,14 @@ export function createSim() {
     stamina: STAMINA_MAX,   // 先生の体力
     placed: [],
     kids: KIDS.map(k => ({ id:k.id, name:k.name, calm:k.calm, engage:k.engage,
-                           traits:k.traits, mark:'', resting:false, restUntil:0 })),
+                           traits:k.traits, hard:k.hard, mark:'', resting:false, restUntil:0,
+                           status:'',          // '' | away（離席）| withdraw（ふさぎ込み）
+                                               //    | parked（クールダウンで終わりまで）| out（別室）
+                           brokeAt:-99, calledAt:-99 })),
+    means: { t2:true, cooldown:false },   // パニックに使える手段。1回使うと二度と使えない
+    queue: [],                            // 離席・パニックで割り込む対応
+    notice: null,                         // 画面にそっと出す知らせ（ふさぎ込みなど）
+    over: null,                           // ゲームオーバーになった子の名前
     fired: [],
     log: [],
     ev: null,
@@ -44,20 +53,20 @@ export function createSim() {
   // 先生の体力が切れてくると、同じ対応でも効きが悪くなる
   const tired = () => s.stamina >= 35 ? 1 : s.stamina >= 18 ? 0.75 : 0.55;
 
-  // 安心度は、何もしなければ下がりつづける。
-  // 学校にいるだけで気を張っている、というのが出発点。合った支援はその下がり方をゆるめるが、
-  // 時間が経つだけで安心度が「上がる」ことはない（上げられるのは対応と休けいだけ）。
-  const CALM_BASE = -0.20;   // 1分あたりの、ただ過ごしているだけで減るぶん
-  const CALM_EASE = 0.055;   // 合った支援1つが、下がり方をゆるめる量
-  const CALM_CAP  = -0.035;  // どれだけ整えても、これより上向きにはならない
+  // 安心度は、だれでも 1分に CALM_PER_MIN（data.js）ずつ下がる。
+  // 支援が減らすのは「その時間ならではの負担」のほうで、この1分1の下がりは消せない。
+  // 上げられるのは、できごとへの対応と、クールダウンでの休けいだけ。
 
   // ---- 毎フレームの変化（dt = ゲーム内の分）----
   function drift(dt) {
     const k2 = seg().kind;
     s.stamina = Math.max(0, s.stamina - 0.12 * dt);
     for (const k of s.kids) {
+      // 教室の外（別室）と、終わりまでクールダウンにいる子は、授業の流れの外にいる
+      if (k.status === 'out')    { k.calm = clamp(k.calm + 0.6 * dt); k.engage = 0; k.mark = markOf(k); continue; }
+      if (k.status === 'parked') { k.calm = clamp(k.calm + 1.8 * dt); k.engage = 0; k.mark = markOf(k); continue; }
       const fit = fitCount(k);
-      let dc = CALM_BASE, de = 0;
+      let dc = -CALM_PER_MIN, de = 0;          // だれでも、1分に CALM_PER_MIN ずつ下がる
 
       if (k2 === 'arrive') {
         if (k.traits.includes('crowd') || k.traits.includes('sound'))
@@ -74,25 +83,102 @@ export function createSim() {
         if (k.traits.includes('sound'))     dc -= has('earmuff') || has('seat') ? 0.04 : 0.19;
       }
 
-      dc = Math.min(CALM_CAP, dc + fit * CALM_EASE);         // 合った支援は下がり方をゆるめるだけ
+      // 合った支援は、上の「その時間ならではの負担」を小さくする（1分1の下がりは だれでも同じ）
       de += fit * 0.035;                                     // 参加度のほうは、支援で上向きになる
 
       // 休けい（自分で避難する／「〇分休む」対応で送られた）
       if (k.restUntil > s.clock) k.resting = true;
       else if (k.restUntil) { k.restUntil = 0; k.resting = false; }
-      else if (has('cooldown')) {
-        if (!k.resting && k.calm < 36) k.resting = true;
+      else if (has('cooldown') && s.means.cooldown) {         // 席がふさがっていなければ自分で行ける
+        if (!k.resting && k.calm < 34) k.resting = true;
         if (k.resting && k.calm >= 58) k.resting = false;
       } else k.resting = false;
-      if (k.resting) { dc += 1.6; de -= 0.08; }
+      if (k.resting) { dc += 2.8; de -= 0.08; }
 
-      k.calm   = clamp(k.calm   + dc*dt);
-      k.engage = clamp(k.engage + de*dt);
+      k.calm   = clamp(k.calm + dc*dt);
+      k.engage = k.status === 'withdraw' ? 0 : clamp(k.engage + de*dt);
+      if (k.status && k.status !== 'panic' && k.calm >= BACK_LINE) k.status = '';   // 戻ってこられた
       k.mark = markOf(k);
+    }
+    escalate();
+  }
+
+  // ---- 崩れの段階 ----
+  // 安心度が BREAK_LINE を切る → その子の崩れ方（離席／ふさぎ込み）。
+  // 離席している子が PANIC_LINE を切る → パニック。手段が尽きていればゲームオーバー。
+  const story = (t, name) => t.replace(/\{name\}/g, name);
+  const meansLeft = () => ['t2','cooldown'].filter(m => s.means[m]);
+
+  function makeEvent(tpl, k, choices) {
+    const kind = tpl === PANIC_EVENT ? 'panic' : tpl === AWAY_EVENT ? 'away'
+               : tpl === WITHDRAW_EVENT ? 'withdraw' : 'checkin';
+    return { who:k.id, kind, title:tpl.title,
+             text: story(tpl.text, k.name),
+             choices: (choices ?? tpl.choices).map(c => ({ ...c, res: story(c.res, k.name) })) };
+  }
+
+  function escalate() {
+    let again = true, guard = 0;
+    while (again && guard++ < 24) {
+      again = false;
+      for (const k of s.kids) {
+        if (k.status === 'out' || k.status === 'parked' || k.status === 'panic') continue;
+
+        if (k.status === 'away' && k.calm < PANIC_LINE) {        // 離席 → パニック
+          k.status = 'panic'; k.engage = 0;
+          for (const o of s.kids)
+            if (o.id !== k.id && o.status !== 'out' && o.status !== 'parked')
+              o.calm = clamp(o.calm - PANIC_SHOCK);
+          const left = meansLeft();
+          if (!left.length) { s.over = k.name; finish(); return; }   // 打つ手がない
+          s.queue.unshift(makeEvent(PANIC_EVENT, k,
+            PANIC_EVENT.choices.filter(c => left.includes(c.means))));
+          again = true; continue;
+        }
+
+        if (k.status !== '') continue;
+        if (k.calm >= BREAK_LINE) continue;
+        if (s.clock - k.brokeAt < BREAK_COOL) continue;
+        k.brokeAt = s.clock;
+
+        if (k.hard === 'away') {                                  // 離席：教室ぜんたいに広がる
+          k.status = 'away';
+          for (const o of s.kids)
+            if (o.status !== 'out' && o.status !== 'parked') o.calm = clamp(o.calm - AWAY_SHOCK);
+          s.queue.push(makeEvent(AWAY_EVENT, k));
+          again = true;
+        } else {                                                  // ふさぎ込み：本人だけが沈む
+          k.status = 'withdraw'; k.engage = 0;
+          s.notice = { at:s.clock, text:`${k.name}さんが ふさぎ込んだ。名前を押すと 声をかけられる。` };
+        }
+        k.mark = markOf(k);
+      }
     }
   }
 
+  // こちらから子どものところへ行く（右パネルの名前を押す）。
+  // ふさぎ込んでいる子には専用の対応、それ以外の子には「ようすを見に行く」。
+  // 待っているだけでは安心度の下がりに追いつかないので、これが攻めの手になる。
+  const canCall = k => k && s.phase === 'play' && !skipping()
+                    && !['out','parked','panic','away'].includes(k.status)
+                    && s.clock - k.calledAt >= CALL_COOL;
+  function callable(id) { return canCall(kid(id)); }
+  function callOn(id) {
+    const k = kid(id);
+    if (!canCall(k)) return false;
+    k.calledAt = s.clock;
+    s.ev = { event: makeEvent(k.status === 'withdraw' ? WITHDRAW_EVENT : CHECKIN_EVENT, k),
+             choice:null, stage:'ask' };
+    s.phase = 'event';
+    return true;
+  }
+
   function markOf(k) {
+    if (k.status === 'panic')    return 'panic';
+    if (k.status === 'out')      return 'out';
+    if (k.status === 'parked')   return 'rest';
+    if (k.status === 'away')     return 'away';
+    if (k.status === 'withdraw') return 'down';
     if (k.resting) return 'rest';
     if (k.calm < 40) return 'hard';
     if (k.engage < 45) return 'stop';
@@ -112,7 +198,19 @@ export function createSim() {
     if (skipping()) dt = Math.min(dt, s.skipTo - s.clock);
     s.clock = Math.min(DAY_MINUTES, s.clock + dt);
     drift(dt);
+    if (s.phase !== 'play') return;                               // escalate でゲームオーバーになった
     if (skipping()) return;                                       // 早送り中はイベントを出さない
+    if (s.queue.length) {                                         // 離席・パニックが先
+      const e = s.queue.shift();
+      if (e.kind === 'panic') {
+        // 同時に2人がパニックになると、ここへ来るまでに手段が尽きていることがある。
+        // 積んだときではなく、出すときに数え直す。
+        const left = meansLeft();
+        if (!left.length) { s.over = kid(e.who).name; finish(); return; }
+        e.choices = e.choices.filter(c => left.includes(c.means));
+      }
+      s.ev = { event:e, choice:null, stage:'ask' }; s.phase = 'event'; return;
+    }
     const due = EVENTS.find(e => !s.fired.includes(e.at) && s.clock >= e.at);
     if (due) { s.fired.push(due.at); s.ev = { event:due, choice:null, stage:'ask' }; s.phase = 'event'; return; }
     if (s.clock >= DAY_MINUTES) finish();
@@ -135,10 +233,19 @@ export function createSim() {
       }
       k.mark = markOf(k);
     }
-    s.stamina = Math.max(0, s.stamina - (c.st ?? 5) - (c.min ?? 0) * 0.8);
+    if (c.means) {                             // パニックの手段は1回きり
+      s.means[c.means] = false;
+      target.status = c.means === 't2' ? 'out' : 'parked';
+      target.engage = 0;
+    } else if ((target.status === 'away' || target.status === 'withdraw') && target.calm >= BACK_LINE) {
+      target.status = '';                      // 席に戻れた／顔を上げた
+    }
+    for (const k of s.kids) k.mark = markOf(k);
+    const cost = ((c.st ?? 5) + (c.min ?? 0) * 0.8) * STAMINA_COST_RATE;
+    s.stamina = Math.max(0, s.stamina - cost);
     s.log.push({ at:timeLabel(), title:e.title, who:target.name, text:c.text,
                  kind:weakened ? 'weak' : c.kind, min:c.min ?? 0, weakened,
-                 dc:Math.round(dc), de:Math.round(de), st:Math.round((c.st ?? 5) + (c.min ?? 0) * 0.8) });
+                 dc:Math.round(dc), de:Math.round(de), st:Math.round(cost) });
     s.ev.choice = { ...c, weakened, dc, de };
     s.ev.stage = 'res';
   }
@@ -156,25 +263,28 @@ export function createSim() {
   }
 
   function finish() { s.phase = 'result'; s.speed = 0; s.skipTo = 0; }
-  function start()  { s.phase = 'play'; s.speed = 1; }
+  function start()  { s.phase = 'play'; s.speed = 1; s.means.cooldown = has('cooldown'); }
 
   function result() {
     const calm = avg('calm'), engage = avg('engage'), st = Math.round(s.stamina);
-    const cleared = calm >= CLEAR_LINE && engage >= CLEAR_LINE;
+    const cleared = !s.over && calm >= CLEAR_LINE && engage >= CLEAR_LINE;
     let score = (calm + engage) / 2;
     if (st < 20) score -= 8; else if (st < 40) score -= 4;      // 先生が持たない日は良い日ではない
-    const rank = !cleared ? '立て直しが必要'
+    const rank = s.over ? 'ゲームオーバー'
+               : !cleared ? '立て直しが必要'
                : score >= 78 ? 'よく整った教室'
                : score >= 64 ? 'おおむね安心して過ごせた' : 'ところどころ立て直しが必要';
-    const note = st < 20 ? '先生の体力が残っていない。この日のやり方は明日は続かない。'
+    const note = s.over
+                 ? `${s.over}さんのパニックに、打つ手が残っていなかった。授業はここで止まった。`
+               : st < 20 ? '先生の体力が残っていない。この日のやり方は明日は続かない。'
                : st < 40 ? '先生の体力がかなり減った。あと半日もつかどうか。'
                : '先生の体力にも余裕が残った。';
     const t = { prevent:0, onsite:0, bad:0, weak:0 };
     for (const l of s.log) t[l.kind === 'weak' ? 'weak' : l.kind]++;
-    return { calm, engage, stamina:st, cleared, rank, note, tally:t, line:CLEAR_LINE };
+    return { calm, engage, stamina:st, cleared, rank, note, tally:t, line:CLEAR_LINE, over:s.over };
   }
 
   return { s, kid, support, SUPPORTS, KIDS, EVENTS, TIMETABLE,
            toggle, pointsLeft, has, seg, segAt, timeLabel, skipping,
-           avg, tick, choose, resume, start, finish, result, fitCount };
+           avg, tick, choose, resume, start, finish, result, fitCount, callOn, callable };
 }

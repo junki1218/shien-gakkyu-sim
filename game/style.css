@@ -204,3 +204,32 @@ button{font-family:inherit;cursor:pointer}
 .fg-r-tally div{background:var(--panel2);border:1px solid var(--line);border-radius:9px;
   padding:6px 12px;font-size:11px;color:var(--ink2)}
 .fg-r-tally b{display:block;font-size:17px;color:var(--ink)}
+
+/* ---------- 崩れの段階 ---------- */
+#notice{position:absolute;top:12px;right:12px;max-width:300px;background:rgba(90,50,110,.92);
+  border:1px solid #D7A8E0;color:#fff;padding:7px 13px;border-radius:10px;font-size:12px;line-height:1.5}
+.kid .kn small{font-weight:400;color:var(--ink2);font-size:11px}
+.kid.st-away,.kid.st-panic{border-color:var(--bad);background:#3b2a33}
+.kid.st-withdraw{border-color:#D7A8E0;background:#332a3b}
+.kid.st-out,.kid.st-parked{opacity:.6}
+#overlay-box h2.over{color:#FF9D9D}
+
+/* ---- チュートリアルの図（見に行く・崩れの段階） ---- */
+.fg-krow{background:var(--panel2);border:1px solid #D7A8E0;border-radius:9px;padding:7px 10px}
+.fg-kn{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:5px}
+.fg-kn em{font-style:normal;font-weight:400;color:#D7A8E0;font-size:11px}
+.fg-kb{height:7px;background:#0d1220;border-radius:4px;overflow:hidden;margin-bottom:3px}
+.fg-kb i{display:block;height:100%}
+.fg-down{text-align:center;font-size:11px;color:var(--ink2);margin:7px 0}
+
+.fg-break{display:flex;flex-direction:column;gap:5px;align-items:center;font-size:12px}
+.fg-step{display:flex;align-items:baseline;gap:6px;color:var(--ink2);font-size:11px}
+.fg-step b{font-size:17px;color:#FFD98A}
+.fg-two{display:flex;gap:7px;width:100%}
+.fg-box{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:9px;
+  padding:6px 9px;font-weight:700;text-align:center;font-size:11px}
+.fg-box small{display:block;font-weight:400;color:var(--ink2);font-size:10px;margin-top:2px;line-height:1.45}
+.fg-box.bad{border-color:var(--bad);background:#3b2a33}
+.fg-box.pur{border-color:#D7A8E0;background:#332a3b}
+.fg-box.wide{width:100%;flex:none}
+.fg-box.over2{background:#5a1f1f;border-color:#FF9D9D;color:#FFD9D9}

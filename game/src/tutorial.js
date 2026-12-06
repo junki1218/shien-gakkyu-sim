@@ -52,6 +52,33 @@ const FIGS = {
       <div class="fg-ch"><span class="fg-min">5分</span>となりに座って、落ち着くまでいっしょに待つ</div>
     </div>`,
 
+  callon: `
+    <div class="fg-call">
+      <div class="fg-krow">
+        <div class="fg-kn"><span>メイ</span><em>▼ ふさぎ込み</em></div>
+        <div class="fg-kb"><i style="width:26%;background:#7FD6A8"></i></div>
+        <div class="fg-kb"><i style="width:0%;background:#F2C14E"></i></div>
+      </div>
+      <div class="fg-down">名前を押す ↓</div>
+      <div class="fg-ch"><span class="fg-min">体力 -4</span>メイさんに 声をかける</div>
+      <div class="fg-cap">待っていても、この子からは呼んでくれない。</div>
+    </div>`,
+
+  break: `
+    <div class="fg-break">
+      <div class="fg-two">
+        <div class="fg-box bad">30を切る → 離席<small>ハルト・ソウ・リン ／ 全員 −5（連鎖）／ 対応を求められる</small></div>
+        <div class="fg-box pur">30を切る → ふさぎ込み<small>ユイ・ケイ・メイ ／ 参加度0 ／ 呼んでくれない</small></div>
+      </div>
+      <div class="fg-step">離席している子が <b>10</b> を切ると ↓</div>
+      <div class="fg-box bad wide">パニック<small>参加度0 ／ ほかの子の安心度 −10</small></div>
+      <div class="fg-two">
+        <div class="fg-box">別室（T2）<small>1回きり</small></div>
+        <div class="fg-box">クールダウン<small>置いてあれば 1回きり</small></div>
+        <div class="fg-box over2">尽きたら<small>ゲームオーバー</small></div>
+      </div>
+    </div>`,
+
   stamina: `
     <div class="fg-st">
       <div class="fg-g"><span>ゆとりあり</span><div class="fg-bar"><i style="width:82%;background:#8FB7EE"></i></div><em>82</em></div>

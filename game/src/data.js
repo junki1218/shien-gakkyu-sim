@@ -26,11 +26,12 @@ export const TEACHER = { id:'teacher', name:'担任（あなた）',
 // ===== 子ども6人 =====
 // traits: sound=音に弱い / crowd=人の動きや気配に弱い / change=急な変更が苦手
 //         difficult=課題の難しさで折れやすい / transition=切り替えと待ち時間が苦手
+// hard:   安心度が BREAK_LINE を切ったときの崩れ方。away=離席（まわりに広がる）/ withdraw=ふさぎ込み（本人だけ）
 export const KIDS = [
   {
     id:'haruto', name:'ハルト', seat:[3.3,3.0],
     look:{ skin:'#F2C9A0', hair:'#3B2A20', style:'short', shirt:'#4E8FD0' },
-    calm:74, engage:70, traits:['change'],
+    calm:74, engage:70, traits:['change'], hard:'away',
     profile:{
       suki:'電車と地図。駅の名前をたくさん覚えている',
       nigate:'急な予定の変更。「あとでね」が分からない',
@@ -41,7 +42,7 @@ export const KIDS = [
   {
     id:'yui', name:'ユイ', seat:[5.1,3.0],
     look:{ skin:'#F7D5B5', hair:'#4A3328', style:'twin', shirt:'#E88FA8' },
-    calm:70, engage:66, traits:['sound','crowd'],
+    calm:70, engage:66, traits:['sound','crowd'], hard:'withdraw',
     profile:{
       suki:'絵をかくこと。細かい線をていねいにかく',
       nigate:'大きな声。人がたくさん動いている場面',
@@ -52,7 +53,7 @@ export const KIDS = [
   {
     id:'kei', name:'ケイ', seat:[6.9,3.0],
     look:{ skin:'#EFC79C', hair:'#2E2420', style:'bob', shirt:'#8CC084' },
-    calm:72, engage:56, traits:['difficult'],
+    calm:72, engage:56, traits:['difficult'], hard:'withdraw',
     profile:{
       suki:'ブロック。手を動かす作業は長く続く',
       nigate:'長い文の問題。字をたくさん書くこと',
@@ -63,7 +64,7 @@ export const KIDS = [
   {
     id:'sou', name:'ソウ', seat:[3.3,5.0],
     look:{ skin:'#F3CBA4', hair:'#1F1A17', style:'spike', shirt:'#F2A541' },
-    calm:62, engage:68, traits:['sound'],
+    calm:62, engage:68, traits:['sound'], hard:'away',
     profile:{
       suki:'数字。時計やカレンダーをよく見ている',
       nigate:'大きな音。とくにチャイムと校内放送',
@@ -74,7 +75,7 @@ export const KIDS = [
   {
     id:'mei', name:'メイ', seat:[5.1,5.0],
     look:{ skin:'#F8D9BE', hair:'#5A3A2A', style:'long', shirt:'#C9A0DC' },
-    calm:58, engage:54, traits:['sound','crowd'],
+    calm:58, engage:54, traits:['sound','crowd'], hard:'withdraw',
     profile:{
       suki:'動物。とくに犬の写真を見ること',
       nigate:'音や人の動きが重なること。にぎやかな時間',
@@ -85,7 +86,7 @@ export const KIDS = [
   {
     id:'rin', name:'リン', seat:[6.9,5.0],
     look:{ skin:'#EEC49B', hair:'#6B4423', style:'pony', shirt:'#5FAE6E' },
-    calm:66, engage:62, traits:['transition','change'],
+    calm:66, engage:62, traits:['transition','change'], hard:'away',
     profile:{
       suki:'体を動かすこと。走るのが速い',
       nigate:'見通しがないこと。待つ時間',
@@ -241,8 +242,112 @@ export const LATER_EVENTS = [
   { at:190, who:'sou',    title:'給食当番が急に変わる' },
 ];
 
+// ===== 崩れの段階（2026-12-07）=====
+// 安心度は、だれでも 1分に CALM_PER_MIN ずつ下がる。支援は下がり方をゆるめるだけ。
+export const CALM_PER_MIN = 1.0;   // 1分あたりの、全員共通の下がり
+export const BREAK_LINE   = 30;    // これを切ると、その子の崩れ方（hard）が出る
+export const PANIC_LINE   = 10;    // 離席している子がここを切るとパニック
+export const AWAY_SHOCK   = 5;     // 離席が起きた瞬間、全員の安心度が下がる量（連鎖する）
+export const PANIC_SHOCK  = 10;    // パニックが起きた瞬間、ほかの子の安心度が下がる量
+export const BACK_LINE    = 42;    // ここまで戻れば、席に戻る／ふさぎ込みが解ける
+export const BREAK_COOL   = 8;     // 一度崩れた子が、次に崩れるまでの最短の分
+export const CALL_COOL    = 5;     // 同じ子のところへ、続けて見に行けるまでの最短の分
+
+// 離席したときに出る対応。どの子でも同じ選択肢を使う（文中の {name} は名前に置きかわる）
+export const AWAY_EVENT = {
+  title: '席を立って出ていこうとする',
+  text: '{name}さんが いすを押して立ち上がり、ドアのほうへ歩き出した。\nほかの子の手も止まり、教室がざわついている。',
+  choices: [
+    { needs:'cooldown', kind:'prevent', st:3, min:5, stay:'cooldown',
+      text:'クールダウンスペースを指さして、「ここで休もう」と伝える',
+      eff:{calm:40,engage:-4}, cls:{calm:4,engage:1},
+      res:'{name}さんは仕切りの中に入り、5分で呼吸が落ち着いた。まわりの子も自分の作業に戻った。' },
+    { needs:'schedule', kind:'prevent', st:3,
+      text:'予定表のところへ連れて行き、次にすることを指で示す',
+      eff:{calm:36,engage:4}, cls:{calm:3,engage:1},
+      res:'「つぎ、これ」と指でたどると、{name}さんは自分で席に戻った。見通しが戻ると落ち着く子だった。' },
+    { needs:null, kind:'onsite', st:8, min:3,
+      text:'ドアの前に立たず、少し離れてそばにつき、声をかけずに待つ',
+      eff:{calm:26,engage:-3}, cls:{calm:-1,engage:-2},
+      res:'3分して、{name}さんは自分から戻ってきた。ただしその間、ほかの子を見る手は止まっていた。' },
+    { needs:null, kind:'bad', st:7,
+      text:'「どこへ行くの。席に戻りなさい」と強く呼び止める',
+      eff:{calm:-12,engage:-6}, cls:{calm:-4,engage:-3},
+      res:'{name}さんは声を上げ、ドアを強く引いた。教室中がその声のほうを向いた。' },
+  ],
+};
+
+// ふさぎ込んでいない子の名前を押したときに出る対応。こちらから動く唯一の手で、体力を使う。
+// 安心度は1分に1ずつ落ちていくので、待っているだけでは間に合わない。
+export const CHECKIN_EVENT = {
+  title: 'ようすを見に行く',
+  text: '{name}さんのところへ行く。いまは大きく崩れてはいないが、肩に力が入っている。',
+  choices: [
+    { needs:'timer', kind:'prevent', st:3,
+      text:'タイマーを見せて、「ここまでやったら おわり」と区切る',
+      eff:{calm:23,engage:10}, cls:{calm:1,engage:1},
+      res:'終わりが見えると、{name}さんの肩から力が抜けた。' },
+    { needs:null, kind:'onsite', st:5,
+      text:'そばでひとこと、「ここまで できてるね」と見たままを言う',
+      eff:{calm:16,engage:7}, cls:{calm:0,engage:0},
+      res:'{name}さんは小さくうなずいた。見てもらえている、というだけで少し戻る。' },
+    { needs:null, kind:'onsite', st:6, min:3,
+      text:'3分となりについて、いっしょに進める',
+      eff:{calm:27,engage:14}, cls:{calm:0,engage:-2},
+      res:'3分つきそうと、{name}さんの手が動き出した。そのぶん、ほかの子からは目が離れた。' },
+    { needs:null, kind:'bad', st:2,
+      text:'「がんばってるね、その調子」と遠くから声をかける',
+      eff:{calm:2,engage:-1}, cls:{calm:0,engage:0},
+      res:'{name}さんはこちらを見なかった。だれに言ったのか、分からない声だった。' },
+  ],
+};
+
+// ふさぎ込んでいる子の名前を押したときに出る対応。
+// 離席とちがって、むこうからは呼んでくれない。気づいて声をかけた人だけが出会える。
+export const WITHDRAW_EVENT = {
+  title: 'ふさぎ込んでいる',
+  text: '{name}さんは机に伏せたまま、鉛筆も持たずにじっとしている。\n声を上げないので、見ていなければ そのまま1時間が過ぎてしまう。',
+  choices: [
+    { needs:'taskbox', kind:'prevent', st:4,
+      text:'個別課題ボックスから、いまできる量のものを出して そっと置く',
+      eff:{calm:30,engage:26}, cls:{calm:0,engage:0},
+      res:'{name}さんは顔を上げ、1問だけ書いた。できる量が見えると、手が動く子だった。' },
+    { needs:null, kind:'onsite', st:6, min:3,
+      text:'となりにしゃがんで、何も言わずに3分いっしょにいる',
+      eff:{calm:24,engage:14}, cls:{calm:0,engage:-1},
+      res:'3分して、{name}さんは小さくうなずいた。ことばより、そこにいることのほうが届いた。' },
+    { needs:null, kind:'onsite', st:5,
+      text:'「どうしたの」と理由をたずねる',
+      eff:{calm:8,engage:6}, cls:{calm:0,engage:0},
+      res:'{name}さんは首を横に振った。理由を言えるなら、もう言っている。' },
+    { needs:null, kind:'bad', st:4,
+      text:'いまは置いておき、ほかの子を見る',
+      eff:{calm:-6,engage:0}, cls:{calm:0,engage:0},
+      res:'{name}さんはそのまま伏せていた。だれにも迷惑をかけない子が、いちばん後まわしになる。' },
+  ],
+};
+
+// パニックのときに出る対応。means はその手段の名前で、一度使うと二度目は選べない
+export const PANIC_EVENT = {
+  title: 'パニック',
+  text: '{name}さんが床にうずくまり、耳をふさいで大きな声を上げている。\nことばは もう届かない。この場から離すしかない。',
+  choices: [
+    { means:'t2', kind:'onsite', st:12,
+      text:'支援員（T2）に頼んで、別室へ連れて行ってもらう',
+      eff:{calm:0,engage:0}, cls:{calm:2,engage:0},
+      res:'T2が {name}さんに付き添って教室を出た。\n教室は静かになったが、T2はもう戻ってこない。次に同じことが起きても、頼める人はいない。' },
+    { means:'cooldown', needs:'cooldown', kind:'onsite', st:9,
+      text:'クールダウンスペースで、授業の終わりまで過ごしてもらう',
+      eff:{calm:0,engage:0}, cls:{calm:1,engage:0},
+      res:'{name}さんは仕切りの中で、授業の終わりまで過ごすことになった。\nこの場所はもう ふさがっている。' },
+  ],
+};
+
 export const CLEAR_LINE = 60;   // 安心度・参加度の両方がこの値以上でクリア
 export const STAMINA_MAX = 100; // 先生の体力
+// 対応1回あたりの体力の減りにかける倍率。1分に1ずつ安心度が落ちる教室では、
+// 先生は85分のあいだに30回くらい動かないと間に合わない。各対応の st はそのままに、ここで全体を合わせる。
+export const STAMINA_COST_RATE = 0.5;
 
 // ===== チュートリアル（最初に出る説明。文面を直すのはここだけでよい）=====
 // fig は src/tutorial.js が描く図の名前。points は箇条書き（<b> が使える）。
@@ -253,7 +358,7 @@ export const TUTORIAL = [
     lead: '自閉症・情緒障害 特別支援学級の担任として、6人の子どもの「朝の45分と1時間目」を進めます。',
     points: [
       'ねらいは、困ったことを<b>起こさせない</b>ことではありません。起きたときに、その子が<b>自分で立て直せる</b>ようにしておくことです。',
-      '<b>安心度は、何もしなければ下がりつづけます。</b>学校にいるだけで気を張っているからです。置いた支援は<b>下がり方をゆるめます</b>が、上向きにはしません。上げられるのは、できごとへの<b>対応</b>と<b>休けい</b>だけです。',
+      '<b>安心度は、だれでも 1分に1ずつ下がります。</b>85分で85。学校にいるだけで気を張っているからです。上げられるのは、できごとへの<b>対応</b>、こちらから<b>見に行くこと</b>、そして<b>休けい</b>だけです。',
       'この教室の子は、<b>音・人の動き・急な変更・課題の量・切り替え</b>のどれかが苦手です。だれが何を苦手とするかは、一人ひとり違います。',
       'うまくいった日は、たいてい<b>朝の準備で決まっています。</b>それを手で動かして確かめるのが、このゲームです。',
     ],
@@ -274,7 +379,7 @@ export const TUTORIAL = [
     title: '① 準備フェーズ：先に支援を置く',
     lead: '子どもが登校してくる前に、教室へ支援を用意します。置けるのは 6 ポイントぶんまでです。',
     points: [
-      '置いた支援は<b>その日ずっと効きます。</b>安心度の<b>下がり方をゆるめ</b>つづけ、しかも、その場で声をかけるより<b>効果が強く、先生の体力も減りません。</b>',
+      '置いた支援は<b>その日ずっと効きます。</b>1分1の下がりは消せませんが、<b>その時間ならではの負担</b>（登校の混雑、急な変更、課題の多さ…）を減らします。さらに、できごとのときに<b>強い対応が選べるようになり、先生の体力も減りません。</b>',
       'だれのどの苦手に備えるかを選びます。<b>6人ぜんいんぶんは置けません。</b>プロフィールを読んで決めてください。',
       '置いていない支援は、できごとが起きたときに選べません。選べても<b>効果は半分</b>になります。',
     ],
@@ -290,8 +395,29 @@ export const TUTORIAL = [
     ],
   },
   {
+    fig: 'callon',
+    title: '③ こちらから、見に行く',
+    lead: 'できごとを待っているだけでは、1分に1ずつ落ちる安心度に追いつきません。右のパネルで名前を押すと、その子のところへ行けます。',
+    points: [
+      '<b>これが、こちらから打てる唯一の手です。</b>プロフィールの下に「ようすを見に行く」が出ます。',
+      '同じ子には<b>5分あけないと</b>続けて行けません。そして<b>1回ごとに先生の体力が減ります。</b>だれに使うかが、この教室のいちばん難しい判断です。',
+      'ふさぎ込んでいる子は<b>呼んでくれません。</b>気づいて名前を押した人だけが、その子に会えます。',
+    ],
+  },
+  {
+    fig: 'break',
+    title: '④ 崩れていく順番',
+    lead: '安心度が下がりきると、子どもは段階を追って崩れます。どう崩れるかは、その子によって違います。',
+    points: [
+      '<b>30を切ると離席</b>（ハルト・ソウ・リン）。立った瞬間に<b>全員が −5</b>。それで30を切った子も崩れます（<b>連鎖</b>）。必ず対応を求められます。',
+      '<b>30を切るとふさぎ込み</b>（ユイ・ケイ・メイ）。ほかの子に影響はありませんが<b>参加度は0</b>になり、<b>呼んでくれません。</b>',
+      '離席している子が<b>10を切るとパニック</b>。参加度0、<b>ほかの子が −10</b>。',
+      'パニックの手段は<b>別室（T2）</b>と<b>クールダウン（終わりまで）</b>の2つだけ。<b>どちらも1回きり</b>で、尽きたらゲームオーバーです。',
+    ],
+  },
+  {
     fig: 'stamina',
-    title: '先生の体力と、時間のかかる対応',
+    title: '⑤ 先生の体力と、時間のかかる対応',
     lead: '先生の体力は、こまかく個別に動くほど減っていきます。1日ぶんの体力は100しかありません。',
     points: [
       '体力が<b>35を切ると、同じ対応でも効きが悪くなります。</b>18を切るとさらに落ちます。最後の成績にも響きます。',
@@ -301,12 +427,13 @@ export const TUTORIAL = [
   },
   {
     fig: 'result',
-    title: 'おわりの成績',
+    title: '⑥ おわりの成績',
     lead: '1時間目が終わると、ふりかえりが出ます。',
     points: [
       '<b>安心度と参加度の両方が 60 以上</b>でクリアです。どちらか一方だけ高くても足りません。',
       '<b>先生の体力が少ないと減点されます。</b>先生が持たない日は、良い日とは言えないからです。',
       '選んだ対応が1件ずつ残ります。<b>予防が効いた／その場でしのいだ／用意がなく半分だけ／つらくさせた</b>の4つに分かれます。',
+      'パニックに打つ手が残っていなければ、その場で<b>ゲームオーバー</b>。授業はそこで止まります。',
       '何度でもやり直せます。<b>同じ6人で、置く支援だけを変えて</b>くらべてみてください。',
     ],
   },

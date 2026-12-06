@@ -10,6 +10,7 @@ const sim = createSim();
 const world = createWorld(document.getElementById('canvas-wrap'), KIDS, SUPPORTS);
 const audio = createAudio();
 const COOLDOWN = SUPPORTS.find(s => s.id === 'cooldown').spot;
+const DOOR = [0.8, 6.0];                       // 離席した子が向かう、教室のドア
 const SEATPOS  = SUPPORTS.find(s => s.id === 'seat').spot;
 
 const ui = createUI({
@@ -26,7 +27,7 @@ preloadFaces();
 const dirty = { panel:true, top:true };
 const pose = {};
 const wander = {};
-let lastPhase = null;
+let lastPhase = null, lastEvent = null;
 
 // ---- チュートリアル ----
 // 開いているあいだは時間を止める（準備フェーズは元から止まっているので、途中で開いたとき用）。
@@ -52,7 +53,18 @@ function syncWorld(dt) {
   const seated = s.phase === 'prep' || kind === 'kai' || kind === 'study';
   for (const k of s.kids) {
     const kd = KIDS.find(x => x.id === k.id);
-    if (k.resting) {                                   // クールダウンスペースへ避難中
+    world.setVisible(k.id, k.status !== 'out');        // 別室へ行った子は、もう教室にいない
+    if (k.status === 'out') { world.setMark(k.id, 'out', '#9FB3D0'); continue; }
+    if (k.status === 'panic') {                        // 耳をふさいでうずくまる
+      setPose(k.id, 'ears');
+    } else if (k.status === 'away') {                  // ドアのほうへ出ていこうとする
+      setPose(k.id, 'idle');
+      world.walkTo(k.id, DOOR[0], DOOR[1]);
+    } else if (k.status === 'withdraw') {              // 席で机に伏せる
+      const h = world.people[k.id].home;
+      if (world.atHome(k.id)) { world.placeAt(k.id, h[0], h[1]); setPose(k.id, 'down'); }
+      else { setPose(k.id, 'idle'); world.walkTo(k.id, h[0], h[1]); }
+    } else if (k.resting || k.status === 'parked') {   // クールダウンスペースで休む
       setPose(k.id, 'idle');
       world.walkTo(k.id, COOLDOWN[0] + .2, COOLDOWN[1] - .2);
     } else if (k.id === evWho) {
@@ -69,8 +81,11 @@ function syncWorld(dt) {
         world.walkTo(k.id, 1.4 + Math.random()*7.2, 1.6 + Math.random()*4.4);
       }
     }
-    world.setMark(k.id, k.mark, k.mark === 'hard' ? '#E07A7A' : k.mark === 'focus' ? '#7FD6A8' : '#8FB7EE');
+    world.setMark(k.id, k.mark,
+      ['hard','panic','away'].includes(k.mark) ? '#E07A7A'
+      : k.mark === 'down' ? '#D7A8E0' : k.mark === 'focus' ? '#7FD6A8' : '#8FB7EE');
   }
+  world.setHelper(!s.kids.some(k => k.status === 'out'));   // T2が付き添って出たら、教室からいなくなる
 }
 
 function audioMode() {
@@ -90,14 +105,22 @@ function talkTeacher() {
 
 function showProfile(id) {
   const k = KIDS.find(x => x.id === id), st = sim.kid(id);
-  ui.setTalk({ name:k.name, id:k.id, look:k.look,
+  const where = st.status === 'out'      ? '別室にいる。'
+              : st.status === 'parked'   ? 'クールダウンスペースで、終わりまで過ごす。'
+              : st.status === 'panic'    ? 'パニックになっている。'
+              : st.status === 'away'     ? '席を立っている。'
+              : st.status === 'withdraw' ? '机に伏せたまま、声を上げない。' : '';
+  ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:!!st.status,
     text:`すきなこと：${k.profile.suki}\nにがてなこと：${k.profile.nigate}\n落ち着ける方法：${k.profile.ochitsuku}\n伝え方：${k.profile.tsutae}`,
     sub: sim.s.phase === 'prep'
       ? `この子に合う支援は、いま ${sim.fitCount(st)} 個置いてある。`
-      : `安心度 ${Math.round(st.calm)} ／ 参加度 ${Math.round(st.engage)}（合う支援 ${sim.fitCount(st)} 個）` });
-  ui.setChoices([]);
+      : `${where}安心度 ${Math.round(st.calm)} ／ 参加度 ${Math.round(st.engage)}（合う支援 ${sim.fitCount(st)} 個）` });
+  // 待っているだけでは、1分に1ずつ落ちる安心度に追いつかない。こちらから行ける唯一の手。
+  ui.setChoices(sim.callable(id)
+    ? [{ label: st.status === 'withdraw' ? `${k.name}さんに 声をかける` : `${k.name}さんの ようすを見に行く`,
+         next:true, onClick: () => { audio.se('click'); if (sim.callOn(id)) enterEvent(); } }]
+    : []);
 }
-
 function enterPrep() {
   world.setProps(sim.s.placed); applyHomes();
   ui.setTalk({ name:TEACHER.name, id:'teacher', look:TEACHER.look, teacher:true,
@@ -108,7 +131,7 @@ function enterPrep() {
 
 function enterEvent() {
   const e = sim.s.ev.event, k = KIDS.find(x => x.id === e.who);
-  audio.se(e.title.includes('チャイム') ? 'chime' : 'event');
+  audio.se(e.kind === 'panic' ? 'bad' : e.title.includes('チャイム') ? 'chime' : 'event');
   ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:true, text:`【${e.title}】\n${e.text}` });
   ui.setChoices(e.choices.map((c, i) => {
     const ready = c.needs && sim.has(c.needs);
@@ -146,11 +169,16 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   const s = sim.s;
 
-  if (s.phase !== lastPhase) {
-    if (s.phase === 'prep') enterPrep();
+  // できごとが続けて起きることがあるので、場面だけでなく「どのできごとか」も見る
+  const evNow = s.phase === 'event' ? s.ev.event : null;
+  if (s.phase !== lastPhase || evNow !== lastEvent) {
+    if (s.phase === 'prep' && s.phase !== lastPhase) enterPrep();
     if (s.phase === 'event') enterEvent();
-    if (s.phase === 'result') { audio.se(sim.result().stamina < 20 ? 'tired' : 'result'); ui.showResult(sim, () => location.reload()); }
-    lastPhase = s.phase; dirty.panel = dirty.top = true;
+    if (s.phase === 'result' && s.phase !== lastPhase) {
+      audio.se(sim.result().over ? 'bad' : sim.result().stamina < 20 ? 'tired' : 'result');
+      ui.showResult(sim, () => location.reload());
+    }
+    lastPhase = s.phase; lastEvent = evNow; dirty.panel = dirty.top = true;
   }
 
   sim.tick(dt);
@@ -158,6 +186,7 @@ function frame(now) {
   world.step(dt);
   world.render();
   ui.setSpot(s.phase === 'event' ? world.screenOf(s.ev.event.who) : null);
+  if (s.notice) { ui.flash(s.notice.text); s.notice = null; }
   audio.setMode(audioMode());
 
   if ((accTop += dt) > .1) { accTop = 0; ui.renderTop(sim); }
