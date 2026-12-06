@@ -1,0 +1,159 @@
+// チュートリアル画面。起動時に出て、右上の「？」でいつでも開き直せる。
+// 文面は data.js の TUTORIAL にある。ここにあるのは図と、めくる仕組みだけ。
+import { TUTORIAL } from './data.js';
+
+const $ = id => document.getElementById(id);
+const SEEN = 'shien-sim.tutorial-seen';
+
+// ---- ページごとの図（本物の画面の色をそのまま使った、小さな見本）----
+const FIGS = {
+  aim: `
+    <div class="fg-aim">
+      <div class="fg-row">
+        <div class="fg-kid"><i style="background:#4E8FD0"></i>音</div>
+        <div class="fg-kid"><i style="background:#E88FA8"></i>人の動き</div>
+        <div class="fg-kid"><i style="background:#8CC084"></i>課題の量</div>
+        <div class="fg-kid"><i style="background:#F2A541"></i>急な変更</div>
+        <div class="fg-kid"><i style="background:#C9A0DC"></i>切り替え</div>
+        <div class="fg-kid"><i style="background:#5FAE6E"></i>待つこと</div>
+      </div>
+      <div class="fg-arrow">先に備える ↓ その場で対応する</div>
+      <div class="fg-row">
+        <div class="fg-pill good">効果そのまま・体力は減らない</div>
+        <div class="fg-pill weak">効果は半分・体力が減る</div>
+      </div>
+    </div>`,
+
+  layout: `
+    <div class="fg-layout">
+      <div class="fg-l-top"><b>①</b> 8:40 ／ とうこう・朝の会・1こくご ／ 安心度・参加度・先生の体力</div>
+      <div class="fg-l-mid">
+        <div class="fg-l-stage"><b>②</b> 教室のようす</div>
+        <div class="fg-l-panel"><b>③</b> 支援カード<br>子ども一覧</div>
+      </div>
+      <div class="fg-l-dlg"><b>④</b> セリフと、えらべる対応</div>
+    </div>`,
+
+  prep: `
+    <div class="fg-prep">
+      <div class="fg-p-head"><span>支援カードを置く</span><span class="fg-pts">のこり 3 / 6 pt</span></div>
+      <div class="fg-card on"><span>絵カードスケジュール</span><em>2 pt</em></div>
+      <div class="fg-card on"><span>イヤーマフ</span><em>1 pt</em></div>
+      <div class="fg-card"><span>クールダウンスペース</span><em>2 pt</em></div>
+      <div class="fg-card off"><span>個別課題ボックス</span><em>2 pt</em></div>
+      <div class="fg-cap">青い枠＝置いた支援。うすい灰色＝ポイントが足りなくて置けない支援。</div>
+    </div>`,
+
+  event: `
+    <div class="fg-ev">
+      <div class="fg-ev-t">【予定の変更】<br>「きょうは 体育が ありません」と伝えたところで、ハルトさんの手が止まった。</div>
+      <div class="fg-ch"><span class="fg-tag">準備した支援</span>絵カードの予定表を見せて、指で順番をたどる</div>
+      <div class="fg-ch"><span class="fg-tag gray">用意していない</span>ことばで もう一度 説明する</div>
+      <div class="fg-ch"><span class="fg-min">5分</span>となりに座って、落ち着くまでいっしょに待つ</div>
+    </div>`,
+
+  stamina: `
+    <div class="fg-st">
+      <div class="fg-g"><span>ゆとりあり</span><div class="fg-bar"><i style="width:82%;background:#8FB7EE"></i></div><em>82</em></div>
+      <div class="fg-g"><span>のこりわずか</span><div class="fg-bar"><i style="width:31%;background:#E07A7A"></i></div><em>31</em></div>
+      <div class="fg-cap">35を切ると赤くなる。ここから先は、同じ対応でも効きが落ちる。</div>
+      <div class="fg-skip">
+        <span class="fg-clock">8:52</span>
+        <span class="fg-to">「5分つきそう」をえらぶと →</span>
+        <span class="fg-clock on">8:57</span>
+      </div>
+      <div class="fg-cap">時計が5分進み、その間その子はクールダウンスペースにいる。</div>
+    </div>`,
+
+  result: `
+    <div class="fg-res">
+      <div class="fg-r-head">安心度 <b>78</b>　／　参加度 <b>71</b>　／　先生の体力 <b>54</b></div>
+      <div class="fg-r-rank">おおむね安心して過ごせた（クリアは両方 60 以上）</div>
+      <div class="fg-r-tally">
+        <div><b>3</b>予防が効いた</div>
+        <div><b>2</b>その場でしのいだ</div>
+        <div><b>1</b>用意がなく半分だけ</div>
+        <div><b>0</b>つらくさせた</div>
+      </div>
+    </div>`,
+};
+
+export function createTutorial({ onOpen, onClose } = {}) {
+  const root = $('tutorial');
+  const last = TUTORIAL.length - 1;
+  let i = 0, open = false;
+
+  root.innerHTML = `
+    <div class="tt-box" role="dialog" aria-modal="true" aria-labelledby="tt-title">
+      <div class="tt-head">
+        <span class="tt-step" id="tt-step"></span>
+        <h2 id="tt-title"></h2>
+        <button class="tt-x" id="tt-x" title="閉じる">&times;</button>
+      </div>
+      <div class="tt-scroll" id="tt-scroll">
+        <div class="tt-fig" id="tt-fig"></div>
+        <p class="tt-lead" id="tt-lead"></p>
+        <ul class="tt-points" id="tt-points"></ul>
+      </div>
+      <div class="tt-foot">
+        <div class="tt-dots" id="tt-dots"></div>
+        <label class="tt-skip"><input type="checkbox" id="tt-never"> 次からは出さない</label>
+        <button class="tt-btn" id="tt-prev">もどる</button>
+        <button class="tt-btn main" id="tt-next"></button>
+      </div>
+    </div>`;
+
+  const dots = $('tt-dots');
+  TUTORIAL.forEach((_, n) => {
+    const d = document.createElement('button');
+    d.className = 'tt-dot'; d.title = `${n + 1}ページ目`;
+    d.onclick = () => go(n);
+    dots.appendChild(d);
+  });
+
+  function go(n) {
+    i = Math.max(0, Math.min(last, n));
+    const p = TUTORIAL[i];
+    $('tt-step').textContent = `${i + 1} / ${TUTORIAL.length}`;
+    $('tt-title').textContent = p.title;
+    $('tt-fig').innerHTML = FIGS[p.fig] || '';
+    $('tt-lead').textContent = p.lead;
+    $('tt-points').innerHTML = p.points.map(t => `<li>${t}</li>`).join('');
+    $('tt-prev').disabled = i === 0;
+    $('tt-next').textContent = i === last ? '準備をはじめる' : '次へ';
+    [...dots.children].forEach((d, n) => d.classList.toggle('on', n === i));
+    $('tt-scroll').scrollTop = 0;                  // ページをめくったら先頭から読ませる
+  }
+
+  function show(page = 0) {
+    open = true; go(page);
+    root.classList.remove('hidden');
+    $('tt-next').focus();
+    onOpen && onOpen();
+  }
+
+  function hide() {
+    if (!open) return;
+    open = false;
+    if ($('tt-never').checked) { try { localStorage.setItem(SEEN, '1'); } catch (e) {} }
+    root.classList.add('hidden');
+    onClose && onClose();
+  }
+
+  $('tt-next').onclick = () => (i === last ? hide() : go(i + 1));
+  $('tt-prev').onclick = () => go(i - 1);
+  $('tt-x').onclick = hide;
+  root.onclick = e => { if (e.target === root) hide(); };   // 外側を押しても閉じる
+
+  addEventListener('keydown', e => {
+    if (!open) return;
+    if (e.key === 'Escape') { hide(); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { go(i + 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft')  { go(i - 1); e.preventDefault(); }
+  });
+
+  let seen = false;
+  try { seen = localStorage.getItem(SEEN) === '1'; } catch (e) {}
+
+  return { show, hide, isOpen: () => open, seenBefore: seen };
+}

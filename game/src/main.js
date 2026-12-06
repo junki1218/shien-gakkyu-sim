@@ -4,6 +4,7 @@ import { createSim } from './sim.js';
 import { createWorld } from './world.js';
 import { createUI, preloadFaces } from './ui.js';
 import { createAudio } from './audio.js';
+import { createTutorial } from './tutorial.js';
 
 const sim = createSim();
 const world = createWorld(document.getElementById('canvas-wrap'), KIDS, SUPPORTS);
@@ -26,6 +27,16 @@ const dirty = { panel:true, top:true };
 const pose = {};
 const wander = {};
 let lastPhase = null;
+
+// ---- チュートリアル ----
+// 開いているあいだは時間を止める（準備フェーズは元から止まっているので、途中で開いたとき用）。
+let speedBeforeHelp = 1;
+const tut = createTutorial({
+  onOpen:  () => { speedBeforeHelp = sim.s.speed; if (sim.s.phase === 'play') sim.s.speed = 0; dirty.top = true; },
+  onClose: () => { if (sim.s.phase === 'play') sim.s.speed = speedBeforeHelp || 1; dirty.top = true; },
+});
+document.getElementById('help').onclick = () => { audio.se('click'); tut.show(0); };
+if (!tut.seenBefore) tut.show(0);
 
 function applyHomes() {                       // 座席の変更を置いたら、メイさんの席を窓側へ
   const mei = world.people['mei'];
