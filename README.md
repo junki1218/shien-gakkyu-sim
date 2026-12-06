@@ -45,10 +45,13 @@ python devserver.py
 - `docs/images/`：企画段階の画面イメージと、たたき台の画面
 - `prototype/`：企画段階に画面イメージを描いたThree.jsのコード（ゲーム本体ではない）
 
-## 顔アイコンを差し替える
+## 顔アイコン
 
-いまの顔はコードで描いた簡易なもの。生成画像に差し替えるには
+[docs/画像生成指示書_顔アイコン.md](docs/画像生成指示書_顔アイコン.md) にもとづいて生成した7枚が
+`game/assets/faces/` に入っていて、セリフ欄にそのまま出る（`data.js` の `FACES_READY` が `true`）。
 
-1. [docs/画像生成指示書_顔アイコン.md](docs/画像生成指示書_顔アイコン.md) のとおりに7枚（＋表情違い7枚）を作る
-2. `game/assets/faces/face_{id}.png` に置く
-3. `game/src/data.js` の `FACES_READY` を `true` にする
+- 「こまっている顔」は いまのところ ケイ・リン・担任 の3枚だけ。
+  できごとの最中と、よくない対応をしたときに、その3人だけ こちらの顔に変わる。
+  残り4人ぶんを足したら、`data.js` の `FACES_WORRIED` に id を書き足す
+- 差し替えるときは、同じ名前（`face_{id}.png` / `face_{id}_worried.png`、512×512・背景透過）で
+  上書きするだけでよい。`FACES_READY` を `false` に戻すと、コードで描いた簡易な顔に戻る

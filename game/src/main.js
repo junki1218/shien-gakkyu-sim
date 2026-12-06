@@ -2,7 +2,7 @@
 import { KIDS, SUPPORTS, TEACHER, DAY_MINUTES } from './data.js';
 import { createSim } from './sim.js';
 import { createWorld } from './world.js';
-import { createUI } from './ui.js';
+import { createUI, preloadFaces } from './ui.js';
 import { createAudio } from './audio.js';
 
 const sim = createSim();
@@ -20,6 +20,7 @@ const ui = createUI({
 });
 
 addEventListener('pointerdown', () => audio.init(), { once: true });
+preloadFaces();
 
 const dirty = { panel:true, top:true };
 const pose = {};
@@ -97,7 +98,7 @@ function enterPrep() {
 function enterEvent() {
   const e = sim.s.ev.event, k = KIDS.find(x => x.id === e.who);
   audio.se(e.title.includes('チャイム') ? 'chime' : 'event');
-  ui.setTalk({ name:k.name, id:k.id, look:k.look, text:`【${e.title}】\n${e.text}` });
+  ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:true, text:`【${e.title}】\n${e.text}` });
   ui.setChoices(e.choices.map((c, i) => {
     const ready = c.needs && sim.has(c.needs);
     const missing = c.needs && !sim.has(c.needs);
@@ -121,7 +122,7 @@ function showChoiceResult() {
     `先生の体力 -${Math.round((c.st ?? 5) + (c.min ?? 0) * 0.8)}`,
     c.min ? `この対応に ${c.min}分 かかる` : null,
   ].filter(Boolean).join('　／　');
-  ui.setTalk({ name:k.name, id:k.id, look:k.look, text:c.res,
+  ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:c.kind === 'bad', text:c.res,
     sub:(c.weakened ? '用意していなかったので、その場でなんとかするしかなかった。効果は半分。<br>' : '') + extra });
   ui.setChoices([{ label: sim.s.clock >= DAY_MINUTES ? 'ふりかえる' : 'つづける', next:true,
     onClick: () => { audio.se('click'); sim.resume(); dirty.panel = true; if (sim.s.phase === 'play') talkTeacher(); } }]);

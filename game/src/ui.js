@@ -1,5 +1,5 @@
 // 画面（上部バー・右パネル・セリフ欄・結果）
-import { KIDS, SUPPORTS, TIMETABLE, PREP_POINTS, TEACHER, FACES_READY } from './data.js';
+import { KIDS, SUPPORTS, TIMETABLE, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED } from './data.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const o = document.createElement(tag); if (cls) o.className = cls; if (html != null) o.innerHTML = html; return o; };
@@ -9,23 +9,50 @@ const MK = { focus:'\u266a', stop:'\u2026', lost:'?', hard:'!', rest:'z' };
 // assets/faces/face_{id}.png があればそれを使い、無ければコードで描く。
 // （画像は docs/画像生成指示書_顔アイコン.md のとおりに作って置く）
 const faceImg = {};
-function loadFace(id, cb) {
-  if (!id || !FACES_READY) return;
-  if (faceImg[id] !== undefined) { if (faceImg[id]) cb(faceImg[id]); return; }
-  faceImg[id] = null;
+const faceKey = (id, worried) => worried && FACES_WORRIED.includes(id) ? `${id}_worried` : id;
+function loadFace(key, cb) {
+  if (!key || !FACES_READY) return;
+  if (faceImg[key] !== undefined) { if (faceImg[key]) cb(faceImg[key]); return; }
+  faceImg[key] = null;
   const im = new Image();
-  im.onload = () => { faceImg[id] = im; cb(im); };
-  im.onerror = () => { faceImg[id] = false; };
-  im.src = `assets/faces/face_${id}.png`;
+  im.onload = () => { faceImg[key] = im; cb(im); };
+  im.onerror = () => {                      // 1回だけ取り直す（取れなければ簡易な顔のまま）
+    const re = new Image();
+    re.onload = () => { faceImg[key] = re; cb(re); };
+    re.onerror = () => { faceImg[key] = false; };
+    setTimeout(() => { re.src = `assets/faces/face_${key}.png?r=1`; }, 400);
+  };
+  im.src = `assets/faces/face_${key}.png`;
+}
+// 最初に読んでおく（セリフ欄が切り替わるたびに一瞬だけ簡易な顔が出るのを防ぐ）。
+// 一度に投げると簡易なローカルサーバが接続を切ることがあるので、1枚ずつ順に読む。
+export function preloadFaces() {
+  if (!FACES_READY) return;
+  const q = [];
+  [...KIDS.map(k => k.id), 'teacher'].forEach(id => {
+    q.push(id);
+    if (FACES_WORRIED.includes(id)) q.push(`${id}_worried`);
+  });
+  (function next() {
+    const key = q.shift();
+    if (!key) return;
+    if (faceImg[key] !== undefined) { next(); return; }
+    faceImg[key] = null;
+    const im = new Image();
+    im.onload  = () => { faceImg[key] = im; next(); };
+    im.onerror = () => { faceImg[key] = false; next(); };
+    im.src = `assets/faces/face_${key}.png`;
+  })();
 }
 
-export function paintFace(cv, id, lk, teacher = false) {
+export function paintFace(cv, id, lk, teacher = false, worried = false) {
+  const key = faceKey(id, worried);
   const c = cv.getContext('2d'), W = cv.width, H = cv.height;
   const draw = im => { c.clearRect(0,0,W,H); c.fillStyle = '#D9E6F5'; c.fillRect(0,0,W,H); c.drawImage(im, 0, 0, W, H); };
   c.clearRect(0,0,W,H);
   c.fillStyle = '#D9E6F5'; c.fillRect(0,0,W,H);
   if (!lk) return;
-  if (faceImg[id]) { draw(faceImg[id]); return; }
+  if (faceImg[key]) { draw(faceImg[key]); return; }
   const cx = W/2, cy = H*0.52, r = W*0.30;
   c.fillStyle = lk.shirt;
   c.beginPath(); c.ellipse(cx, H*1.02, W*0.40, H*0.26, 0, Math.PI, 0); c.fill();
@@ -43,7 +70,7 @@ export function paintFace(cv, id, lk, teacher = false) {
   c.beginPath(); c.ellipse(cx, cy+r*0.52, r*0.17, r*0.07, 0, 0, 7); c.fill();
   if (teacher || lk.glasses) { c.strokeStyle='#2A2430'; c.lineWidth=2;
     [-1,1].forEach(s=>{ c.beginPath(); c.arc(cx+s*r*0.36, cy+r*0.08, r*0.22, 0, 7); c.stroke(); }); }
-  loadFace(id, draw);                       // 画像が後から来たら描き替える
+  loadFace(key, draw);                      // 画像が後から来たら描き替える
 }
 
 export function createUI(handlers) {
@@ -135,9 +162,9 @@ export function createUI(handlers) {
     }
   }
 
-  function setTalk({ name, id, look, text, sub, teacher }) {
+  function setTalk({ name, id, look, text, sub, teacher, worried }) {
     $('speaker-name').textContent = name || '　';
-    paintFace($('face'), id, look, teacher);
+    paintFace($('face'), id, look, teacher, worried);
     $('talk').innerHTML = text + (sub ? `<span class="sub">${sub}</span>` : '');
   }
 

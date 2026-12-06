@@ -15,6 +15,9 @@ ROOT = pathlib.Path(__file__).resolve().parent / "game"
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    # HTTP/1.0 のままだと画像を続けて取りに行ったとき接続が切られることがある
+    protocol_version = "HTTP/1.1"
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, max-age=0")
         super().end_headers()

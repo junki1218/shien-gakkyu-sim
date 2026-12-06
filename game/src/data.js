@@ -14,7 +14,10 @@ export const TIMETABLE = [
 // 顔アイコンに生成画像を使うかどうか。
 // docs\画像生成指示書_顔アイコン.md のとおりに game/assets/faces/ へ画像を置いたら true にする。
 // false のあいだはコードで描いた簡易な顔を使う（画像を取りに行かないので404も出ない）。
-export const FACES_READY = false;
+// 2026-12-07：7人ぶんの画像を置いたので true にした。
+export const FACES_READY = true;
+// 「こまっている」顔があるのはこの人たちだけ（無い人は、ふつうの顔のまま出す）
+export const FACES_WORRIED = ['kei', 'rin', 'teacher'];
 
 // ===== 担任（プレイヤー）=====
 export const TEACHER = { id:'teacher', name:'担任（あなた）',
