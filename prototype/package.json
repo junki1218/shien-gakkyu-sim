@@ -1,0 +1,9 @@
+{
+  "name": "shien-gakkyu-sim-prototype",
+  "private": true,
+  "version": "0.0.1",
+  "description": "画面イメージ用の3D教室描画（Three.js）",
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#2B3346}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const q = new URLSearchParams(location.search);
+const SCENE = q.get('scene') || 'play';
+const MODE = q.get('mode') || 'room';     // room | face
+const FACE = q.get('who') || 'male-a';
+const W = +(q.get('w') || 880), H = +(q.get('h') || 500);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(MODE === 'face' ? '#E9EEF3' : '#2B3346');
+const hemi = new THREE.HemisphereLight('#FFF6E8', '#8C7A66', 1.6); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#FFF1DC', 2.4); sun.position.set(-4, 8, 6);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 0.5, far: 30 });
+sun.shadow.bias = -0.0005; sun.shadow.radius = 4; scene.add(sun);
+
+const mat = (c, r = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 });
+function rbox(w, h, d, c, x, y, z, rad = 0.06) {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(rad, w/2, h/2, d/2)), mat(c));
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+}
+// world: x right (0..10), z toward camera (0 back wall .. 7 front), y up
+const room = new THREE.Group(); scene.add(room);
+function buildRoom() {
+  // floor: rounded tiles
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 7; j++) {
+    const t = rbox(0.98, 0.1, 0.98, (i + j) % 2 ? '#D9B98A' : '#CDAA78', i + 0.5, -0.05, j + 0.5, 0.04);
+    t.castShadow = false;
+  }
+  rbox(10.4, 2.4, 0.25, '#F1E8D8', 5, 1.2, -0.12, 0.1);          // back wall
+  rbox(0.25, 2.4, 7.2, '#E8DECB', -0.12, 1.2, 3.5, 0.1);          // left wall
+  rbox(0.25, 2.4, 7.2, '#E8DECB', 10.12, 1.2, 3.5, 0.1);          // right wall
+  // cubbies + bulletin board
+  const cub = ['#F2A541','#5AA9E6','#8CC084','#C9A0DC','#E77C7C','#F2D53C','#5FAE6E','#E58FB1'];
+  cub.forEach((c, k) => { rbox(0.56, 0.9, 0.45, '#C49A66', 3.3 + k*0.6, 0.45, 0.3, 0.05); rbox(0.4, 0.28, 0.05, c, 3.3 + k*0.6, 0.62, 0.53, 0.03); });
+  rbox(4.4, 0.8, 0.08, '#C98F5A', 5.4, 1.6, 0.05, 0.04);
+  for (let k = 0; k < 5; k++) rbox(0.6, 0.5, 0.06, '#FBF7EE', 3.7 + k*0.85, 1.6, 0.1, 0.03);
+  for (let k = 0; k < 3; k++) rbox(0.1, 1.0, 1.4, '#A7D4EE', 9.98, 1.4, 1.2 + k*1.9, 0.05);
+  rbox(0.1, 1.8, 1.2, '#8A6A43', 0.02, 0.9, 6.0, 0.05);           // door
+  // desks & chairs (kids face camera: chair behind desk)
+  for (const z of [3.0, 5.0]) for (const x of [3.3, 5.1, 6.9]) {
+    rbox(0.95, 0.07, 0.62, '#E2BC86', x, 0.47, z, 0.035);
+    rbox(0.85, 0.36, 0.5, '#B38A58', x, 0.26, z - 0.02, 0.06);
+    rbox(0.5, 0.06, 0.45, '#7FB2D9', x, 0.27, z - 0.78, 0.03);
+    rbox(0.5, 0.45, 0.06, '#7FB2D9', x, 0.5, z - 1.0, 0.03);
+    rbox(0.42, 0.25, 0.06, '#7A8796', x, 0.13, z - 0.78, 0.02);
+  }
+  // booth (left back)
+  rbox(0.08, 1.3, 2.4, '#9AA8B8', 0.5, 0.65, 1.6, 0.04);
+  rbox(1.8, 1.3, 0.08, '#9AA8B8', 1.4, 0.65, 2.8, 0.04);
+  rbox(1.0, 0.62, 0.6, '#C49A66', 1.3, 0.31, 1.3, 0.06);
+  // teacher desk front-left + schedule stand
+  rbox(1.3, 0.72, 0.6, '#B38A58', 2.6, 0.36, 6.4, 0.08);
+  rbox(0.1, 1.2, 0.1, '#6C5A44', 1.0, 0.6, 6.5, 0.04);
+  const sb = rbox(1.3, 0.8, 0.1, '#3E73A0', 1.0, 1.3, 6.45, 0.05);
+  if (SCENE !== 'prep') {
+    rbox(2.3, 0.04, 2.1, '#A6D7AF', 8.75, 0.02, 5.9, 0.02);       // rug
+    rbox(0.1, 1.1, 2.2, '#9AA8B8', 7.55, 0.55, 5.9, 0.04);         // partition
+    const bean = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), mat('#6FA3D8'));
+    bean.scale.set(1, 0.55, 1); bean.position.set(9.1, 0.27, 5.5); bean.castShadow = true; scene.add(bean);
+  }
+}
+
+const loader = new GLTFLoader();
+const people = [];
+const KIDS = [
+  ['ハルト', 'male-d',   3.3, 2.25, 'sit'],
+  ['ユイ',   'female-f', 5.1, 2.25, 'sit'],
+  ['ケイ',   'female-e', 6.9, 4.25, 'sit'],
+  ['ソウ',   'male-f',   9.25, 3.3, 'ears', -0.35],
+  ['メイ',   'female-b', 8.7, 6.0,  'idle', -0.3],
+  ['リン',   'female-a', 1.6, 5.0,  'walk', -0.9],
+];
+const ADULTS = [['担任', 'female-d', 4.3, 4.1, 0.2], ['支援員', 'male-a', 8.0, 2.9, -0.2]];
+const PREP = { 'ソウ': [6.9, 4.25, 'sit'], 'メイ': [3.3, 4.25, 'sit'], 'リン': [5.1, 4.25, 'sit'], 'ケイ': [1.3, 1.95, 'sit', 0] };
+const KS = 1.1, AS = 1.3;
+
+function load(url) { return new Promise((res, rej) => loader.load(url, res, undefined, rej)); }
+const mixers = [];
+async function addPerson(name, model, x, z, pose, rot = 0, scale = 1) {
+  const g = await load(`models/character-${model}.glb`);
+  const root = g.scene; root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  root.scale.setScalar(scale); root.position.set(x, 0, z); root.rotation.y = rot; scene.add(root);
+  const names = g.animations.map(a => a.name);
+  window.__anims = names;
+  const pick = (...keys) => g.animations.find(a => keys.some(k => a.name.toLowerCase() === k)) || g.animations.find(a => keys.some(k => a.name.toLowerCase().includes(k)));
+  let clip = pose === 'sit' ? pick('sit', 'sitting') : pose === 'walk' ? pick('walk') : pose === 'ears' ? pick('emote-no') : pick('idle');
+  if (pose === 'sit') root.position.y = +(q.get('sy') || 0.2);
+  if (clip) { const m = new THREE.AnimationMixer(root); m.clipAction(clip).play(); m.setTime(+(q.get('t') || 0.4)); mixers.push(m); }
+  const box = new THREE.Box3().setFromObject(root);
+  people.push({ name, top: new THREE.Vector3(x, box.max.y, z), root });
+  return root;
+}
+
+const cam = new THREE.PerspectiveCamera(MODE === 'face' ? 30 : 34, W / H, 0.1, 100);
+async function main() {
+  if (MODE === 'lineup') {
+    const ms = ['female-a','female-b','female-c','female-d','female-e','female-f','male-a','male-b','male-c','male-d','male-e','male-f'];
+    for (let i = 0; i < ms.length; i++) await addPerson(ms[i], ms[i], (i - 5.5) * 0.9, 0, 'idle');
+    cam.position.set(0, 0.9, 9); cam.lookAt(0, 0.6, 0);
+  } else if (MODE === 'face') {
+    const r = await addPerson('x', FACE, 0, 0, q.get('pose') || 'idle');
+    const b = new THREE.Box3().setFromObject(r); const h = b.max.y;
+    cam.position.set(0.25, h * 0.85, 2.4); cam.lookAt(0, h * 0.62, 0);
+  } else {
+    buildRoom();
+    for (const [n, m, x, z, pose, rot] of KIDS) {
+      let [xx, zz, pp, rr] = [x, z, pose, rot];
+      if (SCENE === 'prep' && PREP[n]) [xx, zz, pp, rr] = PREP[n];
+      await addPerson(n, m, xx, zz, pp, rr ?? 0, KS);
+    }
+    if (SCENE !== 'prep') for (const [n, m, x, z, r] of ADULTS) await addPerson(n, m, x, z, 'idle', r, AS);
+    cam.position.set(5, 8.4, 11.0); cam.lookAt(5, 0, 3.2);
+  }
+  if (SCENE === 'event' && MODE !== 'face') {
+    scene.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); } });
+    const sou = people.find(p => p.name === 'ソウ').root;
+    const keep = new Set(); sou.traverse(o => keep.add(o));
+    scene.traverse(o => { if (o.isMesh && !keep.has(o)) { o.material.color && o.material.color.multiplyScalar(0.32); if (o.material.map) o.material.color.setScalar(0.32); } });
+    const spot = new THREE.PointLight('#FFE2A0', 6, 4); spot.position.set(9.25, 2.2, 4.3); scene.add(spot);
+  }
+  renderer.render(scene, cam);
+  window.__labels = people.map(p => { const v = p.top.clone().project(cam); return [p.name, Math.round((v.x + 1) / 2 * W), Math.round((1 - v.y) / 2 * H)]; });
+  window.__done = true;
+}
+main().catch(e => { window.__err = String(e); window.__done = true; });
+</script></body></html>
