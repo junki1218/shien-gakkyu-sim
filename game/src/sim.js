@@ -125,7 +125,7 @@ export function createSim() {
         if (k.status === 'out' || k.status === 'parked' || k.status === 'panic') continue;
 
         if (k.status === 'away' && k.calm < PANIC_LINE) {        // 離席 → パニック
-          k.status = 'panic'; k.engage = 0;
+          k.status = 'panic'; k.engage = 0; k.mark = markOf(k);
           for (const o of s.kids)
             if (o.id !== k.id && o.status !== 'out' && o.status !== 'parked')
               o.calm = clamp(o.calm - PANIC_SHOCK);
@@ -142,7 +142,7 @@ export function createSim() {
         k.brokeAt = s.clock;
 
         if (k.hard === 'away') {                                  // 離席：教室ぜんたいに広がる
-          k.status = 'away';
+          k.status = 'away'; k.mark = markOf(k);
           for (const o of s.kids)
             if (o.status !== 'out' && o.status !== 'parked') o.calm = clamp(o.calm - AWAY_SHOCK);
           s.queue.push(makeEvent(AWAY_EVENT, k));
