@@ -1,7 +1,7 @@
 :root{
   --bg:#222A3C; --panel:#1B2234; --panel2:#243049; --line:#3C4B6B;
   --ink:#F3F6FB; --ink2:#AEBBD2;
-  --calm:#7FD6A8; --engage:#F2C14E; --bad:#E07A7A;
+  --calm:#7FD6A8; --engage:#F2C14E; --stam:#8FB7EE; --bad:#E07A7A;
   --win1:#1D4484; --win2:#122A54; --winline:#CFE3FF;
   --font:"Hiragino Maru Gothic ProN","Zen Maru Gothic","Yu Gothic UI","Meiryo",system-ui,sans-serif;
 }
@@ -12,11 +12,11 @@ button{font-family:inherit;cursor:pointer}
 
 #app{height:100vh;display:grid;
   grid-template-columns:1fr 320px;
-  grid-template-rows:56px 1fr 190px;
+  grid-template-rows:68px 1fr 190px;
   grid-template-areas:"top top" "stage panel" "dlg dlg";}
 
 /* ---------- 上部バー ---------- */
-#topbar{grid-area:top;display:flex;align-items:center;gap:18px;padding:0 16px;
+#topbar{grid-area:top;display:flex;align-items:center;gap:14px;padding:0 14px;
   background:#2A3349;border-bottom:2px solid var(--line)}
 .clock{font-size:26px;font-weight:700;letter-spacing:.04em;min-width:96px;font-variant-numeric:tabular-nums}
 .timetable{display:flex;gap:4px;flex:1;min-width:0}
@@ -24,16 +24,21 @@ button{font-family:inherit;cursor:pointer}
   background:#1B2234;color:var(--ink2);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tt.now{background:#3A5FA0;color:#fff;border-color:#8FB7EE;font-weight:700}
 .tt.done{opacity:.45}
-.gauges{display:flex;flex-direction:column;gap:5px}
+.gauges{display:flex;flex-direction:column;gap:3px}
 .gauge{display:flex;align-items:center;gap:7px;font-size:12px}
-.glabel{width:46px;color:var(--ink2)}
+.glabel{width:62px;color:var(--ink2)}
 .gbar{width:120px;height:11px;background:#141A28;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
 .gbar i{display:block;height:100%;width:0%;transition:width .4s}
 .gbar i.calm{background:var(--calm)} .gbar i.engage{background:var(--engage)}
+.gbar i.stamina{background:var(--stam)}
+.gbar i.low{background:var(--bad)}
 .gnum{width:26px;text-align:right;font-variant-numeric:tabular-nums}
 .speed{display:flex;gap:4px}
 .speed button{width:40px;height:32px;border-radius:8px;border:1px solid var(--line);background:#1B2234;color:var(--ink2);font-size:12px}
 .speed button.on{background:#3A5FA0;color:#fff;border-color:#8FB7EE}
+.sound{width:38px;height:32px;border-radius:8px;border:1px solid var(--line);background:#1B2234;color:var(--ink2);font-size:15px}
+.sound.on{background:#3A5FA0;color:#fff;border-color:#8FB7EE}
+#paused-badge.skip{background:rgba(58,95,160,.92);border-color:#CFE3FF}
 
 /* ---------- 教室 ---------- */
 #stage{grid-area:stage;position:relative;overflow:hidden;background:#2B3346}

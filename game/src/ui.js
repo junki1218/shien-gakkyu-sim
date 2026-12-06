@@ -1,33 +1,49 @@
 // 画面（上部バー・右パネル・セリフ欄・結果）
-import { KIDS, SUPPORTS, TIMETABLE, PREP_POINTS } from './data.js';
+import { KIDS, SUPPORTS, TIMETABLE, PREP_POINTS, TEACHER, FACES_READY } from './data.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const o = document.createElement(tag); if (cls) o.className = cls; if (html != null) o.innerHTML = html; return o; };
-const look = id => KIDS.find(k => k.id === id)?.look;
+const MK = { focus:'\u266a', stop:'\u2026', lost:'?', hard:'!', rest:'z' };
 
-// ---- 顔アイコン（2Dキャンバスで描く）----
-export function drawFace(cv, lk, teacher=false) {
+// ---- 顔アイコン ----
+// assets/faces/face_{id}.png があればそれを使い、無ければコードで描く。
+// （画像は docs/画像生成指示書_顔アイコン.md のとおりに作って置く）
+const faceImg = {};
+function loadFace(id, cb) {
+  if (!id || !FACES_READY) return;
+  if (faceImg[id] !== undefined) { if (faceImg[id]) cb(faceImg[id]); return; }
+  faceImg[id] = null;
+  const im = new Image();
+  im.onload = () => { faceImg[id] = im; cb(im); };
+  im.onerror = () => { faceImg[id] = false; };
+  im.src = `assets/faces/face_${id}.png`;
+}
+
+export function paintFace(cv, id, lk, teacher = false) {
   const c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const draw = im => { c.clearRect(0,0,W,H); c.fillStyle = '#D9E6F5'; c.fillRect(0,0,W,H); c.drawImage(im, 0, 0, W, H); };
   c.clearRect(0,0,W,H);
   c.fillStyle = '#D9E6F5'; c.fillRect(0,0,W,H);
   if (!lk) return;
+  if (faceImg[id]) { draw(faceImg[id]); return; }
   const cx = W/2, cy = H*0.52, r = W*0.30;
-  c.fillStyle = lk.shirt;                                   // 肩
+  c.fillStyle = lk.shirt;
   c.beginPath(); c.ellipse(cx, H*1.02, W*0.40, H*0.26, 0, Math.PI, 0); c.fill();
-  c.fillStyle = lk.skin;                                    // 顔
+  c.fillStyle = lk.skin;
   c.beginPath(); c.ellipse(cx, cy, r, r*1.04, 0, 0, Math.PI*2); c.fill();
-  c.fillStyle = lk.hair;                                    // 髪
+  c.fillStyle = lk.hair;
   c.beginPath(); c.ellipse(cx, cy-r*0.12, r*1.04, r*0.95, 0, Math.PI, 0); c.fill();
-  if (lk.style === 'twin') { [-1,1].forEach(s=>{ c.beginPath(); c.arc(cx+s*r*0.98, cy, r*0.3, 0, 7); c.fill(); }); }
+  if (lk.style === 'twin') [-1,1].forEach(s=>{ c.beginPath(); c.arc(cx+s*r*0.98, cy, r*0.3, 0, 7); c.fill(); });
   if (lk.style === 'long') { c.beginPath(); c.ellipse(cx, cy+r*0.3, r*1.06, r*1.1, 0, 0, Math.PI); c.fill(); }
-  if (lk.style === 'bob')  { [-1,1].forEach(s=>{ c.beginPath(); c.ellipse(cx+s*r*0.92, cy+r*0.15, r*0.26, r*0.5, 0, 0, 7); c.fill(); }); }
-  if (lk.style === 'spike'){ for (let i=-1;i<2;i++){ c.beginPath(); c.arc(cx+i*r*0.42, cy-r*0.92, r*0.22, 0, 7); c.fill(); } }
+  if (lk.style === 'bob')  [-1,1].forEach(s=>{ c.beginPath(); c.ellipse(cx+s*r*0.92, cy+r*0.15, r*0.26, r*0.5, 0, 0, 7); c.fill(); });
+  if (lk.style === 'spike') for (let i=-1;i<2;i++){ c.beginPath(); c.arc(cx+i*r*0.42, cy-r*0.92, r*0.22, 0, 7); c.fill(); }
   if (lk.style === 'pony') { c.beginPath(); c.arc(cx-r*1.05, cy-r*0.1, r*0.3, 0, 7); c.fill(); }
-  c.fillStyle = '#2A2430';                                  // 目と口
+  c.fillStyle = '#2A2430';
   [-1,1].forEach(s=>{ c.beginPath(); c.ellipse(cx+s*r*0.36, cy+r*0.08, r*0.1, r*0.13, 0, 0, 7); c.fill(); });
   c.beginPath(); c.ellipse(cx, cy+r*0.52, r*0.17, r*0.07, 0, 0, 7); c.fill();
-  if (teacher) { c.strokeStyle='#2A2430'; c.lineWidth=2;    // 大人はめがね
+  if (teacher || lk.glasses) { c.strokeStyle='#2A2430'; c.lineWidth=2;
     [-1,1].forEach(s=>{ c.beginPath(); c.arc(cx+s*r*0.36, cy+r*0.08, r*0.22, 0, 7); c.stroke(); }); }
+  loadFace(id, draw);                       // 画像が後から来たら描き替える
 }
 
 export function createUI(handlers) {
@@ -36,13 +52,13 @@ export function createUI(handlers) {
   Object.assign(spot.style, { position:'absolute', inset:'0', pointerEvents:'none', display:'none', transition:'background .25s' });
   stage.appendChild(spot);
 
-  // 上部の時間割チップ
   const ttWrap = $('timetable');
   TIMETABLE.forEach(t => ttWrap.appendChild(el('div','tt', t.label)));
 
   $('speed').addEventListener('click', e => {
     const b = e.target.closest('button'); if (b) handlers.onSpeed(+b.dataset.speed);
   });
+  $('sound').addEventListener('click', handlers.onSound);
 
   function renderTop(sim) {
     const s = sim.s;
@@ -52,14 +68,22 @@ export function createUI(handlers) {
       const t = TIMETABLE[i];
       n.className = 'tt' + (t === cur && s.phase !== 'prep' ? ' now' : s.clock >= t.to ? ' done' : '');
     });
-    const c = sim.avg('calm'), e = sim.avg('engage');
+    const c = sim.avg('calm'), e = sim.avg('engage'), st = Math.round(s.stamina);
     $('gauge-calm').style.width = c + '%';   $('gnum-calm').textContent = c;
     $('gauge-engage').style.width = e + '%'; $('gnum-engage').textContent = e;
+    const g = $('gauge-stamina');
+    g.style.width = st + '%'; g.className = st < 35 ? 'low' : 'stamina';
+    $('gnum-stamina').textContent = st;
     [...$('speed').children].forEach(b => b.classList.toggle('on', +b.dataset.speed === s.speed));
     $('speed').style.opacity = s.phase === 'play' ? 1 : .45;
-    $('paused-badge').classList.toggle('hidden', !(s.phase === 'event' || (s.phase === 'play' && s.speed === 0)));
+    const badge = $('paused-badge');
+    if (sim.skipping()) { badge.classList.remove('hidden'); badge.classList.add('skip'); badge.textContent = '対応中… 時間が進んでいます'; }
+    else {
+      badge.classList.remove('skip'); badge.textContent = '一時停止中';
+      badge.classList.toggle('hidden', !(s.phase === 'event' || (s.phase === 'play' && s.speed === 0)));
+    }
     $('phase-badge').textContent =
-      s.phase === 'prep' ? '準備フェーズ' : s.phase === 'result' ? '1日のおわり' : cur.label;
+      s.phase === 'prep' ? '準備フェーズ' : s.phase === 'result' ? '1時間目のおわり' : cur.label;
   }
 
   function renderPanel(sim) {
@@ -77,11 +101,11 @@ export function createUI(handlers) {
         p.appendChild(card);
       });
       p.appendChild(el('div','hr'));
-      const go = el('button','go','じゅぎょうを はじめる');
+      const go = el('button','go','とうこうを むかえる');
       go.onclick = handlers.onStart; p.appendChild(go);
       p.appendChild(el('div','note',
         '置ける数には限りがあります。だれの、どの苦手に備えるかを選んでください。<br>' +
-        '子どもの名前を押すと、プロフィールが下に出ます。'));
+        '用意しておくと、その場で対応するより<b>先生の体力が減りません</b>。'));
       const h2 = el('div','ph','<span>子どもたち</span><small>押すと見られます</small>');
       h2.style.marginTop = '14px'; p.appendChild(h2);
       KIDS.forEach(k => {
@@ -94,8 +118,7 @@ export function createUI(handlers) {
       const spotId = s.ev?.event.who;
       s.kids.forEach(k => {
         const row = el('div','kid' + (k.id === spotId ? ' spot' : ''));
-        const mk = { focus:'\u266a', stop:'\u2026', lost:'?', hard:'!', rest:'z' }[k.mark] || '';
-        row.innerHTML = `<div class="kn"><span>${k.name}${k.resting ? '（休けい中）' : ''}</span><span class="mark">${mk}</span></div>
+        row.innerHTML = `<div class="kn"><span>${k.name}${k.resting ? '（休けい中）' : ''}</span><span class="mark">${MK[k.mark] || ''}</span></div>
           <div class="bars">
             <div class="row"><b>安心</b><span class="mini"><i style="width:${k.calm}%;background:var(--calm)"></i></span>${Math.round(k.calm)}</div>
             <div class="row"><b>参加</b><span class="mini"><i style="width:${k.engage}%;background:var(--engage)"></i></span>${Math.round(k.engage)}</div>
@@ -112,16 +135,18 @@ export function createUI(handlers) {
     }
   }
 
-  function setTalk(name, lk, text, sub, teacher=false) {
+  function setTalk({ name, id, look, text, sub, teacher }) {
     $('speaker-name').textContent = name || '　';
-    drawFace($('face'), lk, teacher);
+    paintFace($('face'), id, look, teacher);
     $('talk').innerHTML = text + (sub ? `<span class="sub">${sub}</span>` : '');
   }
 
   function setChoices(list) {
     const box = $('choices'); box.replaceChildren();
     list.forEach(c => {
-      const b = el('button', c.next ? 'next' : '', (c.tag ? `<span class="tag${c.tagGray ? ' gray' : ''}">${c.tag}</span>` : '') + c.label);
+      const tag = c.tag ? `<span class="tag${c.tagGray ? ' gray' : ''}">${c.tag}</span>` : '';
+      const min = c.min ? `<span class="tag gray">${c.min}分</span>` : '';
+      const b = el('button', c.next ? 'next' : '', tag + min + c.label);
       b.onclick = c.onClick; box.appendChild(b);
     });
   }
@@ -132,21 +157,23 @@ export function createUI(handlers) {
     spot.style.background = `radial-gradient(circle 140px at ${pos.x}px ${pos.y}px, rgba(255,226,160,.12) 0 38%, rgba(10,14,24,.72) 100%)`;
   }
 
+  function setSound(on) { $('sound').classList.toggle('on', on); $('sound').innerHTML = on ? '&#9834;' : '&#9834;&#769;'; }
+
   function showResult(sim, onRestart) {
     const r = sim.result(), s = sim.s;
-    const box = $('overlay-box');
     const rows = s.log.map(l => {
       const badge = l.kind === 'prevent' ? '<span style="color:#7FD6A8">予防が効いた</span>'
                   : l.kind === 'weak'    ? '<span style="color:#F2C14E">用意がなく半分だけ</span>'
                   : l.kind === 'onsite'  ? '<span style="color:#BFD6F7">その場でしのいだ</span>'
                   :                        '<span style="color:#E07A7A">つらくさせた</span>';
-      return `<tr><td>${l.at}</td><td>${l.who}</td><td>${l.title}</td><td>${l.text}</td><td>${badge}</td></tr>`;
+      return `<tr><td>${l.at}</td><td>${l.who}</td><td>${l.title}</td><td>${l.text}${l.min ? `<br><small style="color:#9FB3D0">${l.min}分かかった</small>` : ''}</td>
+              <td>${badge}</td><td>-${l.st}</td></tr>`;
     }).join('');
     const kidRows = s.kids.map(k =>
       `<tr><td>${k.name}</td><td>${Math.round(k.calm)}</td><td>${Math.round(k.engage)}</td></tr>`).join('');
-    box.innerHTML = `
-      <h2>${r.cleared ? 'クリア' : '1日おわり'}：安心度 ${r.calm} ／ 参加度 ${r.engage}</h2>
-      <div class="rank">${r.rank}（クリアは両方 ${r.line} 以上）</div>
+    $('overlay-box').innerHTML = `
+      <h2>${r.cleared ? 'クリア' : '1時間目おわり'}：安心度 ${r.calm} ／ 参加度 ${r.engage} ／ 先生の体力 ${r.stamina}</h2>
+      <div class="rank">${r.rank}（クリアは安心度・参加度の両方が ${r.line} 以上）<br>${r.note}</div>
       <div class="tally">
         <div>予防が効いた<b>${r.tally.prevent}</b>回</div>
         <div>その場でしのいだ<b>${r.tally.onsite}</b>回</div>
@@ -158,12 +185,12 @@ export function createUI(handlers) {
       <h3>一人ひとりの終わりの状態</h3>
       <table class="rt"><tr><th>名前</th><th>安心度</th><th>参加度</th></tr>${kidRows}</table>
       <h3>選んだ対応（${s.log.length}件）</h3>
-      <table class="rt"><tr><th>時刻</th><th>対象</th><th>できごと</th><th>選んだ対応</th><th>結果</th></tr>${rows}</table>
+      <table class="rt"><tr><th>時刻</th><th>対象</th><th>できごと</th><th>選んだ対応</th><th>結果</th><th>体力</th></tr>${rows}</table>
       <div class="hr"></div>
       <button class="go" id="again">もう一度、準備からやる</button>`;
     $('overlay').classList.remove('hidden');
     $('again').onclick = () => { $('overlay').classList.add('hidden'); onRestart(); };
   }
 
-  return { renderTop, renderPanel, setTalk, setChoices, setSpot, showResult, look };
+  return { renderTop, renderPanel, setTalk, setChoices, setSpot, setSound, showResult, TEACHER };
 }

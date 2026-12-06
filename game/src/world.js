@@ -108,10 +108,12 @@ export function createWorld(container, kidsData, supportsData) {
     const skin = mat(look.skin, .75), hair = mat(look.hair, .8), shirt = mat(look.shirt, .85);
     const part = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x,y,z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
     const body = part(new RoundedBoxGeometry(.46,.44,.32,3,.12), shirt, 0, .40, 0);
-    const head = part(new THREE.SphereGeometry(.29,24,18), skin, 0, .88, 0);
-    head.scale.set(1,.96,.92);
+    // 首から上はひとまとめ。うなずきや首かしげをまとめて動かせる
+    const hgrp = new THREE.Group(); hgrp.position.set(0,.88,0); g.add(hgrp);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.29,24,18), skin);
+    head.castShadow = head.receiveShadow = true; head.scale.set(1,.96,.92); hgrp.add(head);
     // 髪
-    const hg = new THREE.Group(); hg.position.set(0,.88,0); g.add(hg);
+    const hg = new THREE.Group(); hgrp.add(hg);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(.305,24,18,0,Math.PI*2,0,Math.PI*0.42), hair);
     cap.scale.set(1,1.02,.98); cap.position.z = -.012; cap.castShadow = true; hg.add(cap);
     const back = new THREE.Mesh(new THREE.SphereGeometry(.30,20,16,Math.PI,Math.PI,0,Math.PI*0.78), hair);
@@ -126,8 +128,9 @@ export function createWorld(container, kidsData, supportsData) {
     const eye = m => new THREE.Mesh(new THREE.SphereGeometry(.055,14,12), m);
     const dark = mat('#2A2430',.4);
     const eL = eye(dark), eR = eye(dark);
-    eL.position.set(-.108,.86,.25); eR.position.set(.108,.86,.25); g.add(eL,eR);
-    const mouth = part(new RoundedBoxGeometry(.085,.032,.03,2,.012), dark, 0,.765,.263);
+    eL.position.set(-.108,-.02,.25); eR.position.set(.108,-.02,.25); hgrp.add(eL,eR);
+    const mouth = new THREE.Mesh(new RoundedBoxGeometry(.085,.032,.03,2,.012), dark);
+    mouth.position.set(0,-.115,.263); hgrp.add(mouth);
     // 手足
     const limb = (m,r,len) => new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,10), m);
     const aL = limb(skin,.062,.26), aR = limb(skin,.062,.26);
@@ -137,7 +140,7 @@ export function createWorld(container, kidsData, supportsData) {
     lL.position.set(-.12,.12,0); lR.position.set(.12,.12,0);
     [aL,aR,lL,lR].forEach(o=>{ o.castShadow = o.receiveShadow = true; g.add(o); });
     g.scale.setScalar(S);
-    return { g, head, hg, eL, eR, mouth, aL, aR, lL, lR, S };
+    return { g, head, hgrp, hg, eL, eR, mouth, aL, aR, lL, lR, S };
   }
 
   const people = {};
@@ -147,7 +150,8 @@ export function createWorld(container, kidsData, supportsData) {
     m.sp.position.set(0,1.42,0); p.g.add(m.sp); m.draw(k.name,'', '#8FB7EE');
     scene.add(p.g);
     const home = [k.seat[0], k.seat[1]-.78];
-    people[k.id] = { ...p, mark:m, name:k.name, home, pos:[...home], target:null, pose:'sit', t:Math.random()*6 };
+    people[k.id] = { ...p, mark:m, name:k.name, home, pos:[...home], target:null, pose:'sit',
+                     t:Math.random()*6, ph:Math.random()*6.28, spd:.85+Math.random()*.5 };
     setPose(k.id,'sit');
   }
   kidsData.forEach(addKid);
@@ -157,7 +161,10 @@ export function createWorld(container, kidsData, supportsData) {
   teacher.g.position.set(2.9,0,5.9); teacher.g.rotation.y = Math.PI; scene.add(teacher.g);
   const helper = makePerson({ skin:'#EFC79C', hair:'#3A3330', style:'short', shirt:'#9AA8B8' }, true);
   helper.g.position.set(8.4,0,1.3); scene.add(helper.g);
-  const adults = [{ ...teacher, pos:[2.9,5.9], t:0 }, { ...helper, pos:[8.4,1.3], t:3 }];
+  const adults = [
+    { ...teacher, base:[2.9,5.9], span:1.25, rate:.42, face:Math.PI, t:0 },
+    { ...helper,  base:[8.4,1.3], span:.75, rate:.26, face:0,       t:3 },
+  ];
 
   function setPose(id, pose) {
     const p = people[id]; if (!p) return; p.pose = pose;
@@ -182,20 +189,31 @@ export function createWorld(container, kidsData, supportsData) {
   function anim(p, dt, moving) {
     p.t += dt;
     if (p.pose === 'sit') {
+      const w = Math.max(0, Math.sin(p.t * .33 * p.spd + p.ph));   // 書く → 少し休む をくり返す
+      const q = p.t * 4.4 * p.spd + p.ph;
       p.g.position.y = .20 + Math.sin(p.t*1.8)*.006;
-      p.aL.rotation.x = -1.0 + Math.sin(p.t*2.4)*.18;
-      p.aR.rotation.x = -1.0 - Math.sin(p.t*2.4)*.18;
+      p.aL.rotation.x = -1.05 + Math.sin(p.t*1.6 + p.ph)*.07;      // 紙をおさえる手
+      p.aR.rotation.x = -1.15 + Math.sin(q)*.34*w;                 // 書く手
+      p.aR.rotation.z =  Math.sin(q*.7)*.16*w;
+      p.aR.position.x = .27 - .05*w;
+      p.hgrp.rotation.x = .10 + .10*w + Math.sin(p.t*1.1+p.ph)*.03;
+      p.hgrp.rotation.z = Math.sin(p.t*.7+p.ph)*.05;
+      p.g.rotation.y = Math.sin(p.t*.42+p.ph)*.06;
     } else if (moving) {
       p.lL.rotation.x = Math.sin(p.t*9)*.6; p.lR.rotation.x = -Math.sin(p.t*9)*.6;
       p.aL.rotation.x = -Math.sin(p.t*9)*.5; p.aR.rotation.x = Math.sin(p.t*9)*.5;
       p.g.position.y = Math.abs(Math.sin(p.t*9))*.04;
     } else if (p.pose === 'ears') {
       p.g.position.y = Math.abs(Math.sin(p.t*6))*.02;
-      p.head.rotation.z = Math.sin(p.t*5)*.06;
+      p.hgrp.rotation.z = Math.sin(p.t*5)*.06;
+      p.hgrp.rotation.x = -.06;
     } else {
       p.lL.rotation.x = p.lR.rotation.x = 0;
-      p.aL.rotation.x = Math.sin(p.t*1.5)*.1; p.aR.rotation.x = -Math.sin(p.t*1.5)*.1;
+      p.aL.rotation.x = Math.sin(p.t*1.5+p.ph)*.12; p.aR.rotation.x = -Math.sin(p.t*1.5+p.ph)*.12;
+      p.aR.rotation.z = 0; p.aR.position.x = .27;
       p.g.position.y = Math.sin(p.t*1.6)*.01;
+      p.hgrp.rotation.x = Math.sin(p.t*.9+p.ph)*.05;
+      p.hgrp.rotation.z = Math.sin(p.t*.6+p.ph)*.06;
     }
   }
 
@@ -207,7 +225,7 @@ export function createWorld(container, kidsData, supportsData) {
         const dx = p.target[0]-p.pos[0], dz = p.target[1]-p.pos[1];
         const d = Math.hypot(dx,dz);
         if (d > .08) {
-          const v = Math.min(1.5*dt, d);
+          const v = Math.min(2.2*dt, d);
           p.pos[0] += dx/d*v; p.pos[1] += dz/d*v; moving = true;
           p.g.rotation.y = Math.atan2(dx, dz);
         } else { p.target = null; p.g.rotation.y = 0; }
@@ -215,8 +233,20 @@ export function createWorld(container, kidsData, supportsData) {
       p.g.position.x = p.pos[0]; p.g.position.z = p.pos[1];
       anim(p, dt, moving);
     }
-    for (const a of adults) { a.t += dt; a.g.position.y = Math.sin(a.t*1.5)*.012;
-      a.aL.rotation.x = Math.sin(a.t*1.3)*.12; a.aR.rotation.x = -Math.sin(a.t*1.3)*.12; }
+    for (const a of adults) {
+      a.t += dt;
+      const x = a.base[0] + Math.sin(a.t * a.rate) * a.span;      // 左右にゆっくり歩く
+      const v = Math.cos(a.t * a.rate) * a.span * a.rate;         // 進む向きと速さ
+      a.g.position.x = x;
+      a.g.rotation.y = a.face + (v > 0 ? -.35 : .35) * Math.min(1, Math.abs(v)*3);
+      const w = Math.min(1, Math.abs(v) * 4);
+      a.lL.rotation.x =  Math.sin(a.t*3.2)*.42*w;
+      a.lR.rotation.x = -Math.sin(a.t*3.2)*.42*w;
+      a.aL.rotation.x = -Math.sin(a.t*3.2)*.34*w + Math.sin(a.t*1.3)*.1*(1-w);
+      a.aR.rotation.x =  Math.sin(a.t*3.2)*.34*w - Math.sin(a.t*1.3)*.1*(1-w);
+      a.g.position.y = Math.abs(Math.sin(a.t*3.2))*.03*w + Math.sin(a.t*1.5)*.012*(1-w);
+      a.hgrp.rotation.z = Math.sin(a.t*.8)*.05;
+    }
   }
 
   function render() { renderer.render(scene, cam); }

@@ -1,19 +1,24 @@
 // 支援学級シミュレーション：データ定義
 // 名前・エピソードはすべて架空。特定の児童をモデルにしていない。
 
-// ===== 1日の流れ（8:40〜12:00 を 200分として扱う） =====
-export const DAY_MINUTES = 200;
-export const START_HOUR = 8, START_MIN = 40;
+// ===== 流れ（お試し版：8:20の登校から1時間目の終わりまで＝85分）=====
+export const DAY_MINUTES = 85;
+export const START_HOUR = 8, START_MIN = 20;
 
 export const TIMETABLE = [
-  { from:   0, to:  20, label: '朝の会',      kind: 'kai'   },
-  { from:  20, to:  65, label: '1 こくご',    kind: 'study' },
-  { from:  65, to:  75, label: '休み時間',    kind: 'break' },
-  { from:  75, to: 120, label: '2 さんすう',  kind: 'study' },
-  { from: 120, to: 140, label: '中休み',      kind: 'break' },
-  { from: 140, to: 185, label: '3 じりつ',    kind: 'jiritsu' },
-  { from: 185, to: 200, label: '給食じゅんび', kind: 'prep'  },
+  { from:  0, to: 20, label: 'とうこう',  kind: 'arrive' },
+  { from: 20, to: 40, label: '朝の会',    kind: 'kai'    },
+  { from: 40, to: 85, label: '1 こくご',  kind: 'study'  },
 ];
+
+// 顔アイコンに生成画像を使うかどうか。
+// docs\画像生成指示書_顔アイコン.md のとおりに game/assets/faces/ へ画像を置いたら true にする。
+// false のあいだはコードで描いた簡易な顔を使う（画像を取りに行かないので404も出ない）。
+export const FACES_READY = false;
+
+// ===== 担任（プレイヤー）=====
+export const TEACHER = { id:'teacher', name:'担任（あなた）',
+  look:{ skin:'#F2C9A0', hair:'#2E2A28', style:'bob', shirt:'#4C7A93', glasses:true } };
 
 // ===== 子ども6人 =====
 // traits: sound=音に弱い / crowd=人の動きや気配に弱い / change=急な変更が苦手
@@ -104,154 +109,134 @@ export const SUPPORTS = [
 ];
 export const PREP_POINTS = 6;
 
-// ===== イベント8件 =====
-// kind: prevent=準備した支援を使う / onsite=その場の工夫 / bad=考えるきっかけ用の不適切な対応
-// needs: その選択肢が前提にしている支援ID（置いていない場合は効果が半分になる）
+// ===== イベント（お試し版は6件。子ども1人につき1件）=====
+// kind:  prevent = 準備した支援を使う / onsite = その場の工夫 / bad = 考えるきっかけ用の不適切な対応
+// needs: その選択肢が前提にしている支援ID（置いていなければ効果は半分）
+// st:    先生の体力の減り。こまかく個別に動くほど大きい
+// min:   その対応にかかる時間（分）。時計がその分だけ進む
+// stay:  'cooldown' なら、その時間ぶん子どもはクールダウンスペースで過ごす
 export const EVENTS = [
   {
-    at: 6, who:'rin', title:'今日の予定が貼られていない',
-    text:'朝の会のとちゅう。リンさんが席を立ち、黒板の前に行って「きょう、なにするの。なにするの」と何度もたずねる。',
+    at: 5, who:'rin', title:'教室に入らず廊下を走る',
+    text:'登校してきたリンさんが、ランドセルを背負ったまま廊下を走っている。「きょう、たいいく？ たいいく？」と聞きながら、教室の前を何度も往復している。',
     choices:[
-      { needs:'schedule', kind:'prevent', text:'スケジュールの前に一緒に行き、今日の順番を指でたどる',
+      { needs:'schedule', kind:'prevent', st:3, text:'スケジュールの前まで一緒に行き、今日の順番を指でたどる',
         eff:{calm:14,engage:10}, cls:{calm:3,engage:2},
-        res:'リンさんは絵カードを上から順に指でたどり、「つぎ、こくご」と言って自分で席に戻った。' },
-      { needs:null, kind:'onsite', text:'その場で紙に今日の順番を書いて渡す',
-        eff:{calm:8,engage:5}, cls:{calm:1,engage:0},
-        res:'書いたものを見て席に戻ったが、書き終えるまでの間、ほかの子が待つことになった。' },
-      { needs:null, kind:'bad', text:'「朝の会が終わったら言うから、座っていて」と伝える',
-        eff:{calm:-10,engage:-6}, cls:{calm:-2,engage:-1},
-        res:'リンさんは「いま、いま」と言い続け、声が大きくなった。待つことがいちばん苦手な子だった。' },
-      { needs:null, kind:'onsite', text:'黒板に今日の流れを大きく書き、全員に読み上げる',
+        res:'リンさんは絵カードを上から順に指でたどり、「たいいく、ない」と言って荷物を片づけに行った。' },
+      { needs:null, kind:'onsite', st:9, min:3, text:'廊下で追いつき、今日の予定を口で説明する',
+        eff:{calm:7,engage:4}, cls:{calm:0,engage:0},
+        res:'3分ほど話して教室に入ったが、そのあいだ他の子の登校を見られなかった。' },
+      { needs:null, kind:'bad', st:6, text:'「走らない。先に片づけなさい」と止める',
+        eff:{calm:-11,engage:-7}, cls:{calm:-2,engage:-1},
+        res:'リンさんは立ち止まったが、そのまま廊下にしゃがみこんでしまった。' },
+      { needs:null, kind:'onsite', st:5, text:'黒板に今日の流れを大きく書き、入ってきた子から読めるようにする',
         eff:{calm:10,engage:7}, cls:{calm:4,engage:3},
-        res:'リンさんは落ち着き、ハルトさんも「3時間目、じりつだね」と確かめていた。' },
+        res:'リンさんは黒板を見て自分で席についた。ハルトさんも「1じかんめ、こくご」と確かめていた。' },
     ],
   },
   {
-    at: 32, who:'sou', title:'予告なしのチャイムが鳴る',
+    at: 13, who:'mei', title:'くつ箱の前で動けない',
+    text:'くつ箱の前が登校してきた子で混み合っている。メイさんは少し離れたところで立ち止まり、上ばきを持ったまま顔をふせている。',
+    choices:[
+      { needs:'cooldown', kind:'prevent', st:3, min:5, stay:'cooldown',
+        text:'クールダウンスペースで5分待ってから、空いたくつ箱へ行ってもらう',
+        eff:{calm:13,engage:6}, cls:{calm:1,engage:0},
+        res:'5分たって人がはけてから、メイさんは自分でくつをはきかえて教室に入った。' },
+      { needs:'seat', kind:'prevent', st:4, text:'先に教室へ入り、変更した窓側の席で荷物を片づけてもらう',
+        eff:{calm:11,engage:8}, cls:{calm:1,engage:1},
+        res:'人の流れから外れると、メイさんは落ち着いて自分で支度を始めた。' },
+      { needs:null, kind:'bad', st:6, text:'「みんな待ってるよ、早く入ろう」と背中に手をそえる',
+        eff:{calm:-12,engage:-6}, cls:{calm:-2,engage:-1},
+        res:'メイさんはさらに顔をふせ、その場から動かなくなった。急かされたことと、さわられたことが重なった。' },
+      { needs:null, kind:'onsite', st:8, min:4, text:'そばに立って、人が減るまで一緒に待つ',
+        eff:{calm:9,engage:3}, cls:{calm:0,engage:0},
+        res:'4分ほどで入れた。ただしその間、教室にいる子たちを見られなかった。' },
+    ],
+  },
+  {
+    at: 24, who:'haruto', title:'予定の変更を聞いて固まる',
+    text:'朝の会。「今日の3時間目は、体育館が使えないので教室でやります」と伝えたところ、ハルトさんが「たいいくかん、いく。きょう、いく」と早口になった。',
+    choices:[
+      { needs:'schedule', kind:'prevent', st:3, text:'スケジュールのカードを一緒に貼り替え、変わったことを目で見せる',
+        eff:{calm:14,engage:10}, cls:{calm:3,engage:2},
+        res:'ハルトさんは貼り替えを自分の目で見て、「きょうは、きょうしつ」と言い直した。' },
+      { needs:null, kind:'onsite', st:7, text:'「いつなら体育館に行けるか」をその場で紙に書いて渡す',
+        eff:{calm:10,engage:7}, cls:{calm:1,engage:1},
+        res:'次に行ける日が分かると落ち着いた。見通しが文字で残ると強い。' },
+      { needs:null, kind:'bad', st:5, text:'「今日は仕方ないよ。がまんしよう」と伝える',
+        eff:{calm:-12,engage:-8}, cls:{calm:-3,engage:-2},
+        res:'ハルトさんは声を大きくして同じことをくり返した。理由より先に、変わったこと自体がつらかった。' },
+      { needs:null, kind:'onsite', st:9, min:3, text:'朝の会を止めて、ハルトさんの話を最後まで聞く',
+        eff:{calm:11,engage:5}, cls:{calm:-1,engage:-2},
+        res:'3分かけて落ち着いたが、朝の会が押して、ほかの子が待つことになった。' },
+    ],
+  },
+  {
+    at: 33, who:'yui', title:'みんなの前で話せない',
+    text:'朝の会の当番で、ユイさんが前に出て今日のめあてを言う番。席から立ち上がったものの、下を向いたまま黙ってしまった。教室が静まり返る。',
+    choices:[
+      { needs:null, kind:'onsite', st:6, text:'「席から言う？ 先生が代わりに読む？」と選べるようにする',
+        eff:{calm:13,engage:11}, cls:{calm:2,engage:2},
+        res:'ユイさんは席から小さな声で言った。言い方を選べると、自分で決められる。' },
+      { needs:'cooldown', kind:'prevent', st:3, min:3, stay:'cooldown',
+        text:'クールダウンスペースで3分休んでから、やるかどうか決めてもらう',
+        eff:{calm:11,engage:6}, cls:{calm:1,engage:0},
+        res:'3分で戻ってきて、「やる」と小さくうなずいた。' },
+      { needs:null, kind:'bad', st:5, text:'「だいじょうぶ、みんな聞いてるよ」とはげます',
+        eff:{calm:-13,engage:-9}, cls:{calm:-2,engage:-1},
+        res:'ユイさんは固まったまま動けなくなった。「みんなが聞いている」ことが、いちばんつらかった。' },
+      { needs:null, kind:'onsite', st:8, text:'ユイさんの横に立ち、一緒に声を合わせて読む',
+        eff:{calm:10,engage:9}, cls:{calm:1,engage:1},
+        res:'小さな声だったが最後まで言えた。ひとりでやらせない形にすると動ける。' },
+    ],
+  },
+  {
+    at: 52, who:'sou', title:'予告なしのチャイムが鳴る',
     text:'1時間目のとちゅう、予告なく校内放送のチャイムが鳴る。ソウさんが耳をふさいで立ち上がり、「うるさい！」と叫ぶ。',
     choices:[
-      { needs:'earmuff', kind:'prevent', text:'「イヤーマフ、使う？」と静かに差し出す',
+      { needs:'earmuff', kind:'prevent', st:3, text:'「イヤーマフ、使う？」と静かに差し出す',
         eff:{calm:15,engage:8}, cls:{calm:2,engage:1},
-        res:'ソウさんは自分でイヤーマフをつけ、席に座り直した。放送が終わると自分から外した。' },
-      { needs:'cooldown', kind:'prevent', text:'クールダウンスペースの方を手で示して見せる',
-        eff:{calm:12,engage:4}, cls:{calm:2,engage:0},
-        res:'ソウさんは仕切りの中に入り、数を数えて2分ほどで戻ってきた。' },
-      { needs:null, kind:'bad', text:'「座りなさい」とはっきり声をかける',
+        res:'ソウさんは自分でイヤーマフをつけ、席に座り直した。放送が終わると自分で外した。' },
+      { needs:'cooldown', kind:'prevent', st:3, min:5, stay:'cooldown',
+        text:'クールダウンスペースで5分休んでもらう',
+        eff:{calm:13,engage:4}, cls:{calm:2,engage:0},
+        res:'仕切りの中で5分、数を数えて過ごし、自分から席に戻ってきた。' },
+      { needs:null, kind:'bad', st:6, text:'「座りなさい」とはっきり声をかける',
         eff:{calm:-14,engage:-8}, cls:{calm:-4,engage:-3},
         res:'ソウさんはいすを押して、さらに大きな声を出した。苦手な音に、大きな声が重なった。' },
-      { needs:null, kind:'onsite', text:'少し離れて見守り、放送が終わるのを待つ',
+      { needs:null, kind:'onsite', st:4, min:2, text:'少し離れて見守り、放送が終わるのを待つ',
         eff:{calm:4,engage:-2}, cls:{calm:0,engage:-1},
-        res:'放送が終わると自分で座った。ただし、その間の2分はクラス全体が落ち着かなかった。' },
+        res:'2分で自分から座った。ただしその間、クラス全体が落ち着かなかった。' },
     ],
   },
   {
-    at: 50, who:'kei', title:'プリントの前で手が止まる',
+    at: 70, who:'kei', title:'プリントの前で手が止まる',
     text:'ケイさんのプリントは1問目のままで、鉛筆を持った手が5分ほど動いていない。こちらを見ようともしない。',
     choices:[
-      { needs:'taskbox', kind:'prevent', text:'個別課題ボックスから、量を減らしたプリントに替える',
+      { needs:'taskbox', kind:'prevent', st:3, text:'個別課題ボックスから、量を減らしたプリントに替える',
         eff:{calm:10,engage:16}, cls:{calm:1,engage:3},
         res:'「これなら、できる」と言って書き始めた。終わりが見えると手が動く子だった。' },
-      { needs:null, kind:'onsite', text:'今やる1問だけを指で囲んで示す',
+      { needs:null, kind:'onsite', st:7, text:'今やる1問だけを指で囲んで示す',
         eff:{calm:6,engage:10}, cls:{calm:1,engage:1},
         res:'囲んだ1問は書けた。ただし次の問題でまた止まり、そのたびに声をかける必要があった。' },
-      { needs:null, kind:'bad', text:'「がんばって、あと5問だよ」と励ます',
+      { needs:null, kind:'bad', st:5, text:'「がんばって、あと5問だよ」とはげます',
         eff:{calm:-8,engage:-10}, cls:{calm:-1,engage:-1},
         res:'ケイさんは鉛筆を置き、プリントを裏返した。残りの多さが見えたことがつらかったようだ。' },
-      { needs:null, kind:'onsite', text:'隣に座り、答えを口で言ってもらって代わりに書く',
-        eff:{calm:8,engage:6}, cls:{calm:0,engage:-1},
-        res:'口では答えられた。書く負担が理由だと分かったが、他の子を見る時間は減った。' },
-    ],
-  },
-  {
-    at: 68, who:'haruto', title:'遊びの順番でもめる',
-    text:'休み時間。ハルトさんとリンさんがボールの順番でもめている。ハルトさんが「ぼくが先だった」と早口になっている。',
-    choices:[
-      { needs:'timer', kind:'prevent', text:'タイマーを見せ、「3分ずつ」と区切りを決める',
-        eff:{calm:12,engage:8}, cls:{calm:4,engage:3},
-        res:'2人ともタイマーを見て納得した。残り時間が目に見えると、待てる子たちだった。' },
-      { needs:null, kind:'onsite', text:'2人の言い分を順番に聞き、こちらで順番を決める',
-        eff:{calm:7,engage:4}, cls:{calm:2,engage:1},
-        res:'いったん収まった。ただし「次もそうなの」と、ハルトさんは確かめ続けていた。' },
-      { needs:null, kind:'bad', text:'「けんかするなら、ボールは片づけます」と伝える',
-        eff:{calm:-12,engage:-9}, cls:{calm:-5,engage:-4},
-        res:'2人とも黙ったが、休み時間の残りはだれも遊ばなかった。' },
-      { needs:null, kind:'onsite', text:'ボールをもう1つ出して、同時に遊べるようにする',
-        eff:{calm:9,engage:11}, cls:{calm:3,engage:4},
-        res:'もめごとは消えた。物を増やすだけで解決することもある。' },
-    ],
-  },
-  {
-    at: 92, who:'mei', title:'となりの音が気になる',
-    text:'2時間目。メイさんが顔をふせて動かない。となりの席の子が鉛筆を机に当てる音が続いている。',
-    choices:[
-      { needs:'seat', kind:'prevent', text:'変更した座席（窓側のひとり机）へ静かに移ってもらう',
-        eff:{calm:14,engage:11}, cls:{calm:2,engage:2},
-        res:'移ったとたんに顔が上がり、計算を始めた。音と人の動きが減れば取り組める子だった。' },
-      { needs:'cooldown', kind:'prevent', text:'クールダウンスペースで少し休んでから戻ってもらう',
-        eff:{calm:13,engage:4}, cls:{calm:1,engage:0},
-        res:'5分ほど横になって戻り、残りの時間は取り組めた。' },
-      { needs:null, kind:'bad', text:'「メイさん、顔を上げて。みんなやっているよ」と声をかける',
-        eff:{calm:-11,engage:-7}, cls:{calm:-2,engage:-2},
-        res:'さらに深く顔をふせてしまった。見られていることが、いちばんつらかったようだ。' },
-      { needs:null, kind:'onsite', text:'となりの子に、音の出にくい下敷きを渡す',
-        eff:{calm:9,engage:7}, cls:{calm:2,engage:2},
-        res:'音が小さくなり、メイさんは顔を上げた。環境の側を変えると、本人を動かさずに済む。' },
-    ],
-  },
-  {
-    at: 124, who:'yui', title:'外に行きたくない',
-    text:'中休み。ユイさんは絵をかいていたが、ほかの子に「外いこう」と腕を引かれ、鉛筆を落としてうつむいている。',
-    choices:[
-      { needs:null, kind:'onsite', text:'「ユイさんは絵をかいて待つ、でいい？」と本人に確かめる',
-        eff:{calm:13,engage:9}, cls:{calm:2,engage:1},
-        res:'小さくうなずき、絵に戻った。断る言い方を代わりに示すと、本人の意思が通る。' },
-      { needs:'cooldown', kind:'prevent', text:'クールダウンスペースで絵の続きをかいてもらう',
-        eff:{calm:11,engage:8}, cls:{calm:1,engage:1},
-        res:'仕切りの中で落ち着いてかいていた。誘われても気づかれにくい場所が助けになった。' },
-      { needs:null, kind:'bad', text:'「せっかく誘ってくれたんだから、行ってみよう」と送り出す',
-        eff:{calm:-13,engage:-10}, cls:{calm:-1,engage:-2},
-        res:'外に出たが、ずっと壁ぎわに立っていた。戻ってからも絵には手をつけなかった。' },
-      { needs:null, kind:'onsite', text:'誘った子に「あとで見せてもらおう」と伝え、遊びに誘い直す',
-        eff:{calm:10,engage:7}, cls:{calm:3,engage:3},
-        res:'誘った子も納得して外に出た。断ることが悪いことにならずに済んだ。' },
-    ],
-  },
-  {
-    at: 150, who:'rin', title:'活動の切り替えができない',
-    text:'3時間目の自立活動。トランポリンの順番が終わったリンさんが、「もういっかい」と言って並び直し、次の活動に移れない。',
-    choices:[
-      { needs:'timer', kind:'prevent', text:'タイマーで「あと1回ぶん」を見せ、鳴ったら交代と決める',
-        eff:{calm:13,engage:12}, cls:{calm:3,engage:3},
-        res:'鳴った音を聞いて自分から降りた。終わりの合図が目と耳で分かると切り替えられる。' },
-      { needs:'schedule', kind:'prevent', text:'スケジュールで次の活動を指し、「終わったら、これ」と示す',
-        eff:{calm:11,engage:10}, cls:{calm:2,engage:2},
-        res:'次がボール運動だと分かると、自分で移動した。先が見えることが支えになった。' },
-      { needs:null, kind:'bad', text:'「順番は守ります」と手を取って列から離す',
-        eff:{calm:-15,engage:-9}, cls:{calm:-4,engage:-3},
-        res:'強く手を引かれ、床に座り込んでしまった。残りの時間は活動に入れなかった。' },
-      { needs:null, kind:'onsite', text:'「次の次で、またできる」と口で約束する',
-        eff:{calm:5,engage:4}, cls:{calm:0,engage:0},
-        res:'いったん移動したが、「次の次っていつ」と何度も聞きに来た。' },
-    ],
-  },
-  {
-    at: 190, who:'sou', title:'給食当番が急に変わる',
-    text:'給食の準備中。欠席があり、ソウさんの担当が「おぼん」から「食かん運び」に変わると伝えた。ソウさんが立ち止まり、両手を握っている。',
-    choices:[
-      { needs:'schedule', kind:'prevent', text:'当番表の絵カードを貼り替えて見せ、変わったことを目で示す',
-        eff:{calm:13,engage:11}, cls:{calm:3,engage:2},
-        res:'貼り替えを自分の目で見て納得し、食かんを運びに行った。' },
-      { needs:null, kind:'onsite', text:'「2つのうち、どっちをやる？」と選べるようにする',
-        eff:{calm:11,engage:12}, cls:{calm:2,engage:2},
-        res:'少し考えて食かんを選んだ。自分で決めた仕事には取りかかりやすい。' },
-      { needs:null, kind:'bad', text:'「今日は人が足りないから、お願い」と急いで伝える',
-        eff:{calm:-10,engage:-8}, cls:{calm:-3,engage:-2},
-        res:'その場から動かなくなり、配ぜんが遅れた。理由より先に、変更そのものがつらかった。' },
-      { needs:null, kind:'onsite', text:'いったん席で待ってもらい、落ち着いてから伝え直す',
-        eff:{calm:7,engage:3}, cls:{calm:0,engage:-1},
-        res:'5分後には動けた。急がせないことで収まったが、準備の時間は短くなった。' },
+      { needs:null, kind:'onsite', st:11, min:5, text:'隣に座り、答えを口で言ってもらって代わりに書く',
+        eff:{calm:8,engage:7}, cls:{calm:0,engage:-1},
+        res:'5分つきっきりで進んだ。書く負担が理由だと分かったが、他の子を見る時間はなくなった。' },
     ],
   },
 ];
 
-export const CLEAR_LINE = 60; // 安心度・参加度の両方がこの値以上でクリア
+// お試し版の時間に入りきらなかったぶん。半日版に戻すときに使う。
+export const LATER_EVENTS = [
+  { at: 68, who:'haruto', title:'遊びの順番でもめる' },
+  { at: 92, who:'mei',    title:'となりの音が気になる' },
+  { at:124, who:'yui',    title:'外に行きたくない' },
+  { at:150, who:'rin',    title:'活動の切り替えができない' },
+  { at:190, who:'sou',    title:'給食当番が急に変わる' },
+];
+
+export const CLEAR_LINE = 60;   // 安心度・参加度の両方がこの値以上でクリア
+export const STAMINA_MAX = 100; // 先生の体力
