@@ -276,6 +276,40 @@ button{font-family:inherit;cursor:pointer}
   #speaker{display:none}            /* 顔より、ことばと選択肢を優先する */
 }
 
+/* ---------- たて持ちのタブレット・大きめのスマホ（幅 601px 以上のたて長） ----------
+   右にパネルを置くと、教室がたて長の細い窓になり、上下が余って左右が切れていた。
+   たて長のときはパネルを教室の下へ回し、教室は横長に保つ。 */
+@media (min-width: 601px) and (orientation: portrait) {
+  #app{grid-template-columns:100%;
+    grid-template-rows:68px minmax(220px,1fr) auto minmax(170px,auto);
+    grid-template-areas:"top" "stage" "panel" "dlg"}
+  #panel{border-left:0;border-top:1px solid var(--line)}
+  #speaker{display:block;width:84px}   /* 幅はあるので、顔は出す（820px 以下では隠していた） */
+
+  /* 遊んでいるあいだ：6人を1行に並べ、置いた支援はその下に1行 */
+  #app:not([data-phase=prep]) #panel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:6px;padding:8px 10px;overflow:visible}
+  #app:not([data-phase=prep]) #panel > .ph,
+  #app:not([data-phase=prep]) #panel > .hr{display:none}
+  #app:not([data-phase=prep]) #panel .kid{margin:0;padding:6px 8px}
+  #app:not([data-phase=prep]) #panel .kid .kn small{display:block;font-size:10px;font-weight:400;color:#FFD98A}
+  #app:not([data-phase=prep]) #panel > .placed{grid-column:1/-1;margin:0}
+
+  /* 準備のあいだ：左に6人、右に支援カード。説明と始めるボタンは2列ぶん */
+  /* パネルは中身の高さだけ取り、余りは教室へ。入りきらないときはパネルの中をスクロール */
+  #app[data-phase=prep]{grid-template-rows:68px minmax(200px,1fr) minmax(0,auto) auto}
+  #app[data-phase=prep] #panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-auto-flow:row dense;column-gap:12px;align-content:start}
+  #app[data-phase=prep] #panel > .ph:first-child,
+  #app[data-phase=prep] #panel > .kid{grid-column:1}
+  #app[data-phase=prep] #panel > .ph,
+  #app[data-phase=prep] #panel > .card{grid-column:2}
+  #app[data-phase=prep] #panel > .ph:first-child{grid-column:1}
+  #app[data-phase=prep] #panel > .hr{display:none}
+  #app[data-phase=prep] #panel > .note,
+  #app[data-phase=prep] #panel > .go{grid-column:1/-1}
+}
+
 /* =====================================================================
    時間割のカットイン（とうこう／朝の会／1 こくご）
    帯が左から入り、題が広い字間から締まって止まり、右へ抜ける。押す操作はじゃましない。

@@ -260,15 +260,29 @@ export function createWorld(container, kidsData, supportsData) {
 
   function render() { renderer.render(scene, cam); }
 
-  // 画面の形に合わせて画角を変える。縦長（スマホ）で画角を固定すると、教室の左右が切れて
-  // ドアやクールダウンスペースが見えなくなる。横の見える幅が、横長のときと同じになるように縦を広げる。
-  const FOV = 34, WIDE = 1.6;                    // 1.6 より横長なら FOV のまま
+  // 教室の左右が、どんな縦横比の画面でも必ず入るようにする。
+  // 基準は「横長 1.6 の画面に FOV 34° で見たときの横の広さ」。それより縦長なら、
+  //   ① まず画角を広げる（60° まで。それ以上はゆがんで見える）
+  //   ② それでも足りなければ、カメラを視線の向きのまま後ろへ下げる
+  // 縦にとても長い画面（タブレットのたて持ち・一部のスマホ）では、②がないと左右が切れていた。
+  const FOV = 34, WIDE = 1.6, FOV_MAX = 60;
+  const LOOK = new THREE.Vector3(5, 0.85, 3.4), BACK = cam.position.clone().sub(LOOK);
+  const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
+  const HALF_W = Math.tan(rad(FOV / 2)) * WIDE;  // 基準の横の広さ（tan で持つ）
   function resize() {
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
     const a = w / h;
-    const half = Math.atan(Math.tan(FOV * Math.PI / 360) * WIDE / a);
-    cam.fov = a >= WIDE ? FOV : Math.min(72, half * 360 / Math.PI);
+    let fov = FOV, back = 1;
+    if (a < WIDE) {
+      fov = 2 * deg(Math.atan(HALF_W / a));
+      if (fov > FOV_MAX) {
+        fov = FOV_MAX;
+        back = HALF_W / (Math.tan(rad(FOV_MAX / 2)) * a);   // 横の広さが基準と同じになるまで下がる
+      }
+    }
+    cam.position.copy(LOOK).addScaledVector(BACK, back); cam.lookAt(LOOK);
+    cam.fov = fov;
     renderer.setSize(w, h, false); cam.aspect = a; cam.updateProjectionMatrix();
   }
   addEventListener('resize', resize); resize();
