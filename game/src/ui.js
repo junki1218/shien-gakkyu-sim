@@ -152,6 +152,23 @@ export function createUI(handlers) {
     clearTimeout(ogT); ogT = setTimeout(() => c.classList.remove('show'), 2100);
   }
 
+  // 数値の変化を、教室のその子の上に丸文字でふわっと出す（見るだけ。押す操作はじゃましない）。
+  // items: [{ text, cls }]。cls は engage-up / engage-down / calm-up / calm-down / stamina-down
+  function popNums(x, y, items) {
+    const box = $('pops'), st = $('stage');
+    if (!box || !items.length) return;
+    const W = st.clientWidth, H = st.clientHeight;
+    const lineH = 34, top = Math.max(24, Math.min(H - items.length * lineH - 10, y - items.length * lineH - 8));
+    const left = Math.max(70, Math.min(W - 70, x));
+    items.forEach((it, i) => {
+      const n = el('div', `pop ${it.cls}`, it.text);
+      n.style.left = `${left}px`; n.style.top = `${top + i * lineH}px`;
+      n.style.animationDelay = `${i * 0.14}s`;
+      box.appendChild(n);
+      setTimeout(() => n.remove(), 2300 + i * 140);
+    });
+  }
+
   // ---- スマホのメニュー ----
   function renderMenu(sim, soundOn) {
     const s = sim.s, cur = sim.seg();
@@ -306,6 +323,6 @@ export function createUI(handlers) {
     $('again').onclick = () => { $('overlay').classList.add('hidden'); onRestart(); };
   }
 
-  return { renderTop, renderPanel, setTalk, setChoices, setSpot, setSound, showResult, flash, cutin, oogoma,
+  return { renderTop, renderPanel, setTalk, setChoices, setSpot, setSound, showResult, flash, cutin, oogoma, popNums,
            renderMenu, setMenuOpen, TEACHER };
 }

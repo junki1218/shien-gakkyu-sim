@@ -345,9 +345,36 @@ button{font-family:inherit;cursor:pointer}
 @keyframes og-pop{0%{transform:scale(.55)}16%{transform:scale(1.06)}26%{transform:none}100%{transform:none}}
 @keyframes og-shake{0%,100%{translate:0}25%{translate:-6px}75%{translate:6px}}
 #overlay-box .og-over{display:block;width:min(46%,220px);margin:-6px auto 6px}
+/* =====================================================================
+   数値のポップ（対応を選んだあと、その子の上にふわっと出る）
+   白い縁どりの丸文字。参加率 +緑／−赤、安心感 +黄／−青、体力 −ピンク
+   ===================================================================== */
+#pops{position:absolute;inset:0;pointer-events:none;z-index:8}
+.pop{position:absolute;transform:translateX(-50%);white-space:nowrap;opacity:0;
+  font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","BIZ UDPGothic",var(--font);
+  font-weight:800;font-size:clamp(20px,3.4vw,28px);letter-spacing:.02em;line-height:1;
+  /* 白い縁どり（8方向）と、うすい影 */
+  text-shadow:
+    3px 0 0 #fff,-3px 0 0 #fff,0 3px 0 #fff,0 -3px 0 #fff,
+    2px 2px 0 #fff,-2px 2px 0 #fff,2px -2px 0 #fff,-2px -2px 0 #fff,
+    0 5px 10px rgba(0,0,0,.35);
+  animation:pop-float 2.1s cubic-bezier(.2,.8,.3,1) forwards}
+.pop.engage-up{color:#22A44B}
+.pop.engage-down{color:#E23B3B}
+.pop.calm-up{color:#F5B400}
+.pop.calm-down{color:#2F6FE0}
+.pop.stamina-down{color:#F0559A}
+@keyframes pop-fade{0%{opacity:0;transform:translateX(-50%)}12%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateX(-50%)}}
+@keyframes pop-float{
+  0%{opacity:0;transform:translate(-50%,14px) scale(.6)}
+  14%{opacity:1;transform:translate(-50%,0) scale(1.12)}
+  24%{transform:translate(-50%,-2px) scale(1)}
+  75%{opacity:1;transform:translate(-50%,-26px) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-40px) scale(1)}}
 @media (prefers-reduced-motion: reduce){
   .cutin.show .ci-band,.cutin.show .ci-title{animation:none}
-  .oogoma.show img,.oogoma.og-panic.show img{animation:none}   /* 動きが苦手な人には、出て消えるだけ */
+  .oogoma.show img,.oogoma.og-panic.show img{animation:none}
+  .pop{animation:pop-fade 2.1s ease forwards}   /* 動きが苦手な人には、出て消えるだけ */
 }
 
 /* =====================================================================

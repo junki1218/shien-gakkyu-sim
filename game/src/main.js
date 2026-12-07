@@ -1,5 +1,5 @@
 // 進行役：シミュレーション・3D・画面・音をつなぐ
-import { KIDS, SUPPORTS, TEACHER, DAY_MINUTES, COOL_MINS, CALL_COOL, AWAY_RECALL, AWAY_EVENT } from './data.js';
+import { KIDS, SUPPORTS, EVENTS, TEACHER, DAY_MINUTES, COOL_MINS, CALL_COOL, AWAY_RECALL, AWAY_EVENT } from './data.js';
 import { createSim } from './sim.js';
 import { createWorld } from './world.js';
 import { createUI, preloadFaces } from './ui.js';
@@ -16,6 +16,9 @@ const DOOR = [[0.8, 6.0], [1.5, 6.5], [0.9, 5.1]];
 const SPOTS = [[1.6,1.6],[2.2,2.5],[1.4,3.6],[2.0,4.6],[4.2,1.5],[5.6,1.5],
                [7.0,1.6],[8.4,1.8],[8.8,2.6],[4.2,3.9],[6.0,3.9],[7.9,3.9],[4.2,6.2],[6.2,6.3]];
 const SEATPOS  = SUPPORTS.find(s => s.id === 'seat').spot;
+// 朝の会で日直が立つところ。先生（前を左右に歩く。x 1.65〜4.15）のすぐ右どなり。
+const DUTY_SPOT = [4.75, 6.1];
+let duty = null, dutyDone = false;   // 日直の子の id（朝の会に入ったときに1人決める）
 
 const ui = createUI({
   onToggle: id => { sim.toggle(id); audio.se(sim.has(id) ? 'place' : 'off'); applyHomes(); dirty.panel = true; },
@@ -101,8 +104,23 @@ function applyHomes() {                       // 座席の変更を置いたら�
 
 function setPose(id, p) { if (pose[id] !== p) { pose[id] = p; world.setPose(id, p); } }
 
+// 朝の会の日直を決める。この時間に台本のできごとがない子のうち、いま崩れていない、
+// いちばん落ち着いている子。できごとのある子を前に立たせると、席で起きるはずのことと食い違うため。
+function pickDuty() {
+  const seg = sim.seg();
+  const busy = new Set(EVENTS.filter(e => e.at >= seg.from && e.at < seg.to).map(e => e.who));
+  const c = sim.s.kids.filter(k => !k.status && !busy.has(k.id)).sort((a, b) => b.calm - a.calm)[0];
+  return c ? c.id : null;
+}
+
 function syncWorld(dt) {
   const s = sim.s, kind = sim.seg().kind;
+  if (kind === 'kai' && !duty && !dutyDone && s.phase !== 'prep') {
+    duty = pickDuty(); dutyDone = true;
+    if (duty) ui.flash(`日直の ${KIDS.find(k => k.id === duty).name}さんが、前に出て 先生の となりに立った。`);
+  }
+  // 朝の会が終わったら席へ。とちゅうで崩れた子も、日直をおりる（崩れ方の動きを優先する）
+  if (duty && (kind !== 'kai' || s.kids.find(k => k.id === duty).status)) { world.setFace(duty, null); duty = null; }
   world.setProps(s.placed);
   const evWho = s.phase === 'event' ? s.ev.event.who : null;
   const seated = s.phase === 'prep' || kind === 'kai' || kind === 'study';
@@ -128,6 +146,10 @@ function syncWorld(dt) {
       world.walkTo(k.id, COOLDOWN[0] + .25, COOLDOWN[1] - .6 + n * .6);  // 仕切りの中に収まる3か所
     } else if (k.id === evWho) {
       setPose(k.id, kd.traits.includes('sound') ? 'ears' : 'idle');
+    } else if (k.id === duty) {                        // 朝の会の日直：先生のとなりで、みんなのほうを向く
+      setPose(k.id, 'idle');
+      world.setFace(k.id, Math.PI);
+      world.walkTo(k.id, DUTY_SPOT[0], DUTY_SPOT[1]);
     } else if (seated) {
       const h = world.people[k.id].home;
       if (world.atHome(k.id)) { world.placeAt(k.id, h[0], h[1]); setPose(k.id, 'sit'); }
@@ -259,10 +281,25 @@ function showMins() {
   dirty.panel = true;
 }
 
+// 対応で動いた数値を、その子の頭の上にふわっと出す。
+// 参加率 +緑／−赤、安心感 +黄／−青、体力 −ピンク。0 のものは出さない。
+function popChange(who, c) {
+  const n = v => Math.round(v);
+  const fmt = (label, v) => `${label}${v > 0 ? '+' : '−'}${Math.abs(v)}`;
+  const items = [];
+  if (n(c.dc))   items.push({ text: fmt('安心感', n(c.dc)), cls: n(c.dc) > 0 ? 'calm-up'   : 'calm-down' });
+  if (n(c.de))   items.push({ text: fmt('参加率', n(c.de)), cls: n(c.de) > 0 ? 'engage-up' : 'engage-down' });
+  if (n(c.cost)) items.push({ text: fmt('体力', -n(c.cost)), cls: 'stamina-down' });
+  const st = $id('stage');
+  const p = world.people[who]?.g.visible ? world.screenOf(who) : null;
+  ui.popNums(p ? p.x : st.clientWidth / 2, p ? p.y : st.clientHeight / 2, items);
+}
+
 function showChoiceResult() {
   const { event:e, choice:c } = sim.s.ev;
   const k = KIDS.find(x => x.id === e.who);
   audio.se(c.kind === 'bad' ? 'bad' : c.kind === 'prevent' ? 'good' : 'soso');
+  popChange(e.who, c);
   const sign = v => (v > 0 ? '+' : '') + Math.round(v);
   const extra = [
     `${k.name}：安心度 ${sign(c.dc)} ／ 参加度 ${sign(c.de)}`,

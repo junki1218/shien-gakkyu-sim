@@ -181,6 +181,9 @@ export function createWorld(container, kidsData, supportsData) {
   }
 
   function walkTo(id, x, z) { const p = people[id]; if (p) p.target = [x,z]; }
+  // 立ち止まったときに向く方向（ラジアン）。null で ふつう（0＝教室の前を向く）に戻す。
+  // 朝の会で前に出た日直を、みんなのほうへ向かせるのに使う。
+  function setFace(id, a) { const p = people[id]; if (!p) return; p.face = a; if (!p.target) p.g.rotation.y = a ?? 0; }
   function placeAt(id, x, z) { const p = people[id]; if (!p) return; p.pos = [x,z]; p.target = null; p.g.position.x = x; p.g.position.z = z; }
   function goHome(id) { const p = people[id]; if (p) walkTo(id, p.home[0], p.home[1]); }
   function atHome(id) { const p = people[id]; return Math.hypot(p.pos[0]-p.home[0], p.pos[1]-p.home[1]) < .12; }
@@ -237,7 +240,7 @@ export function createWorld(container, kidsData, supportsData) {
           const v = Math.min(2.2*dt, d);
           p.pos[0] += dx/d*v; p.pos[1] += dz/d*v; moving = true;
           p.g.rotation.y = Math.atan2(dx, dz);
-        } else { p.target = null; p.g.rotation.y = 0; }
+        } else { p.target = null; p.g.rotation.y = p.face ?? 0; }
       }
       p.g.position.x = p.pos[0]; p.g.position.z = p.pos[1];
       anim(p, dt, moving);
@@ -308,6 +311,6 @@ export function createWorld(container, kidsData, supportsData) {
     return best;
   }
 
-  return { step, render, resize, setPose, setMark, setProps, walkTo, placeAt, goHome, atHome,
+  return { step, render, resize, setPose, setMark, setProps, walkTo, placeAt, goHome, atHome, setFace,
            screenOf, setVisible, setHelper, pick, people };
 }
