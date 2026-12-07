@@ -1,5 +1,6 @@
 // 画面（上部バー・右パネル・セリフ欄・結果）
-import { KIDS, SUPPORTS, TIMETABLE, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED } from './data.js';
+import { KIDS, SUPPORTS, TIMETABLE, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED,
+         START_HOUR, START_MIN } from './data.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const o = document.createElement(tag); if (cls) o.className = cls; if (html != null) o.innerHTML = html; return o; };
@@ -114,11 +115,58 @@ export function createUI(handlers) {
     }
     $('phase-badge').textContent =
       s.phase === 'prep' ? '準備フェーズ' : s.phase === 'result' ? '1時間目のおわり' : cur.label;
+    // スマホでは時間割の帯を出さないので、いまの時間だけを時計の横に出す
+    $('now-seg').textContent = s.phase === 'prep' ? '準備' : s.phase === 'result' ? 'おわり' : cur.label;
+    // CSS がスマホで並べ方を変えるための印（prep / play / event / result）
+    if ($('app').dataset.phase !== s.phase) $('app').dataset.phase = s.phase;
+  }
+
+  // ---- 時間割のカットイン ----
+  // 「とうこう」「朝の会」「1 こくご」に切り替わった瞬間を、文字の動きで知らせる。
+  // 飾りではなく、場面が変わった（＝負担のかかり方が変わった）ことを伝えるためのもの。
+  // 押す操作のじゃまをしないよう、ここは見るだけ（pointer-events:none）。
+  let cutT = 0;
+  function cutin(label, sub = '') {
+    const c = $('cutin');
+    c.innerHTML = `<div class="ci-band"><b class="ci-title">${label}</b>${sub ? `<span class="ci-sub">${sub}</span>` : ''}</div>`;
+    c.classList.remove('show'); void c.offsetWidth;          // 続けて起きても、頭から動かし直す
+    c.classList.add('show');
+    clearTimeout(cutT); cutT = setTimeout(() => c.classList.remove('show'), 2300);
+  }
+
+  // ---- スマホのメニュー ----
+  function renderMenu(sim, soundOn) {
+    const s = sim.s, cur = sim.seg();
+    $('menu-sound-st').textContent = soundOn ? 'オン' : 'オフ';
+    $('menu-tt').innerHTML = TIMETABLE.map(t => {
+      const h = START_HOUR*60 + START_MIN + t.from, hm = `${Math.floor(h/60)}:${String(h%60).padStart(2,'0')}`;
+      const cls = s.phase === 'prep' ? '' : t === cur ? 'now' : s.clock >= t.to ? 'done' : '';
+      return `<li class="${cls}"><span>${hm}</span>${t.label}</li>`;
+    }).join('');
+    $('menu-placed').innerHTML = s.placed.length
+      ? s.placed.map(id => `<span class="chip">${sim.support(id).name}</span>`).join('')
+      : '<span class="chip none">なし</span>';
+  }
+  function setMenuOpen(open) {
+    $('menu').classList.toggle('hidden', !open);
+    $('menu-btn').setAttribute('aria-expanded', String(open));
+    if (open) $('menu-x').focus(); else $('menu-btn').focus();
   }
 
   function renderPanel(sim) {
     const s = sim.s, p = $('panel'); p.replaceChildren();
     if (s.phase === 'prep') {
+      // 読む順番がだいじ。だれが何を苦手とするかを見てから、カードをえらぶ。
+      // カードを先に置くと、1024×700 のような狭い画面では一覧が折り返しの下に隠れてしまう。
+      p.appendChild(el('div','ph','<span>まず、6人を見る</span><small>押すと くわしく</small>'));
+      // 1人1行にしてある。くわしいプロフィールは押せば出るので、ここでは長い文を出さない。
+      // 画面の高さが700pxくらいだと、6人ぶんの説明文だけで支援カードが折り返しの下へ落ちる。
+      KIDS.forEach(k => {
+        const row = el('div','kid slim',
+          `<div class="kn"><span>${k.name}</span><em>${k.profile.nigate}</em></div>`);
+        row.onclick = () => handlers.onKid(k.id); p.appendChild(row);
+      });
+      p.appendChild(el('div','hr'));
       const h = el('div','ph','<span>支援カードを置く</span>');
       h.appendChild(el('span','pts', `のこり ${sim.pointsLeft()} / ${PREP_POINTS} pt`));
       p.appendChild(h);
@@ -130,25 +178,19 @@ export function createUI(handlers) {
         card.onclick = () => handlers.onToggle(sp.id);
         p.appendChild(card);
       });
-      p.appendChild(el('div','hr'));
-      const go = el('button','go','とうこうを むかえる');
-      go.onclick = handlers.onStart; p.appendChild(go);
       p.appendChild(el('div','note',
         '置ける数には限りがあります。だれの、どの苦手に備えるかを選んでください。<br>' +
         '用意しておくと、その場で対応するより<b>先生の体力が減りません</b>。'));
-      const h2 = el('div','ph','<span>子どもたち</span><small>押すと見られます</small>');
-      h2.style.marginTop = '14px'; p.appendChild(h2);
-      KIDS.forEach(k => {
-        const row = el('div','kid', `<div class="kn"><span>${k.name}</span><span class="mark">…</span></div>
-                                     <div class="cd">にがて：${k.profile.nigate}</div>`);
-        row.onclick = () => handlers.onKid(k.id); p.appendChild(row);
-      });
+      // 始めるボタンはパネルの下に貼り付ける。
+      // 画面が低いと、一覧とカードでボタンが折り返しの下へ落ちて、先に進めなくなる。
+      const go = el('button','go stick','とうこうを むかえる');
+      go.onclick = handlers.onStart; p.appendChild(go);
     } else {
       p.appendChild(el('div','ph','<span>子どもたち</span><small>安心度 / 参加度</small>'));
       const spotId = s.ev?.event.who;
       s.kids.forEach(k => {
         const row = el('div','kid' + (k.id === spotId ? ' spot' : ''));
-        const st = STATE[k.status] || (k.resting ? '休けい中' : '');
+        const st = STATE[k.status] || '';
         if (k.status) row.classList.add('st-' + k.status);
         row.innerHTML = `<div class="kn"><span>${k.name}${st ? `<small>（${st}）</small>` : ''}</span><span class="mark">${MK[k.mark] || ''}</span></div>
           <div class="bars">
@@ -178,8 +220,12 @@ export function createUI(handlers) {
     list.forEach(c => {
       const tag = c.tag ? `<span class="tag${c.tagGray ? ' gray' : ''}">${c.tag}</span>` : '';
       const min = c.min ? `<span class="tag gray">${c.min}分</span>` : '';
-      const b = el('button', c.next ? 'next' : '', tag + min + c.label);
-      b.onclick = c.onClick; box.appendChild(b);
+      const b = el('button', c.next ? 'next' : c.disabled ? 'off' : '', tag + min + c.label);
+      if (c.disabled) {                  // 見えるが押せない。なぜ押せないかは読み上げと吹き出しで伝える
+        b.disabled = true; b.title = c.why || '';
+        if (c.why) b.setAttribute('aria-label', `${c.label}（${c.why}）`);
+      } else b.onclick = c.onClick;
+      box.appendChild(b);
     });
   }
 
@@ -202,27 +248,37 @@ export function createUI(handlers) {
     const r = sim.result(), s = sim.s;
     const rows = s.log.map(l => {
       const badge = l.kind === 'prevent' ? '<span style="color:#7FD6A8">予防が効いた</span>'
-                  : l.kind === 'weak'    ? '<span style="color:#F2C14E">用意がなく半分だけ</span>'
                   : l.kind === 'onsite'  ? '<span style="color:#BFD6F7">その場でしのいだ</span>'
                   :                        '<span style="color:#E07A7A">つらくさせた</span>';
       return `<tr><td>${l.at}</td><td>${l.who}</td><td>${l.title}</td><td>${l.text}${l.min ? `<br><small style="color:#9FB3D0">${l.min}分かかった</small>` : ''}</td>
               <td>${badge}</td><td>-${l.st}</td></tr>`;
     }).join('');
-    const kidRows = s.kids.map(k =>
-      `<tr><td>${k.name}</td><td>${Math.round(k.calm)}</td><td>${Math.round(k.engage)}</td></tr>`).join('');
+    // 別室へ出した子と、終わりまでクールダウンにいた子は、教室の平均に入っていない。
+    // 数字だけ見ると「悪化した」ように読めるので、どこにいたのかを添える。
+    const WHERE = { out:'別室（T2が付きそった）', parked:'クールダウン（終わりまで）' };
+    const kidRows = s.kids.map(k => {
+      const w = WHERE[k.status];
+      return `<tr><td>${k.name}${w ? `<br><small style="color:#9FB3D0">${w}</small>` : ''}</td>`
+           + `<td>${Math.round(k.calm)}</td>`
+           + `<td>${w ? '<span style="color:#9FB3D0">—</span>' : Math.round(k.engage)}</td></tr>`;
+    }).join('');
+    const hints = r.hints.length
+      ? `<h3>この結果になった理由</h3><ul class="hints">${r.hints.map(t => `<li>${t}</li>`).join('')}</ul>`
+      : '';
     $('overlay-box').innerHTML = `
       <h2 class="${r.over ? 'over' : ''}">${r.over ? 'ゲームオーバー' : r.cleared ? 'クリア' : '1時間目おわり'}：安心度 ${r.calm} ／ 参加度 ${r.engage} ／ 先生の体力 ${r.stamina}</h2>
       <div class="rank">${r.over ? '' : r.rank + `（クリアは安心度・参加度の両方が ${r.line} 以上）<br>`}${r.note}</div>
       <div class="tally">
         <div>予防が効いた<b>${r.tally.prevent}</b>回</div>
         <div>その場でしのいだ<b>${r.tally.onsite}</b>回</div>
-        <div>用意がなく半分だけ<b>${r.tally.weak}</b>回</div>
         <div>つらくさせた<b>${r.tally.bad}</b>回</div>
       </div>
+      ${hints}
       <h3>置いた支援</h3>
       <div class="placed">${s.placed.length ? s.placed.map(id=>`<span class="chip">${sim.support(id).name}</span>`).join('') : '<span class="chip none">なし</span>'}</div>
       <h3>一人ひとりの終わりの状態</h3>
       <table class="rt"><tr><th>名前</th><th>安心度</th><th>参加度</th></tr>${kidRows}</table>
+      <p class="rnote">教室の平均には、別室とクールダウン（終わりまで）の子は入れていません。</p>
       <h3>選んだ対応（${s.log.length}件）</h3>
       <table class="rt"><tr><th>時刻</th><th>対象</th><th>できごと</th><th>選んだ対応</th><th>結果</th><th>体力</th></tr>${rows}</table>
       <div class="hr"></div>
@@ -231,5 +287,6 @@ export function createUI(handlers) {
     $('again').onclick = () => { $('overlay').classList.add('hidden'); onRestart(); };
   }
 
-  return { renderTop, renderPanel, setTalk, setChoices, setSpot, setSound, showResult, flash, TEACHER };
+  return { renderTop, renderPanel, setTalk, setChoices, setSpot, setSound, showResult, flash, cutin,
+           renderMenu, setMenuOpen, TEACHER };
 }

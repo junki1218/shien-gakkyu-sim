@@ -1,5 +1,5 @@
 // 進行役：シミュレーション・3D・画面・音をつなぐ
-import { KIDS, SUPPORTS, TEACHER, DAY_MINUTES, COOL_MINS} from './data.js';
+import { KIDS, SUPPORTS, TEACHER, DAY_MINUTES, COOL_MINS, CALL_COOL, AWAY_RECALL } from './data.js';
 import { createSim } from './sim.js';
 import { createWorld } from './world.js';
 import { createUI, preloadFaces } from './ui.js';
@@ -10,16 +10,33 @@ const sim = createSim();
 const world = createWorld(document.getElementById('canvas-wrap'), KIDS, SUPPORTS);
 const audio = createAudio();
 const COOLDOWN = SUPPORTS.find(s => s.id === 'cooldown').spot;
-const DOOR = [0.8, 6.0];                       // 離席した子が向かう、教室のドア
+// 離席した子が向かうドアの前。3人が同時に出ようとしても重ならないよう、3か所に分ける。
+const DOOR = [[0.8, 6.0], [1.5, 6.5], [0.9, 5.1]];
+// とうこうの時間に荷物を置きに行く先。机・いす・教師机・棚をよけた、床の空いているところだけ。
+const SPOTS = [[1.6,1.6],[2.2,2.5],[1.4,3.6],[2.0,4.6],[4.2,1.5],[5.6,1.5],
+               [7.0,1.6],[8.4,1.8],[8.8,2.6],[4.2,3.9],[6.0,3.9],[7.9,3.9],[4.2,6.2],[6.2,6.3]];
 const SEATPOS  = SUPPORTS.find(s => s.id === 'seat').spot;
 
 const ui = createUI({
   onToggle: id => { sim.toggle(id); audio.se(sim.has(id) ? 'place' : 'off'); applyHomes(); dirty.panel = true; },
   onStart:  () => { audio.se('click'); sim.start(); dirty.panel = true; talkTeacher(); },
   onSpeed:  v  => { if (sim.s.phase === 'play') { audio.se('click'); sim.s.speed = v; dirty.top = true; } },
-  onKid:    id => { audio.se('click'); showProfile(id); },
+  onKid,
   onSound:  () => { audio.init(); audio.setEnabled(!audio.isEnabled()); ui.setSound(audio.isEnabled()); },
 });
+
+// 子どもを押したとき（右の一覧からでも、教室の中の子からでも）。
+// できごとの最中に子どもを押せると、出ているダイアログが置き換わって先に進めなくなる。
+// 黙って無視すると「押せない＝固まった」に見えるので、いまは何の最中かを知らせる。
+function onKid(id) {
+  if (sim.s.phase === 'result') return;
+  if (sim.s.phase === 'event') {
+    const who = sim.kid(sim.s.ev.event.who).name;
+    ui.flash(`いまは ${who}さんの対応中。下の選択肢から えらんでください。`);
+    return;
+  }
+  audio.se('click'); showProfile(id);
+}
 
 addEventListener('pointerdown', () => audio.init(), { once: true });
 preloadFaces();
@@ -27,17 +44,55 @@ preloadFaces();
 const dirty = { panel:true, top:true };
 const pose = {};
 const wander = {};
-let lastPhase = null, lastEvent = null;
+let lastPhase = null, lastEvent = null, lastSeg = null;
+
+// ---- 時間を止めて開くもの（チュートリアル・スマホのメニュー）----
+// 開いているあいだは時間を止め、閉じたら開く前の速さに戻す（一時停止中だったなら止まったまま）。
+// 2つが重なって開いても、最初に止めたときの速さに戻す。
+let held = 0, speedBefore = 1;
+function hold(on) {
+  if (on) { if (held++ === 0) { speedBefore = sim.s.speed; if (sim.s.phase === 'play') sim.s.speed = 0; } }
+  else if (held > 0 && --held === 0) { if (sim.s.phase === 'play') sim.s.speed = speedBefore; }
+  dirty.top = true;
+}
 
 // ---- チュートリアル ----
-// 開いているあいだは時間を止める（準備フェーズは元から止まっているので、途中で開いたとき用）。
-let speedBeforeHelp = 1;
-const tut = createTutorial({
-  onOpen:  () => { speedBeforeHelp = sim.s.speed; if (sim.s.phase === 'play') sim.s.speed = 0; dirty.top = true; },
-  onClose: () => { if (sim.s.phase === 'play') sim.s.speed = speedBeforeHelp || 1; dirty.top = true; },
-});
+const tut = createTutorial({ onOpen: () => hold(true), onClose: () => hold(false) });
 document.getElementById('help').onclick = () => { audio.se('click'); tut.show(0); };
 if (!tut.seenBefore) tut.show(0);
+
+// ---- スマホのメニュー（☰）----
+const $id = id => document.getElementById(id);
+let menuOpen = false;
+function openMenu(open) {
+  if (open === menuOpen) return;
+  menuOpen = open;
+  if (open) { hold(true); ui.renderMenu(sim, audio.isEnabled()); }
+  ui.setMenuOpen(open);
+  if (!open) hold(false);
+}
+$id('menu-btn').onclick   = () => { audio.se('click'); openMenu(!menuOpen); };
+$id('menu-x').onclick     = () => openMenu(false);
+$id('menu').onclick       = e => { if (e.target === $id('menu')) openMenu(false); };   // 外側を押しても閉じる
+$id('menu-sound').onclick = () => { $id('sound').click(); ui.renderMenu(sim, audio.isEnabled()); };
+$id('menu-help').onclick  = () => { openMenu(false); audio.se('click'); tut.show(0); };
+addEventListener('keydown', e => { if (menuOpen && e.key === 'Escape') { openMenu(false); e.preventDefault(); } });
+
+// ---- 教室の子どもを、指（マウス）で直接押す ----
+// スマホでは一覧の行が小さいので、3D の教室の中の子を押して開けるようにする。
+// 指でなぞっただけ（画面を動かそうとしただけ）のときは拾わない。
+{
+  const wrap = $id('canvas-wrap');
+  let down = null;
+  wrap.addEventListener('pointerdown', e => { down = { x:e.clientX, y:e.clientY }; });
+  wrap.addEventListener('pointerup', e => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) { down = null; return; }
+    down = null;
+    const r = wrap.getBoundingClientRect();
+    const id = world.pick(e.clientX - r.left, e.clientY - r.top);
+    if (id) onKid(id);
+  });
+}
 
 function applyHomes() {                       // 座席の変更を置いたら、メイさんの席を窓側へ
   const mei = world.people['mei'];
@@ -59,7 +114,9 @@ function syncWorld(dt) {
       setPose(k.id, 'ears');
     } else if (k.status === 'away') {                  // ドアのほうへ出ていこうとする
       setPose(k.id, 'idle');
-      world.walkTo(k.id, DOOR[0], DOOR[1]);
+      const a = sim.s.kids.filter(o => o.status === 'away').findIndex(o => o.id === k.id);
+      const d = DOOR[Math.max(0, a) % DOOR.length];
+      world.walkTo(k.id, d[0], d[1]);
     } else if (k.status === 'withdraw') {              // 席で机に伏せる
       const h = world.people[k.id].home;
       if (world.atHome(k.id)) { world.placeAt(k.id, h[0], h[1]); setPose(k.id, 'down'); }
@@ -80,7 +137,8 @@ function syncWorld(dt) {
       wander[k.id] = (wander[k.id] ?? Math.random()*3) - dt;
       if (wander[k.id] <= 0) {
         wander[k.id] = 2.5 + Math.random()*3.5;
-        world.walkTo(k.id, 1.4 + Math.random()*7.2, 1.6 + Math.random()*4.4);
+        const sp = SPOTS[Math.floor(Math.random() * SPOTS.length)];
+        world.walkTo(k.id, sp[0], sp[1]);
       }
     }
     world.setMark(k.id, k.mark,
@@ -119,13 +177,34 @@ function showProfile(id) {
     sub: sim.s.phase === 'prep'
       ? `この子に合う支援は、いま ${sim.fitCount(st)} 個置いてある。`
       : `${where}安心度 ${Math.round(st.calm)} ／ 参加度 ${Math.round(st.engage)}（合う支援 ${sim.fitCount(st)} 個）` });
-  // 待っているだけでは、1分に1ずつ落ちる安心度に追いつかない。こちらから行ける唯一の手。
+  // 待っているだけでは、1分ごとに落ちる安心度に追いつかない。こちらから行ける唯一の手。
   ui.setChoices(sim.callable(id)
     ? [{ label: st.status === 'withdraw' ? `${k.name}さんに 声をかける`
+               : st.status === 'away'     ? `${k.name}さんの ところへ行く（ドアの前）`
                : st.status === 'cool'     ? `${k.name}さんの ところへ行く`
                : `${k.name}さんの ようすを見に行く`,
-         next:true, onClick: () => { audio.se('click'); if (sim.callOn(id)) enterEvent(); } }]
-    : []);
+         next:true, onClick: () => {
+           audio.se('click');
+           if (sim.callOn(id)) { enterEvent(); return; }
+           // 押すまでのあいだに様子が変わった（パニックになった・別室へ行った等）。
+           // 押せないボタンを残すと固まって見えるので、いまの様子で出し直す。
+           ui.flash(`${k.name}さんの ようすが変わった。`);
+           showProfile(id);
+         } }]
+    : [{ label: whyNot(st), next:true, onClick: () => { audio.se('click'); talkTeacher(); } }]);
+}
+
+// 「見に行く」が出せないとき、なぜなのかを言う。ボタンが消えるだけだと、固まったように見える。
+function whyNot(st) {
+  const s = sim.s;
+  if (s.phase === 'prep')                 return '準備にもどる';
+  if (st.status === 'out')                return 'T2が別室で付きそっている（もどる）';
+  if (st.status === 'parked')             return '終わりまで休んでいる（もどる）';
+  if (st.status === 'panic')              return 'パニックの対応を待っている（もどる）';
+  if (sim.skipping())                     return 'いまは手がふさがっている（もどる）';
+  if (st.status !== 'away' && s.stamina < 3) return '先生の体力が残っていない（もどる）';
+  const wait = Math.max(1, Math.ceil((st.status === 'away' ? AWAY_RECALL : CALL_COOL) - (s.clock - st.calledAt)));
+  return `さっき行ったばかり。あと ${wait}分 で行ける（もどる）`;
 }
 function enterPrep() {
   world.setProps(sim.s.placed); applyHomes();
@@ -140,14 +219,22 @@ function enterEvent() {
   audio.se(e.kind === 'panic' ? 'bad' : e.title.includes('チャイム') ? 'chime' : 'event');
   ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:true, text:`【${e.title}】\n${e.text}` });
   ui.setChoices(e.choices.map((c, i) => {
-    const ready = c.needs && sim.has(c.needs);
     const missing = c.needs && !sim.has(c.needs);
+    const full = !missing && c.cool && sim.coolFree() <= 0;
+    const ready = c.needs && !missing && !full;
     return {
       label: c.text, min: c.min,
-      tag: ready ? '準備した支援' : missing ? '用意していない' : null,
-      tagGray: !!missing,
-      onClick: () => { audio.se('click'); sim.choose(i);
-                       if (sim.s.ev.stage === 'mins') showMins(); else showChoiceResult(); },
+      tag: missing ? '用意していない' : full ? '満員' : ready ? '準備した支援' : null,
+      tagGray: !!(missing || full),
+      disabled: !sim.canPick(c),
+      why: missing ? `「${sim.support(c.needs).name}」を置いていないので選べない`
+         : full ? 'クールダウンスペースが満員なので選べない' : '',
+      onClick: () => {
+        // 画面に残った古いボタンを押しても、何も起こさない（できごとが替わっていたら出し直す）
+        if (sim.s.phase !== 'event' || sim.s.ev?.event !== e || sim.s.ev.stage !== 'ask') { resync(); return; }
+        audio.se('click'); sim.choose(i);
+        if (sim.s.ev.stage === 'mins') showMins(); else showChoiceResult();
+      },
     };
   }));
   dirty.panel = true;
@@ -162,7 +249,10 @@ function showMins() {
     sub:'決めた時間は、そこにいてもらう。長いほど落ち着くが、そのあいだ参加度は落ちつづける。<br>早く戻したくなったら、一覧の名前を押して声をかける（本人の安心度は少し下がる）。' });
   ui.setChoices(COOL_MINS.map(min => ({
     label:`${min}分 休ませる`,          // 「〇分」のタグは時計が進む印なので、ここでは付けない
-    onClick: () => { audio.se('click'); sim.chooseMins(min); showChoiceResult(); },
+    onClick: () => {
+      if (sim.s.phase !== 'event' || sim.s.ev?.stage !== 'mins') { resync(); return; }
+      audio.se('click'); sim.chooseMins(min); showChoiceResult();
+    },
   })));
   dirty.panel = true;
 }
@@ -170,7 +260,7 @@ function showMins() {
 function showChoiceResult() {
   const { event:e, choice:c } = sim.s.ev;
   const k = KIDS.find(x => x.id === e.who);
-  audio.se(c.kind === 'bad' ? 'bad' : c.kind === 'prevent' && !c.weakened ? 'good' : 'soso');
+  audio.se(c.kind === 'bad' ? 'bad' : c.kind === 'prevent' ? 'good' : 'soso');
   const sign = v => (v > 0 ? '+' : '') + Math.round(v);
   const extra = [
     `${k.name}：安心度 ${sign(c.dc)} ／ 参加度 ${sign(c.de)}`,
@@ -179,9 +269,25 @@ function showChoiceResult() {
     c.cool ? `${c.mins}分 クールダウンスペースにいる` : null,
   ].filter(Boolean).join('　／　');
   ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:c.kind === 'bad', text:c.res,
-    sub:(c.weakened ? '用意していなかったので、その場でなんとかするしかなかった。効果は半分。<br>' : '') + extra });
+    sub:extra });
   ui.setChoices([{ label: sim.s.clock >= DAY_MINUTES ? 'ふりかえる' : 'つづける', next:true,
-    onClick: () => { audio.se('click'); sim.resume(); dirty.panel = true; if (sim.s.phase === 'play') talkTeacher(); } }]);
+    onClick: () => {
+      if (sim.s.phase !== 'event' || sim.s.ev?.stage !== 'res') { resync(); return; }
+      audio.se('click'); sim.resume(); dirty.panel = true; if (sim.s.phase === 'play') talkTeacher();
+    } }]);
+  dirty.panel = true;
+}
+
+// 画面とシミュレーションがずれたときに、いまの状態で下の欄を出し直す。
+// （古いボタンが残って「押しても何も起きない」＝固まって見える、を起こさないための保険）
+function resync() {
+  const s = sim.s;
+  if (s.phase === 'event') {
+    if (s.ev.stage === 'mins') showMins();
+    else if (s.ev.stage === 'res') showChoiceResult();
+    else enterEvent();
+  } else if (s.phase === 'play') talkTeacher();
+  else if (s.phase === 'prep') enterPrep();
   dirty.panel = true;
 }
 
@@ -196,11 +302,18 @@ function frame(now) {
   if (s.phase !== lastPhase || evNow !== lastEvent) {
     if (s.phase === 'prep' && s.phase !== lastPhase) enterPrep();
     if (s.phase === 'event') enterEvent();
+    if (s.phase === 'play' && lastPhase === 'event') talkTeacher();   // つづける以外の道で戻っても、古い選択肢を残さない
     if (s.phase === 'result' && s.phase !== lastPhase) {
       audio.se(sim.result().over ? 'bad' : sim.result().stamina < 20 ? 'tired' : 'result');
       ui.showResult(sim, () => location.reload());
     }
     lastPhase = s.phase; lastEvent = evNow; dirty.panel = dirty.top = true;
+  }
+
+  // 時間割が切り替わった瞬間（始めた直後の「とうこう」も含む）にカットインを出す
+  if (s.phase === 'play' || s.phase === 'event') {
+    const segNow = sim.seg();
+    if (segNow !== lastSeg) { lastSeg = segNow; ui.cutin(segNow.label, segNow.cut); audio.se('cutin'); }
   }
 
   sim.tick(dt);

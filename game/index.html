@@ -2,7 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2A3349">
 <title>支援学級シミュレーション（たたき台）</title>
 <link rel="stylesheet" href="style.css">
 <!-- three.js は CDN から読む。オフラインで使う場合は game/ で `npm install three` して
@@ -19,7 +20,7 @@
 <div id="app">
 
   <header id="topbar">
-    <div class="clock"><span id="clock">8:40</span></div>
+    <div class="clock"><span id="clock">8:40</span><span id="now-seg" class="now-seg"></span></div>
     <div id="timetable" class="timetable"></div>
     <div class="gauges">
       <div class="gauge"><span class="glabel">安心度</span>
@@ -36,6 +37,10 @@
     </div>
     <button id="sound" class="sound on" title="音のオン・オフ">&#9834;</button>
     <button id="help" class="sound" title="あそびかた">&#65311;</button>
+    <!-- スマホでだけ出る。音・あそびかた・時間割・置いた支援をここへ入れる。
+         毎回使う「一時停止」とゲージは外に出したまま（中に隠すと気づかれないため）。 -->
+    <button id="menu-btn" class="sound menu-btn" title="メニュー" aria-label="メニュー"
+            aria-expanded="false" aria-controls="menu">&#9776;</button>
   </header>
 
   <main id="stage">
@@ -43,6 +48,8 @@
     <div id="paused-badge" class="hidden">一時停止中</div>
     <div id="phase-badge">準備フェーズ</div>
     <div id="notice" class="hidden"></div>
+    <!-- 時間割が切り替わったときのカットイン（とうこう／朝の会／1 こくご） -->
+    <div id="cutin" class="cutin" aria-live="polite"></div>
   </main>
 
   <aside id="panel"></aside>
@@ -57,6 +64,20 @@
 
 <div id="overlay" class="hidden"><div id="overlay-box"></div></div>
 <div id="tutorial" class="hidden"></div>
+
+<!-- スマホのメニュー（右から出る）。開いているあいだは時間を止める -->
+<div id="menu" class="menu hidden" role="dialog" aria-modal="true" aria-label="メニュー">
+  <div class="menu-box">
+    <div class="menu-head"><b>メニュー</b><button id="menu-x" class="menu-x" aria-label="閉じる">&times;</button></div>
+    <div class="menu-sec">
+      <button id="menu-sound" class="menu-row"><span>音</span><em id="menu-sound-st">オン</em></button>
+      <button id="menu-help" class="menu-row"><span>あそびかた</span><em>&#8250;</em></button>
+    </div>
+    <div class="menu-sec"><div class="menu-cap">時間割</div><ol id="menu-tt" class="menu-tt"></ol></div>
+    <div class="menu-sec"><div class="menu-cap">置いた支援</div><div id="menu-placed" class="placed"></div></div>
+    <p class="menu-note">開いているあいだは、時間が止まっています。</p>
+  </div>
+</div>
 
 <script type="module" src="src/main.js"></script>
 </body>

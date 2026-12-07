@@ -1,5 +1,5 @@
 import { createSim } from '../game/src/sim.js';
-import { EVENTS, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN } from '../game/src/data.js';
+import { EVENTS, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN, AWAY_RECALL } from '../game/src/data.js';
 const DT = 0.05 / 0.7;
 let ng = 0;
 const ok = (n,c,x='') => { console.log((c?'  OK  ':'  NG  ')+n+(x?'   '+x:'')); if(!c) ng++; };
@@ -29,8 +29,12 @@ console.log('① 安心度は全員 1分に1 下がる');
   mins(sim, 10);
   const d = sim.s.kids.map((k,i) => +(b[i] - k.calm).toFixed(2));
   ok(`10分たった（実測 ${sim.s.clock.toFixed(1)}分）`, Math.abs(sim.s.clock - 10) < 0.1);
-  ok('全員 10以上 下がった（その時間ならではの負担がのる子は少し多い）',
-     d.every(x => x >= CALM_PER_MIN*10 - 0.1 && x <= CALM_PER_MIN*10 + 2.5), d.join(' '));
+  // 共通の下がりは全員同じ。そのうえに「その時間ならではの負担」がのるので、
+  // 苦手が2つ重なる子（リン＝切り替え＋急な変更）はいちばん多く下がる。
+  ok('全員 共通の下がりぶんは下がった',
+     d.every(x => x >= CALM_PER_MIN*10 - 0.1), d.join(' '));
+  ok('下がりすぎてはいない（共通ぶんの2倍まで）',
+     d.every(x => x <= CALM_PER_MIN*10 * 2), d.join(' '));
 }
 
 console.log('② 30を切ると、その子のやり方で崩れる');
@@ -93,8 +97,8 @@ console.log('④ 離席している子が10を切るとパニック');
   ok('ほかの子の安心度が10下がった', Math.abs(sim.kid('kei').calm - 70) < 1.0, Math.round(sim.kid('kei').calm));
   const ev = sim.s.ev?.event;                 // tick が queue から取り出して出している
   ok('パニックの対応が割り込む', sim.s.phase === 'event' && ev?.kind === 'panic', sim.s.phase);
-  ok('クールダウン未設置なら 手段は別室だけ',
-     !!ev && ev.choices.length === 1 && ev.choices[0].means === 't2',
+  ok('クールダウン未設置なら 手段は別室とまわりを動かす手',
+     !!ev && ev.choices.length === 2 && !ev.choices.some(c => c.means === 'cooldown'),
      ev ? ev.choices.map(c => c.means).join(',') : '-');
 }
 
@@ -109,29 +113,38 @@ console.log('⑤ 同じ手段は二度とれない／尽きたらゲームオー
   };
   panic('rin');
   let ev = sim.s.ev?.event;
-  ok('手段は2つある', !!ev && ev.choices.length === 2, ev ? ev.choices.map(c=>c.means).join(',') : '-');
+  ok('手段は3つある', !!ev && ev.choices.length === 3, ev ? ev.choices.map(c=>c.means).join(',') : '-');
   sim.choose(ev.choices.findIndex(c => c.means === 't2')); sim.resume();
   ok('別室にすると 教室からいなくなる', sim.kid('rin').status === 'out', sim.kid('rin').status);
   ok('別室は もう使えない', sim.s.means.t2 === false);
 
   panic('sou');
   ev = sim.s.ev?.event;
-  ok('2人目は クールダウンしか選べない',
-     !!ev && ev.choices.length === 1 && ev.choices[0].means === 'cooldown',
+  ok('2人目は 別室が消えている',
+     !!ev && ev.choices.length === 2 && !ev.choices.some(c => c.means === 't2'),
      ev ? ev.choices.map(c=>c.means).join(',') : '-');
-  sim.choose(0); sim.resume();
+  sim.choose(ev.choices.findIndex(c => c.means === 'cooldown')); sim.resume();
   ok('クールダウンで 終わりまで過ごす', sim.kid('sou').status === 'parked', sim.kid('sou').status);
   ok('クールダウンも もう使えない', sim.s.means.cooldown === false);
 
+  panic('mei');
+  ev = sim.s.ev?.event;
+  ok('3人目は まわりを動かす手だけ',
+     !!ev && ev.choices.length === 1 && ev.choices[0].means === 'quiet',
+     ev ? ev.choices.map(c=>c.means).join(',') : '-');
+  sim.choose(0); sim.resume();
+  ok('まわりを動かすと 教室に残れる', sim.kid('mei').status === '', sim.kid('mei').status);
+  ok('その手も もう使えない', sim.s.means.quiet === false);
+
   panic('haruto');
-  ok('3人目は 打つ手がなくゲームオーバー',
+  ok('4人目は 打つ手がなくゲームオーバー',
      sim.s.phase === 'result' && sim.result().over === 'ハルト', String(sim.result().over));
   ok('ゲームオーバーはクリアにならない', sim.result().cleared === false);
 }
 
 console.log('⑥ 同時に2人がパニックになっても 手段は増えない');
 {
-  const sim = fresh();              // クールダウンは置かない＝手段は別室だけ
+  const sim = fresh();              // クールダウンは置かない＝手段は別室とまわりを動かす手
   clearQueue(sim);
   // ハルトとソウを同時に離席・安心度9にして、1回の tick で2件のパニックを起こす
   sim.s.kids.forEach(k => { k.calm = 80; k.status = ''; });
@@ -143,7 +156,17 @@ console.log('⑥ 同時に2人がパニックになっても 手段は増えな�
   sim.choose(0); sim.resume();
   ok('別室を使い切った', sim.s.means.t2 === false);
   sim.tick(DT);
-  ok('2人目は 同じ手段をとれずゲームオーバー', sim.s.phase === 'result' && !!sim.result().over,
+  // 2人目には「まわりを動かす手」が残っている。それも使い切ってから尽きる。
+  const second = sim.s.ev?.event;
+  ok('2人目は 別室が消えている', second?.kind === 'panic' && !second.choices.some(c => c.means === 't2'),
+     second ? second.choices.map(c=>c.means).join(',') : '-');
+  sim.choose(0); sim.resume();
+  sim.s.means.quiet = false;        // 残り手段を尽きさせる
+  clearQueue(sim);
+  sim.s.kids.forEach(k => { if (!['out','parked','panic'].includes(k.status)) k.calm = 80; });
+  { const k = sim.kid('rin'); k.status = 'away'; k.calm = 9; }
+  sim.tick(DT);
+  ok('手段が尽きるとゲームオーバー', sim.s.phase === 'result' && !!sim.result().over,
      String(sim.result().over));
 }
 
@@ -183,7 +206,7 @@ console.log('⑧ 定員3と、休んでいる子への声かけ');
   const rin = sim.kid('rin'); rin.calm = 29.5; rin.brokeAt = -99; rin.coolAt = sim.s.clock;
   sim.tick(DT);
   const e = sim.s.ev?.event;
-  ok('満杯のときは「休ませる」が出ない', !!e && !e.choices.some(c => c.cool),
+  ok('満杯のときは「休ませる」が押せない', !!e && e.choices.some(c => c.cool) && e.choices.filter(c => c.cool).every(c => !sim.canPick(c)),
      e ? e.choices.length + '択' : '-');
   clearQueue(sim);
   const h = sim.kid('haruto'); h.calledAt = -99;
@@ -210,6 +233,45 @@ console.log('⑨ 自分で避難する（5分で戻る）');
   ok('空きは2つに減った', sim.coolFree() === 2, String(sim.coolFree()));
   mins(sim, COOL_SELF + 1);
   ok(`${COOL_SELF}分で席に戻る`, mei.status === '', mei.status);
+}
+
+console.log('⑩ 離席したまま戻れない子のところへ、もう一度行ける');
+{
+  const sim = fresh();
+  sim.s.kids.forEach(k => { k.calm = 80; });
+  const rin = sim.kid('rin'); rin.calm = 29;
+  sim.tick(DT);
+  ok('リンが離席して、できごとが出る', sim.s.phase === 'event' && sim.s.ev.event.kind === 'away');
+  // わざと届かない対応をえらび、席に戻れないままにする
+  sim.choose(sim.s.ev.event.choices.findIndex(c => c.kind === 'bad')); sim.resume();
+  ok('まだ離席している', rin.status === 'away', rin.status);
+  ok('答えた直後は、すぐには行けない', !sim.callable('rin'));
+  mins(sim, AWAY_RECALL + 0.1);
+  rin.calm = Math.max(rin.calm, 20);                 // パニックまで落ちないようにしておく
+  ok(`${AWAY_RECALL}分たつと、ドアの前へ行ける`, sim.callable('rin'));
+  sim.s.stamina = 1;
+  ok('体力が尽きかけていても、離席の子のところへは行ける', sim.callable('rin'));
+  ok('行くと「まだ席に戻れない」が出る', sim.callOn('rin') && sim.s.ev.event.title === 'まだ 席に戻れない',
+     sim.s.ev?.event.title);
+  ok('選択肢がある', sim.s.ev.event.choices.some(c => sim.canPick(c)), String(sim.s.ev.event.choices.length));
+}
+
+console.log('\n⑪ 置いていない支援の選択肢は、出るが押せない');
+{
+  const sim = fresh([]);                             // 何も置かない
+  clearQueue(sim); sim.s.fired = [];                 // 台本のできごとを出す
+  while (sim.s.phase !== 'event' && sim.s.clock < 85) sim.tick(DT);
+  const cs = sim.s.ev.event.choices;
+  const off = cs.findIndex(c => c.needs);
+  ok('支援が要る選択肢も画面に出る', off >= 0, cs.map(c => c.needs ?? '-').join(','));
+  ok('それは押せない', off >= 0 && !sim.canPick(cs[off]));
+  const before = sim.s.log.length;
+  sim.choose(off);
+  ok('押しても何も起きない', sim.s.ev.stage === 'ask' && sim.s.log.length === before, sim.s.ev.stage);
+  ok('ほかに押せる手が残っている', cs.some(c => sim.canPick(c)));
+  sim.choose(cs.findIndex(c => sim.canPick(c)));
+  ok('置いていなかった支援が数えられる', Object.values(sim.s.missed).reduce((a, n) => a + n, 0) >= 1,
+     JSON.stringify(sim.s.missed));
 }
 
 console.log(ng ? `\n${ng}件 NG` : '\nぜんぶ OK');

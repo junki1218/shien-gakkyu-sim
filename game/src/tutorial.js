@@ -20,7 +20,7 @@ const FIGS = {
       <div class="fg-arrow">先に備える ↓ その場で対応する</div>
       <div class="fg-row">
         <div class="fg-pill good">効果そのまま・体力は減らない</div>
-        <div class="fg-pill weak">効果は半分・体力が減る</div>
+        <div class="fg-pill weak">用意がないと選べない手もある・体力が減る</div>
       </div>
     </div>`,
 
@@ -48,7 +48,8 @@ const FIGS = {
     <div class="fg-ev">
       <div class="fg-ev-t">【予定の変更】<br>「きょうは 体育が ありません」と伝えたところで、ハルトさんの手が止まった。</div>
       <div class="fg-ch"><span class="fg-tag">準備した支援</span>絵カードの予定表を見せて、指で順番をたどる</div>
-      <div class="fg-ch"><span class="fg-tag gray">用意していない</span>ことばで もう一度 説明する</div>
+      <div class="fg-ch off"><span class="fg-tag gray">用意していない</span>タイマーを見せて、あと何分かを伝える</div>
+      <div class="fg-ch">ことばで もう一度 説明する</div>
       <div class="fg-ch"><span class="fg-min">5分</span>となりに座って、落ち着くまでいっしょに待つ</div>
     </div>`,
 
@@ -75,8 +76,9 @@ const FIGS = {
       <div class="fg-two">
         <div class="fg-box">別室（T2）<small>1回きり</small></div>
         <div class="fg-box">クールダウン<small>置いてあれば 1回きり</small></div>
-        <div class="fg-box over2">尽きたら<small>ゲームオーバー</small></div>
+        <div class="fg-box">まわりを動かす<small>1回きり</small></div>
       </div>
+      <div class="fg-box over2 wide">3つとも尽きたら<small>ゲームオーバー</small></div>
     </div>`,
 
   stamina: `
@@ -89,7 +91,7 @@ const FIGS = {
         <span class="fg-to">「5分つきそう」をえらぶと →</span>
         <span class="fg-clock on">8:57</span>
       </div>
-      <div class="fg-cap">時計が5分進み、その間その子はクールダウンスペースにいる。</div>
+      <div class="fg-cap">時計が5分進む。その5分は、あなたがその子に付きそっている時間で、<br>ほかの子からは目が離れている。</div>
     </div>`,
 
   result: `
@@ -99,7 +101,6 @@ const FIGS = {
       <div class="fg-r-tally">
         <div><b>3</b>予防が効いた</div>
         <div><b>2</b>その場でしのいだ</div>
-        <div><b>1</b>用意がなく半分だけ</div>
         <div><b>0</b>つらくさせた</div>
       </div>
     </div>`,

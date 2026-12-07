@@ -9,7 +9,7 @@ export function createWorld(container, kidsData, supportsData) {
   const renderer = new THREE.WebGLRenderer({ antialias:true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;   // PCFSoftShadowMap は three 0.187 で廃止された
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -260,12 +260,20 @@ export function createWorld(container, kidsData, supportsData) {
 
   function render() { renderer.render(scene, cam); }
 
+  // 画面の形に合わせて画角を変える。縦長（スマホ）で画角を固定すると、教室の左右が切れて
+  // ドアやクールダウンスペースが見えなくなる。横の見える幅が、横長のときと同じになるように縦を広げる。
+  const FOV = 34, WIDE = 1.6;                    // 1.6 より横長なら FOV のまま
   function resize() {
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix();
+    const a = w / h;
+    const half = Math.atan(Math.tan(FOV * Math.PI / 360) * WIDE / a);
+    cam.fov = a >= WIDE ? FOV : Math.min(72, half * 360 / Math.PI);
+    renderer.setSize(w, h, false); cam.aspect = a; cam.updateProjectionMatrix();
   }
   addEventListener('resize', resize); resize();
+  // スマホでは準備→授業で教室の高さが変わる（窓の大きさは変わらない）。それにも付いていく
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(container);
 
   // 画面上の位置（スポット用）
   function screenOf(id) {
@@ -274,6 +282,18 @@ export function createWorld(container, kidsData, supportsData) {
     return { x:(v.x+1)/2*container.clientWidth, y:(1-v.y)/2*container.clientHeight };
   }
 
+  // 画面のその位置にいちばん近い子（指で押すので、だいたい合っていれば拾う）
+  function pick(x, y, reach = 46) {
+    let best = null, bd = reach;
+    for (const id of Object.keys(people)) {
+      if (!kidsData.some(k => k.id === id) || !people[id].g.visible) continue;
+      const p = screenOf(id); if (!p) continue;
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d < bd) { bd = d; best = id; }
+    }
+    return best;
+  }
+
   return { step, render, resize, setPose, setMark, setProps, walkTo, placeAt, goHome, atHome,
-           screenOf, setVisible, setHelper, people };
+           screenOf, setVisible, setHelper, pick, people };
 }

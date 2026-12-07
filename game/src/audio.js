@@ -121,6 +121,9 @@ export function createAudio() {
                    tone(t+i*.42, MIDI(m)*2.01, 1.1, { type:'sine', gain:.05, cut:5000, out:seG }); }),
     result: t => [523,659,784,1047,1319].forEach((f,i)=>tone(t+i*.12, f, .5, { gain:.11, out:seG })),
     tired:  t => tone(t, 180, .5, { type:'sine', gain:.10, cut:500, out:seG }),
+    // 時間割の切り替わり。チャイム（できごと用）とまぎれないよう、短く明るい2音にする
+    cutin:  t => { tone(t, 784, .16, { type:'triangle', gain:.11, out:seG });
+                   tone(t+.11, 1175, .28, { type:'triangle', gain:.10, out:seG }); },
   };
   function se(name) { if (!ctx || !enabled || !SE[name]) return; SE[name](ctx.currentTime + 0.01); }
 
