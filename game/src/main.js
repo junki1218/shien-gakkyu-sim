@@ -196,7 +196,8 @@ function syncWorld(dt) {
 function audioMode() {
   const s = sim.s;
   if (s.phase === 'result') return 'off';
-  if (s.phase === 'event') return 'event';
+  if (s.phase === 'prep') return 'title';                            // タイトル〜チュートリアル〜準備。登校で切り替わる
+  if (s.phase === 'event') return ['away', 'panic'].includes(s.ev?.event.kind) ? 'crisis' : 'event';
   if (s.phase === 'play' && (sim.skipping() || s.speed === 2)) return 'fast';
   return 'normal';
 }

@@ -1,22 +1,17 @@
-// BGMと効果音。音源ファイルは持たず、Web Audio API で合成する。
-// BGMは3つ：ふつう / 早送り / イベント発生中。
+// BGMと効果音。BGMは assets/bgm/ の mp3（音楽生成AIで作った曲）、効果音は Web Audio API で合成する。
+// BGMは5つ：title（タイトル〜準備）/ normal / fast（早送り）/ event（できごと）/ crisis（離席・パニック）。
+// どれを鳴らすかは main.js の audioMode() が毎フレーム決める。ここは切り替えとフェードだけを持つ。
 
 const MIDI = m => 440 * Math.pow(2, (m - 69) / 12);
 
-// 音階（MIDI番号）
-const CALM  = [60,62,64,67,69,72,74,76];      // ハ長調ペンタトニック寄り
-const TENSE = [57,60,62,63,67,68,69,72];      // イ短調（第6音を下げて緊張感を出す）
-
-// 1小節16ステップ。1=鳴らす
-const PAT = {
-  normal: { bpm: 78,  steps:[0,4,2,null,4,null,2,null,5,null,4,null,2,null,0,null], pad:[0,2,4], hat:false },
-  fast:   { bpm: 150, steps:[0,4,2,4,5,4,2,4,7,4,5,4,2,4,0,2],                     pad:[0,4],   hat:true  },
-  event:  { bpm: 66,  steps:[0,null,null,null,2,null,null,null,1,null,null,null,4,null,3,null], pad:[0,3], hat:false, minor:true },
-};
+const BGM = ['title', 'normal', 'fast', 'event', 'crisis'];
+const BGM_VOL = 0.55;          // 効果音（seG 0.7）より一段下げる。曲側は -20 LUFS にそろえてある
+const FADE = 0.6;              // 曲の切り替えにかける秒数
 
 export function createAudio() {
   let ctx = null, master = null, musicG = null, seG = null;
-  let mode = 'off', timer = null, step = 0, nextAt = 0, enabled = true;
+  let mode = 'off', enabled = true;
+  const tracks = {};           // name → { el, g }。はじめて鳴らすときに作る（全部先に読むと 10MB になる）
 
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -24,9 +19,14 @@ export function createAudio() {
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = enabled ? 0.9 : 0; master.connect(ctx.destination);
-    musicG = ctx.createGain(); musicG.gain.value = 0.0; musicG.connect(master);
+    musicG = ctx.createGain(); musicG.gain.value = BGM_VOL; musicG.connect(master);
     seG    = ctx.createGain(); seG.gain.value    = 0.7; seG.connect(master);
-    if (mode !== 'off') startLoop();
+    if (mode !== 'off') fadeIn(mode);
+    // 画面を離れたら止め、戻ったら続きから（スマホで裏に回したときに鳴り続けないように）
+    document.addEventListener('visibilitychange', () => {
+      const t = tracks[mode]; if (!t) return;
+      if (document.hidden) t.el.pause(); else t.el.play().catch(() => {});
+    });
   }
 
   // ---- 音のもと ----
@@ -51,56 +51,41 @@ export function createAudio() {
   }
 
   // ---- BGM ----
-  function playStep(i, at) {
-    const p = PAT[mode]; if (!p) return;
-    const scale = p.minor ? TENSE : CALM;
-    const k = p.steps[i % 16];
-    if (k != null) {
-      const f = MIDI(scale[k % scale.length]);
-      if (mode === 'event') {
-        tone(at, f/2, 1.9, { type:'sawtooth', gain:.07, cut:420 });   // 低いドローン
-        if (i % 8 === 0) tone(at, f*2, 1.4, { type:'sine', gain:.05, cut:3000 });
-      } else if (mode === 'fast') {
-        tone(at, f, .13, { type:'square', gain:.055, cut:2200 });
-        tone(at, f*2, .09, { type:'triangle', gain:.03, cut:4000 });
-      } else {
-        tone(at, f, .5, { type:'triangle', gain:.075, cut:1800 });
-      }
-    }
-    if (p.hat && i % 2 === 1) noise(at, .035, .018, 9000, musicG);
-    if (i % 16 === 0) {                                               // 小節あたまのコード
-      const base = p.minor ? 45 : 48;
-      p.pad.forEach((d, n) => tone(at, MIDI(base + d), mode === 'fast' ? 1.4 : 2.6,
-        { type:'sine', gain:.045, cut:900, detune:n*4 }));
-    }
+  function track(name) {
+    if (tracks[name]) return tracks[name];
+    const el = new Audio(`assets/bgm/${name}.mp3`);
+    el.loop = true; el.preload = 'auto';
+    const g = ctx.createGain(); g.gain.value = 0.0001;
+    ctx.createMediaElementSource(el).connect(g); g.connect(musicG);
+    return (tracks[name] = { el, g });
+  }
+  function ramp(g, to, t) {
+    const now = ctx.currentTime;
+    g.gain.cancelScheduledValues(now);
+    g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), now);
+    g.gain.linearRampToValueAtTime(to, now + t);
+  }
+  function fadeIn(name) {
+    const t = track(name);
+    ramp(t.g, 1, FADE);
+    t.el.play().catch(() => {});                                     // 読み込み失敗は黙って無音にする
+  }
+  function fadeOut(name) {
+    const t = tracks[name]; if (!t) return;
+    ramp(t.g, 0.0001, FADE);
+    setTimeout(() => { if (mode !== name) t.el.pause(); }, FADE * 1000 + 50);  // 途中で戻ってきたら止めない
   }
 
-  function startLoop() {
-    if (timer || !ctx) return;
-    nextAt = ctx.currentTime + 0.08; step = 0;
-    timer = setInterval(() => {
-      if (!ctx || mode === 'off') return;
-      const spb = 60 / PAT[mode].bpm / 4;                             // 16分音符
-      while (nextAt < ctx.currentTime + 0.18) { playStep(step++, nextAt); nextAt += spb; }
-    }, 45);
-  }
-  function stopLoop() { if (timer) { clearInterval(timer); timer = null; } }
-
+  // 曲は止めた位置から続きを鳴らす（ふつう⇄できごと を何度も行き来するため）。
+  // ただし離席・パニックは毎回あたまから（入りの勢いを使う）
   function setMode(m) {
     if (m === mode) return;
     const was = mode; mode = m;
     if (!ctx) return;
-    if (m === 'off') { fade(0, .4); stopLoop(); return; }
-    if (was === 'off' || !timer) { stopLoop(); startLoop(); }
-    else { step = 0; nextAt = ctx.currentTime + 0.05; }               // 拍を取り直す
-    fade(1, .5);
-  }
-  function fade(to, t) {
-    if (!musicG) return;
-    const g = musicG.gain;
-    g.cancelScheduledValues(ctx.currentTime);
-    g.setValueAtTime(Math.max(0.0001, g.value), ctx.currentTime);
-    g.linearRampToValueAtTime(to, ctx.currentTime + t);
+    if (was !== 'off') fadeOut(was);
+    if (m === 'off') return;
+    if (m === 'crisis' && tracks.crisis) tracks.crisis.el.currentTime = 0;
+    fadeIn(m);
   }
 
   // ---- 効果音 ----
@@ -137,5 +122,9 @@ export function createAudio() {
   const isEnabled = () => enabled;
   const ready = () => !!ctx;
 
-  return { init, setMode, se, setEnabled, isEnabled, ready };
+  // 検証用：いま読み込んだ曲の 止まっているか / 再生位置 / 音量
+  const tracksState = () => Object.fromEntries(Object.entries(tracks).map(([k, t]) =>
+    [k, { paused: t.el.paused, at: Math.round(t.el.currentTime), gain: +t.g.gain.value.toFixed(2) }]));
+
+  return { init, setMode, se, setEnabled, isEnabled, ready, mode: () => mode, tracksState };
 }

@@ -87,7 +87,7 @@ python devserver.py
   - `src/world.js`：3Dの教室とキャラクター（外部モデルを使わず、すべてコードで作っている）
   - `src/ui.js`：上部バー・右パネル・セリフ欄・結果画面・顔アイコン
   - `src/tutorial.js`：あそびかたの説明（全8ページ）。図だけここ、文面は `data.js` の `TUTORIAL`
-  - `src/audio.js`：BGM3種と効果音12種（音源ファイルを持たず Web Audio API で合成）
+  - `src/audio.js`：BGM5曲（`assets/bgm/`）の切り替えと、効果音12種（Web Audio API で合成）
 - `tools/spec-test.mjs`：崩れの決まりが仕様どおりかを機械で確かめる（`node tools/spec-test.mjs`）
 - `tools/balance.mjs`：支援の組み合わせ54通り × 遊び方5種で自動プレイし、クリア数を数える（`node tools/balance.mjs`）
 - `tools/deadlock-fuzz.mjs`：ランダムに遊ばせて「詰み」を数える（押せる選択肢が0個／時計が止まる／離席の子に手が出せない時間が3分を超える）。`node tools/deadlock-fuzz.mjs 1000`
