@@ -11,17 +11,21 @@ const FADE = 0.6;              // 曲の切り替えにかける秒数
 export function createAudio() {
   let ctx = null, master = null, musicG = null, seG = null;
   let mode = 'off', enabled = true;
-  const tracks = {};           // name → { el, g }。はじめて鳴らすときに作る（全部先に読むと 10MB になる）
+  const tracks = {};           // name → { el, g, ok }。ok＝再生の許可が取れた
 
+  // 利用者の操作（タップ・クリック・キー）のたびに呼ばれる。
+  // スマホのブラウザは「操作の瞬間に一度再生した音」しか、あとから鳴らさせない（iPhone は曲ごとに）。
+  // 指が触れた瞬間（pointerdown）は操作と認められないことがあるので、何度呼ばれてもよい作りにして、
+  // 許可が取れていないものを毎回取り直す。
   function init() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    if (ctx) { if (ctx.state !== 'running') ctx.resume(); unlock(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = enabled ? 0.9 : 0; master.connect(ctx.destination);
     musicG = ctx.createGain(); musicG.gain.value = BGM_VOL; musicG.connect(master);
     seG    = ctx.createGain(); seG.gain.value    = 0.7; seG.connect(master);
-    if (mode !== 'off') fadeIn(mode);
+    unlock();
     // 画面を離れたら止め、戻ったら続きから（スマホで裏に回したときに鳴り続けないように）
     document.addEventListener('visibilitychange', () => {
       const t = tracks[mode]; if (!t) return;
@@ -57,8 +61,18 @@ export function createAudio() {
     el.loop = true; el.preload = 'auto';
     const g = ctx.createGain(); g.gain.value = 0.0001;
     ctx.createMediaElementSource(el).connect(g); g.connect(musicG);
-    return (tracks[name] = { el, g });
+    return (tracks[name] = { el, g, ok: false });
   }
+  // 5曲とも、操作の瞬間に一度だけ鳴らして許可を取る。いまの場面の曲はそのまま鳴らし、ほかは音量0のまま止める
+  function unlock() {
+    if (!ctx || BGM.every(n => tracks[n]?.ok)) return;
+    for (const n of BGM) {
+      const t = track(n); if (t.ok) continue;
+      t.el.play().then(() => { t.ok = true; if (n !== mode) t.el.pause(); }).catch(() => {});
+    }
+    if (mode !== 'off') ramp(track(mode).g, 1, FADE);
+  }
+  const unlocked = () => !!ctx && ctx.state === 'running' && BGM.every(n => tracks[n]?.ok);
   function ramp(g, to, t) {
     const now = ctx.currentTime;
     g.gain.cancelScheduledValues(now);
@@ -124,7 +138,7 @@ export function createAudio() {
 
   // 検証用：いま読み込んだ曲の 止まっているか / 再生位置 / 音量
   const tracksState = () => Object.fromEntries(Object.entries(tracks).map(([k, t]) =>
-    [k, { paused: t.el.paused, at: Math.round(t.el.currentTime), gain: +t.g.gain.value.toFixed(2) }]));
+    [k, { ok: t.ok, paused: t.el.paused, at: Math.round(t.el.currentTime), gain: +t.g.gain.value.toFixed(2) }]));
 
-  return { init, setMode, se, setEnabled, isEnabled, ready, mode: () => mode, tracksState };
+  return { init, setMode, se, setEnabled, isEnabled, ready, unlocked, mode: () => mode, tracksState };
 }

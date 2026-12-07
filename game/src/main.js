@@ -41,7 +41,10 @@ function onKid(id) {
   audio.se('click'); showProfile(id);
 }
 
-addEventListener('pointerdown', () => audio.init(), { once: true });
+// 音の許可は「操作の瞬間」にしか取れない。スマホは指を離したとき（pointerup・touchend・click）しか操作と認めないので、
+// 取れるまで毎回 init を呼ぶ（取れたら何もしない）
+for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
+  addEventListener(t, () => { if (!audio.unlocked()) audio.init(); }, { capture: true, passive: true });
 preloadFaces();
 
 const dirty = { panel:true, top:true };
