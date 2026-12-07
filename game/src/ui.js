@@ -221,7 +221,7 @@ export function createUI(handlers) {
       const go = el('button','go stick','とうこうを むかえる');
       go.onclick = handlers.onStart; p.appendChild(go);
     } else {
-      p.appendChild(el('div','ph','<span>子どもたち</span><small>安心度 / 参加度</small>'));
+      p.appendChild(el('div','ph','<span>子どもたち</span><small>安心感 / 参加度</small>'));
       const spotId = s.ev?.event.who;
       s.kids.forEach(k => {
         const row = el('div','kid' + (k.id === spotId ? ' spot' : ''));
@@ -302,8 +302,8 @@ export function createUI(handlers) {
       : '';
     $('overlay-box').innerHTML = `
       ${r.over ? `<img class="og-over" src="${OOGOMA.over}" alt="打つ手が尽きて、立ちつくす先生">` : ''}
-      <h2 class="${r.over ? 'over' : ''}">${r.over ? 'ゲームオーバー' : r.cleared ? 'クリア' : '1時間目おわり'}：安心度 ${r.calm} ／ 参加度 ${r.engage} ／ 先生の体力 ${r.stamina}</h2>
-      <div class="rank">${r.over ? '' : r.rank + `（クリアは安心度・参加度の両方が ${r.line} 以上）<br>`}${r.note}</div>
+      <h2 class="${r.over ? 'over' : ''}">${r.over ? 'ゲームオーバー' : r.cleared ? 'クリア' : '1時間目おわり'}：安心感 ${r.calm} ／ 参加度 ${r.engage} ／ 先生の体力 ${r.stamina}</h2>
+      <div class="rank">${r.over ? '' : r.rank + `（クリアは安心感・参加度の両方が ${r.line} 以上）<br>`}${r.note}</div>
       <div class="tally">
         <div>予防が効いた<b>${r.tally.prevent}</b>回</div>
         <div>その場でしのいだ<b>${r.tally.onsite}</b>回</div>
@@ -313,7 +313,7 @@ export function createUI(handlers) {
       <h3>置いた支援</h3>
       <div class="placed">${s.placed.length ? s.placed.map(id=>`<span class="chip">${sim.support(id).name}</span>`).join('') : '<span class="chip none">なし</span>'}</div>
       <h3>一人ひとりの終わりの状態</h3>
-      <table class="rt"><tr><th>名前</th><th>安心度</th><th>参加度</th></tr>${kidRows}</table>
+      <table class="rt"><tr><th>名前</th><th>安心感</th><th>参加度</th></tr>${kidRows}</table>
       <p class="rnote">教室の平均には、別室とクールダウン（終わりまで）の子は入れていません。</p>
       <h3>選んだ対応（${s.log.length}件）</h3>
       <table class="rt"><tr><th>時刻</th><th>対象</th><th>できごと</th><th>選んだ対応</th><th>結果</th><th>体力</th></tr>${rows}</table>

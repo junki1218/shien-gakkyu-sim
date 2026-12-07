@@ -181,7 +181,7 @@ function audioMode() {
 function talkTeacher() {
   ui.setTalk({ name:TEACHER.name, id:'teacher', look:TEACHER.look, teacher:true,
     text:'子どもたちが登校してきた。時間は自動で進み、できごとが起きると止まる。',
-    sub:'右の一覧で一人ひとりの安心度・参加度が見られる。名前を押すとプロフィールが出る。<br>上のバーの「先生の体力」は、こまかく個別に動くほど減っていく。' });
+    sub:'右の一覧で一人ひとりの安心感・参加度が見られる。名前を押すとプロフィールが出る。<br>上のバーの「先生の体力」は、こまかく個別に動くほど減っていく。' });
   ui.setChoices([]);
 }
 
@@ -198,8 +198,8 @@ function showProfile(id) {
     text:`すきなこと：${k.profile.suki}\nにがてなこと：${k.profile.nigate}\n落ち着ける方法：${k.profile.ochitsuku}\n伝え方：${k.profile.tsutae}`,
     sub: sim.s.phase === 'prep'
       ? `この子に合う支援は、いま ${sim.fitCount(st)} 個置いてある。`
-      : `${where}安心度 ${Math.round(st.calm)} ／ 参加度 ${Math.round(st.engage)}（合う支援 ${sim.fitCount(st)} 個）` });
-  // 待っているだけでは、1分ごとに落ちる安心度に追いつかない。こちらから行ける唯一の手。
+      : `${where}安心感 ${Math.round(st.calm)} ／ 参加度 ${Math.round(st.engage)}（合う支援 ${sim.fitCount(st)} 個）` });
+  // 待っているだけでは、1分ごとに落ちる安心感に追いつかない。こちらから行ける唯一の手。
   ui.setChoices(sim.callable(id)
     ? [{ label: st.status === 'withdraw' ? `${k.name}さんに 声をかける`
                : st.status === 'away'     ? `${k.name}さんの ところへ行く（ドアの前）`
@@ -270,7 +270,7 @@ function showMins() {
   const e = sim.s.ev.event, k = KIDS.find(x => x.id === e.who);
   ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:true,
     text:`${k.name}さんを クールダウンスペースで 休ませる。\n何分 いてもらいますか。`,
-    sub:'決めた時間は、そこにいてもらう。長いほど落ち着くが、そのあいだ参加度は落ちつづける。<br>早く戻したくなったら、一覧の名前を押して声をかける（本人の安心度は少し下がる）。' });
+    sub:'決めた時間は、そこにいてもらう。長いほど落ち着くが、そのあいだ参加度は落ちつづける。<br>早く戻したくなったら、一覧の名前を押して声をかける（本人の安心感は少し下がる）。' });
   ui.setChoices(COOL_MINS.map(min => ({
     label:`${min}分 休ませる`,          // 「〇分」のタグは時計が進む印なので、ここでは付けない
     onClick: () => {
@@ -282,13 +282,13 @@ function showMins() {
 }
 
 // 対応で動いた数値を、その子の頭の上にふわっと出す。
-// 参加率 +緑／−赤、安心感 +黄／−青、体力 −ピンク。0 のものは出さない。
+// 参加度 +緑／−赤、安心感 +黄／−青、体力 −ピンク。0 のものは出さない。
 function popChange(who, c) {
   const n = v => Math.round(v);
   const fmt = (label, v) => `${label}${v > 0 ? '+' : '−'}${Math.abs(v)}`;
   const items = [];
   if (n(c.dc))   items.push({ text: fmt('安心感', n(c.dc)), cls: n(c.dc) > 0 ? 'calm-up'   : 'calm-down' });
-  if (n(c.de))   items.push({ text: fmt('参加率', n(c.de)), cls: n(c.de) > 0 ? 'engage-up' : 'engage-down' });
+  if (n(c.de))   items.push({ text: fmt('参加度', n(c.de)), cls: n(c.de) > 0 ? 'engage-up' : 'engage-down' });
   if (n(c.cost)) items.push({ text: fmt('体力', -n(c.cost)), cls: 'stamina-down' });
   const st = $id('stage');
   const p = world.people[who]?.g.visible ? world.screenOf(who) : null;
@@ -302,7 +302,7 @@ function showChoiceResult() {
   popChange(e.who, c);
   const sign = v => (v > 0 ? '+' : '') + Math.round(v);
   const extra = [
-    `${k.name}：安心度 ${sign(c.dc)} ／ 参加度 ${sign(c.de)}`,
+    `${k.name}：安心感 ${sign(c.dc)} ／ 参加度 ${sign(c.de)}`,
     `先生の体力 -${c.cost}`,
     c.min ? `この対応に ${c.min}分 かかった` : null,
     c.cool ? `${c.mins}分 クールダウンスペースにいる` : null,

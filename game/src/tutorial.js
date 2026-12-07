@@ -26,7 +26,7 @@ const FIGS = {
 
   layout: `
     <div class="fg-layout">
-      <div class="fg-l-top"><b>①</b> 8:40 ／ とうこう・朝の会・1こくご ／ 安心度・参加度・先生の体力</div>
+      <div class="fg-l-top"><b>①</b> 8:40 ／ とうこう・朝の会・1こくご ／ 安心感・参加度・先生の体力</div>
       <div class="fg-l-mid">
         <div class="fg-l-stage"><b>②</b> 教室のようす</div>
         <div class="fg-l-panel"><b>③</b> 支援カード<br>子ども一覧</div>
@@ -72,7 +72,7 @@ const FIGS = {
         <div class="fg-box pur">30を切る → ふさぎ込み<small>ユイ・ケイ・メイ ／ 参加度0 ／ 呼んでくれない</small></div>
       </div>
       <div class="fg-step">離席している子が <b>10</b> を切ると ↓</div>
-      <div class="fg-box bad wide">パニック<small>参加度0 ／ ほかの子の安心度 −10</small></div>
+      <div class="fg-box bad wide">パニック<small>参加度0 ／ ほかの子の安心感 −10</small></div>
       <div class="fg-two">
         <div class="fg-box">別室（T2）<small>1回きり</small></div>
         <div class="fg-box">クールダウン<small>置いてあれば 1回きり</small></div>
@@ -96,7 +96,7 @@ const FIGS = {
 
   result: `
     <div class="fg-res">
-      <div class="fg-r-head">安心度 <b>78</b>　／　参加度 <b>71</b>　／　先生の体力 <b>54</b></div>
+      <div class="fg-r-head">安心感 <b>78</b>　／　参加度 <b>71</b>　／　先生の体力 <b>54</b></div>
       <div class="fg-r-rank">おおむね安心して過ごせた（クリアは両方 60 以上）</div>
       <div class="fg-r-tally">
         <div><b>3</b>予防が効いた</div>

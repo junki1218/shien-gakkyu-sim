@@ -22,7 +22,7 @@ function mins(sim, m) {                           // 割り込みは捨てて、
   }
 }
 
-console.log('① 安心度は全員 1分に1 下がる');
+console.log('① 安心感は全員 1分に1 下がる');
 {
   const sim = fresh();
   const b = sim.s.kids.map(k => k.calm);
@@ -44,7 +44,7 @@ console.log('② 30を切ると、その子のやり方で崩れる');
   sim.kid('haruto').calm = 30.4;                       // hard:'away'
   mins(sim, 1);
   ok('ハルトが離席した', sim.kid('haruto').status === 'away', sim.kid('haruto').status);
-  ok('離席の瞬間、全員の安心度が5下がった', Math.abs(sim.kid('yui').calm - 74) < 1.4, Math.round(sim.kid('yui').calm));
+  ok('離席の瞬間、全員の安心感が5下がった', Math.abs(sim.kid('yui').calm - 74) < 1.4, Math.round(sim.kid('yui').calm));
 }
 {
   const sim = fresh();
@@ -94,7 +94,7 @@ console.log('④ 離席している子が10を切るとパニック');
   sim.tick(DT);
   ok('パニックになった', sim.kid('rin').status === 'panic', sim.kid('rin').status);
   ok('本人の参加度が0', sim.kid('rin').engage === 0);
-  ok('ほかの子の安心度が10下がった', Math.abs(sim.kid('kei').calm - 70) < 1.0, Math.round(sim.kid('kei').calm));
+  ok('ほかの子の安心感が10下がった', Math.abs(sim.kid('kei').calm - 70) < 1.0, Math.round(sim.kid('kei').calm));
   const ev = sim.s.ev?.event;                 // tick が queue から取り出して出している
   ok('パニックの対応が割り込む', sim.s.phase === 'event' && ev?.kind === 'panic', sim.s.phase);
   ok('クールダウン未設置なら 手段は別室とまわりを動かす手',
@@ -146,7 +146,7 @@ console.log('⑥ 同時に2人がパニックになっても 手段は増えな�
 {
   const sim = fresh();              // クールダウンは置かない＝手段は別室とまわりを動かす手
   clearQueue(sim);
-  // ハルトとソウを同時に離席・安心度9にして、1回の tick で2件のパニックを起こす
+  // ハルトとソウを同時に離席・安心感9にして、1回の tick で2件のパニックを起こす
   sim.s.kids.forEach(k => { k.calm = 80; k.status = ''; });
   for (const id of ['haruto','sou']) { const k = sim.kid(id); k.status = 'away'; k.calm = 9; }
   sim.tick(DT);
@@ -190,7 +190,7 @@ console.log('⑦ クールダウンスペース');
   ok('10分後に出ると決まった', Math.abs(rin.coolUntil - (sim.s.clock + 10)) < 0.2);
   mins(sim, 5);
   ok('中にいるあいだ 参加度が落ちる', rin.engage < e0 - 8, `${e0.toFixed(0)}→${rin.engage.toFixed(0)}`);
-  ok('中にいるあいだ 安心度は上がる', rin.calm > c0 + 8, `${c0.toFixed(0)}→${rin.calm.toFixed(0)}`);
+  ok('中にいるあいだ 安心感は上がる', rin.calm > c0 + 8, `${c0.toFixed(0)}→${rin.calm.toFixed(0)}`);
   ok('決めた時間までは出てこない', rin.status === 'cool', rin.status);
   mins(sim, 6);
   ok('決めた時間で自分から出てくる', rin.status === '', rin.status);
@@ -218,7 +218,7 @@ console.log('⑧ 定員3と、休んでいる子への声かけ');
   const before = h.calm;
   sim.choose(bi); sim.resume();
   ok('声をかけると 席に戻る', h.status === '', h.status);
-  ok('切り上げたぶん 安心度は下がる', h.calm < before, `${before.toFixed(0)}→${h.calm.toFixed(0)}`);
+  ok('切り上げたぶん 安心感は下がる', h.calm < before, `${before.toFixed(0)}→${h.calm.toFixed(0)}`);
   ok('1席 空いた', sim.coolFree() === 1, String(sim.coolFree()));
 }
 

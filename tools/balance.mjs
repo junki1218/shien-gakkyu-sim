@@ -1,6 +1,6 @@
 // 釣り合いを測る。6pt 以内で置ける支援の組み合わせ（54通り）を総当たりし、
 // 見に行く頻度の違う5つの遊び方で、自動で1回ずつ遊ばせてクリア数を数える。
-// 結果は毎回少し揺れる（始まりの安心度に START_SPREAD のばらつきがあるため）。
+// 結果は毎回少し揺れる（始まりの安心感に START_SPREAD のばらつきがあるため）。
 //   node tools/balance.mjs
 import { createSim } from '../game/src/sim.js';
 import { SUPPORTS, PREP_POINTS } from '../game/src/data.js';
@@ -62,7 +62,7 @@ for (const [wn, mode] of WAYS) {
 }
 
 // カード1枚ごとの効き（ふつう方針）
-console.log('\nカード1枚ごとの効き（ふつう方針・安心度の平均差）');
+console.log('\nカード1枚ごとの効き（ふつう方針・安心感の平均差）');
 const rs = out['ふつう(60)'];
 for (const id of ids) {
   const w = rs.filter(x => x.set.includes(id)), wo = rs.filter(x => !x.set.includes(id));

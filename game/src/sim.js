@@ -1,4 +1,4 @@
-// ゲームの進行と、安心度・参加度・先生の体力の計算。
+// ゲームの進行と、安心感・参加度・先生の体力の計算。
 import { KIDS, SUPPORTS, EVENTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, CLEAR_LINE,
          STAMINA_MAX, STAMINA_COST_RATE, START_HOUR, START_MIN,
          CALM_PER_MIN, BREAK_LINE, START_SPREAD, PANIC_LINE, AWAY_SHOCK, PANIC_SHOCK, BACK_LINE, BREAK_COOL, CALL_COOL, AWAY_RECALL,
@@ -15,7 +15,7 @@ export function createSim() {
     skipTo: 0,              // 「〇分かかる対応」で早送りする先
     stamina: STAMINA_MAX,   // 先生の体力
     placed: [],
-    // 始まりの安心度は、毎回少しずつ違う。
+    // 始まりの安心感は、毎回少しずつ違う。
     // 同じ置き方をしても同じ時刻に同じ子が崩れるのでは、「その日の調子」が無いことになる。
     kids: KIDS.map(k => ({ id:k.id, name:k.name,
                            calm: clamp(k.calm + (Math.random() * 2 - 1) * START_SPREAD),
@@ -65,7 +65,7 @@ export function createSim() {
   // 先生の体力が切れてくると、同じ対応でも効きが悪くなる
   const tired = () => s.stamina >= 35 ? 1 : s.stamina >= 18 ? 0.75 : 0.55;
 
-  // 安心度は、だれでも 1分に CALM_PER_MIN（data.js）ずつ下がる。
+  // 安心感は、だれでも 1分に CALM_PER_MIN（data.js）ずつ下がる。
   // 支援が減らすのは「その時間ならではの負担」のほうで、この共通の下がりは消せない。
   // 上げられるのは、できごとへの対応と、クールダウンでの休けいだけ。
 
@@ -111,7 +111,7 @@ export function createSim() {
 
       // 合った支援は、上の「その時間ならではの負担」を小さくする（共通の下がりは だれでも同じ）
       de += fit * 0.035;                                     // 参加度のほうは、支援で上向きになる
-      // 合った支援は、置いてあるだけで安心度をゆっくり戻す（heal は data.js のカードごとの値）。
+      // 合った支援は、置いてあるだけで安心感をゆっくり戻す（heal は data.js のカードごとの値）。
       // 声をかけ続けなくても持ちこたえられるのは、ここが効いているから。
       dc += s.placed.filter(id => support(id).tags.some(t => k.traits.includes(t)))
                     .reduce((a, id) => a + (support(id).heal ?? 0), 0);
@@ -131,7 +131,7 @@ export function createSim() {
   }
 
   // ---- 崩れの段階 ----
-  // 安心度が BREAK_LINE を切る → その子の崩れ方（離席／ふさぎ込み）。
+  // 安心感が BREAK_LINE を切る → その子の崩れ方（離席／ふさぎ込み）。
   // 離席している子が PANIC_LINE を切る → パニック。手段が尽きていればゲームオーバー。
   const story = (t, name) => t.replace(/\{name\}/g, name);
   // self=true は、先生が気づく前にその子が自分で逃げたとき。
@@ -200,7 +200,7 @@ export function createSim() {
 
   // こちらから子どものところへ行く（右パネルの名前を押す）。
   // ふさぎ込んでいる子には専用の対応、それ以外の子には「ようすを見に行く」。
-  // 待っているだけでは安心度の下がりに追いつかないので、これが攻めの手になる。
+  // 待っているだけでは安心感の下がりに追いつかないので、これが攻めの手になる。
   // 離席している子は、ドアの前に立ったまま待っている。そこへ行けないと、パニックまで見ているしかない
   // （2026-12-07 に報告された「対応できずに詰む」の正体）。だから離席の子には、間をあけずに何度でも行ける。
   // 体力が尽きかけていても、出ていこうとする子のところへは行く。
@@ -400,7 +400,7 @@ export function createSim() {
       h.push(`${uncovered.map(k => k.name + 'さん').join('・')}には、合う支援が1枚も置かれていなかった。` +
              `支援カードは「その子の苦手」と重なったときだけ効く。`);
     if (t.bad >= 2)
-      h.push(`その子に届かない対応を${t.bad}回えらんだ。安心度はそこで大きく落ちている。`);
+      h.push(`その子に届かない対応を${t.bad}回えらんだ。安心感はそこで大きく落ちている。`);
     if (st < 40)
       h.push(`見に行く回数が多く、体力が${st}まで減った。` +
              `体力が35を切ると、同じ対応でも効きが落ちる。先に備えるほうが体力は減らない。`);
@@ -408,7 +408,7 @@ export function createSim() {
       h.push(`休ませた時間の合計が${coolMin}分あった。安心はするが、そのあいだ授業からは離れている。` +
              `参加度が伸びないのはここが大きい。`);
     if (calm < CLEAR_LINE && t.prevent + t.onsite <= 3)
-      h.push(`できごとに対応した回数が少ない。安心度は1分に${CALM_PER_MIN}ずつ下がるので、` +
+      h.push(`できごとに対応した回数が少ない。安心感は1分に${CALM_PER_MIN}ずつ下がるので、` +
              `何もしなければ85分で−${Math.round(CALM_PER_MIN * DAY_MINUTES)}になる。`);
     if (!h.length && cleared)
       h.push(`準備と、その場の対応と、先生の体力の3つが釣り合っていた。`);
