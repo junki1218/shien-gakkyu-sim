@@ -523,3 +523,80 @@ button{font-family:inherit;cursor:pointer}
   .tt-box{max-height:100%}
   #overlay-box{max-height:96dvh}
 }
+
+/* =====================================================================
+   タイトル画面
+   開くと絵がふわっと出る（少しぼけた状態から寄ってくる）→ ゆっくり呼吸するように寄る／
+   ときどき光が横切る／星がまたたく／「TAP TO START」が脈打つ。押すと白く光って抜ける。
+   絵の縦横比（16:9）は崩さず、余るところは同じ絵をぼかして敷く（スマホのたて持ち）。
+   ===================================================================== */
+.title{position:fixed;inset:0;z-index:80;background:#0F1A2E;overflow:hidden;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;outline:none;-webkit-tap-highlight-color:transparent}
+.ti-bg{position:absolute;inset:-40px;background:url(assets/title_blur.jpg) center/cover;
+  filter:blur(26px) brightness(.62) saturate(1.2);opacity:0;transition:opacity 1.2s ease}
+.ti-frame{position:relative;width:min(100%,calc(100dvh * 1.777));aspect-ratio:1672/941;overflow:hidden;
+  opacity:0;transform:scale(1.08);filter:blur(10px)}
+.ti-frame img{display:block;width:100%;height:100%;object-fit:cover}
+.ti-shine{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.55) 50%,transparent 62%) no-repeat;
+  background-size:60% 100%;background-position:-80% 0}
+.ti-spark{position:absolute;inset:0;pointer-events:none}
+.ti-spark i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);opacity:0;
+  background:radial-gradient(circle,#fff 0 18%,rgba(255,240,170,.9) 30%,transparent 70%);
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+.ti-tap{position:absolute;left:50%;bottom:max(5%,calc(env(safe-area-inset-bottom) + 18px));
+  transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:10px 30px 9px;border-radius:999px;background:rgba(255,255,255,.94);color:#1D3A78;
+  box-shadow:0 6px 20px rgba(0,0,0,.35),0 0 0 4px rgba(255,215,64,.75);opacity:0;white-space:nowrap;
+  font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","BIZ UDPGothic",var(--font)}
+.ti-tap b{font-size:clamp(18px,3.4vw,26px);font-weight:800;letter-spacing:.14em}
+.ti-tap small{font-size:clamp(11px,1.8vw,13px);font-weight:800;color:#4A5C80;letter-spacing:.1em}
+.ti-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+
+.title.in .ti-bg{opacity:1}
+.title.in .ti-frame{animation:ti-in 1.4s cubic-bezier(.2,.8,.2,1) forwards}
+.title.in .ti-frame img{animation:ti-breathe 12s 1.4s ease-in-out infinite alternate}
+.title.in .ti-shine{animation:ti-shine 5s 1.8s ease-in-out infinite}
+.title.in .ti-spark i{animation:ti-twinkle 2.6s calc(1.2s + var(--d)) ease-in-out infinite}
+.title.in .ti-tap{animation:ti-tapin .6s 1.3s cubic-bezier(.2,.9,.3,1.3) forwards,ti-pulse 1.6s 1.9s ease-in-out infinite}
+.title.go{pointer-events:none;animation:ti-out .75s ease forwards}
+.title.go .ti-flash{animation:ti-flash .45s ease-out forwards}
+.title.go .ti-frame{opacity:1;filter:none;animation:ti-zoom .75s ease-in forwards}
+.title.go .ti-tap{animation:ti-tapgo .35s ease-out forwards}
+
+@keyframes ti-in{0%{opacity:0;transform:scale(1.08);filter:blur(10px)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes ti-breathe{from{transform:scale(1)}to{transform:scale(1.035)}}
+@keyframes ti-shine{0%{background-position:-80% 0}45%,100%{background-position:180% 0}}
+@keyframes ti-twinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes ti-tapin{from{opacity:0;transform:translate(-50%,20px) scale(.8)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes ti-pulse{0%,100%{transform:translate(-50%,0) scale(1)}50%{transform:translate(-50%,0) scale(1.06)}}
+@keyframes ti-tapgo{0%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,0) scale(1.4)}}
+@keyframes ti-zoom{from{transform:scale(1)}to{transform:scale(1.12)}}
+@keyframes ti-flash{0%{opacity:0}25%{opacity:.85}100%{opacity:0}}
+@keyframes ti-out{0%,40%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){
+  .title.in .ti-frame{animation:ti-fade 1s ease forwards}
+  .title.in .ti-frame img,.title.in .ti-shine,.title.in .ti-spark i{animation:none}
+  .title.in .ti-tap{animation:ti-fade .6s 1s ease forwards;transform:translateX(-50%)}
+  .title.go .ti-frame{animation:none}
+}
+@keyframes ti-fade{from{opacity:0}to{opacity:1;filter:none;transform:none}}
+/* 題名の小さな札。たて持ちのときだけ、絵の上に出す */
+.ti-name{display:none}
+/* たて持ち：絵は横幅いっぱい（題字を切らないため、切り抜かない）。
+   余る上下を空けたままにせず、絵のすぐ上に題名、すぐ下に TAP を寄せて、ひとかたまりに見せる */
+@media (orientation: portrait){
+  .ti-name{display:block;position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(50% + min(100vw,177.7dvh) * .2814 + 16px);
+    padding:6px 18px;border-radius:999px;background:rgba(15,26,46,.72);border:1px solid rgba(255,255,255,.35);
+    color:#fff;font-weight:700;font-size:clamp(13px,3.6vw,16px);letter-spacing:.12em;white-space:nowrap;opacity:0}
+  .title.in .ti-name{animation:ti-fade .8s .9s ease forwards}
+  .title.go .ti-name{animation:ti-out .5s ease forwards}
+  .ti-tap{bottom:auto;top:calc(50% + min(100vw,177.7dvh) * .2814 + 22px)}
+}
+/* よこ持ちのスマホ：高さが足りず TAP が絵の下のほうに重なるので、小さくして端へ寄せる */
+@media (max-height: 520px) and (orientation: landscape){
+  .ti-tap{padding:6px 18px 5px;bottom:max(3%,calc(env(safe-area-inset-bottom) + 8px))}
+  .ti-tap b{font-size:16px}
+  .ti-tap small{font-size:10px}
+}

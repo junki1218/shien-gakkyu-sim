@@ -62,7 +62,30 @@ function hold(on) {
 // ---- チュートリアル ----
 const tut = createTutorial({ onOpen: () => hold(true), onClose: () => hold(false) });
 document.getElementById('help').onclick = () => { audio.se('click'); tut.show(0); };
-if (!tut.seenBefore) tut.show(0);
+
+// ---- タイトル画面 ----
+// 絵が読めたらふわっと出す（読めなくても1.5秒で出す）。押す・Enter・スペースで始まる。
+// 音は、利用者が押した瞬間にしか鳴らせない（ブラウザの決まり）ので、ここで音を起こす。
+{
+  const t = document.getElementById('title'), img = document.getElementById('title-img');
+  let gone = false;
+  const show = () => t.classList.add('in');
+  if (img.complete && img.naturalWidth) show();
+  else { img.addEventListener('load', show, { once:true }); img.addEventListener('error', show, { once:true }); }
+  setTimeout(show, 1500);
+  t.focus();
+  const go = () => {
+    if (gone) return; gone = true;
+    audio.init(); audio.se('start');
+    t.classList.add('go');
+    setTimeout(() => {
+      t.remove();
+      if (!tut.seenBefore) tut.show(0);       // はじめての人には、あそびかたを先に出す
+    }, 750);
+  };
+  t.addEventListener('click', go);
+  t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+}
 
 // ---- スマホのメニュー（☰）----
 const $id = id => document.getElementById(id);
