@@ -190,7 +190,8 @@ export function createSim() {
           again = true;
         } else {                                                  // ふさぎ込み：本人だけが沈む
           k.status = 'withdraw'; k.engage = 0;
-          s.notice = { at:s.clock, text:`${k.name}さんが ふさぎ込んだ。名前を押すと 声をかけられる。` };
+          s.notice = { at:s.clock, kind:'withdraw', who:k.id,
+                       text:`${k.name}さんが ふさぎ込んだ。名前を押すと 声をかけられる。` };
         }
         k.mark = markOf(k);
       }

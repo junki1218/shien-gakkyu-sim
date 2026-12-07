@@ -18,7 +18,17 @@ export const TIMETABLE = [
 // 2026-12-07：7人ぶんの画像を置いたので true にした。
 export const FACES_READY = true;
 // 「こまっている」顔があるのはこの人たちだけ（無い人は、ふつうの顔のまま出す）
-export const FACES_WORRIED = ['kei', 'rin', 'teacher'];
+export const FACES_WORRIED = ['haruto', 'yui', 'kei', 'sou', 'mei', 'rin', 'teacher'];
+
+// 大ごま：離席・ふさぎ込み・パニックの瞬間に、教室の上へ約2秒だけ大きく出す絵（文字は絵に入っている）。
+// ゲームオーバーの絵は結果画面に出す。元の絵は docs/images/oogoma/、ゲームが読むのは game/assets/oogoma/。
+// どの子が崩れても同じ絵を使う（絵の子は、ソウ・メイ・リンに似せてある）。絵の下に、その子の名前を添える。
+export const OOGOMA = {
+  away:     'assets/oogoma/away.png',      // 離席
+  withdraw: 'assets/oogoma/withdraw.png',  // ふさぎ込み
+  panic:    'assets/oogoma/panic.png',     // パニック
+  over:     'assets/oogoma/over.png',      // ゲームオーバー（先生）
+};
 
 // ===== 担任（プレイヤー）=====
 export const TEACHER = { id:'teacher', name:'担任（あなた）',

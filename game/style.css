@@ -294,8 +294,26 @@ button{font-family:inherit;cursor:pointer}
 @keyframes ci-fade{0%{opacity:0}8%{opacity:1}80%{opacity:1}100%{opacity:0}}
 @keyframes ci-band{0%{transform:translateX(-100%)}14%{transform:none}82%{transform:none}100%{transform:translateX(100%)}}
 @keyframes ci-title{0%{letter-spacing:.7em;opacity:0}22%{letter-spacing:.18em;opacity:1}100%{letter-spacing:.18em}}
+/* =====================================================================
+   大ごま（離席・ふさぎ込み・パニックの瞬間）
+   教室の上を少し暗くし、絵をはずませて出して、約2秒で消える。押す操作はじゃましない。
+   ===================================================================== */
+.oogoma{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  pointer-events:none;z-index:7;opacity:0;
+  background:radial-gradient(ellipse at center,rgba(8,12,22,.55) 0 45%,rgba(8,12,22,.82) 100%)}
+.oogoma img{height:min(78%,420px);max-width:88%;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+.og-name{margin-top:4px;font-size:clamp(15px,3vw,20px);font-weight:700;color:#fff;letter-spacing:.08em;
+  background:rgba(18,26,44,.85);border:1px solid rgba(207,227,255,.5);border-radius:999px;padding:3px 16px}
+.oogoma.show{animation:og-fade 2.1s ease forwards}
+.oogoma.show img{animation:og-pop 2.1s cubic-bezier(.2,.9,.3,1.2) forwards}
+.oogoma.og-panic.show img{animation:og-pop 2.1s cubic-bezier(.2,.9,.3,1.2) forwards, og-shake .5s .25s 2}
+@keyframes og-fade{0%{opacity:0}8%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@keyframes og-pop{0%{transform:scale(.55)}16%{transform:scale(1.06)}26%{transform:none}100%{transform:none}}
+@keyframes og-shake{0%,100%{translate:0}25%{translate:-6px}75%{translate:6px}}
+#overlay-box .og-over{display:block;width:min(46%,220px);margin:-6px auto 6px}
 @media (prefers-reduced-motion: reduce){
-  .cutin.show .ci-band,.cutin.show .ci-title{animation:none}   /* 動きが苦手な人には、出て消えるだけ */
+  .cutin.show .ci-band,.cutin.show .ci-title{animation:none}
+  .oogoma.show img,.oogoma.og-panic.show img{animation:none}   /* 動きが苦手な人には、出て消えるだけ */
 }
 
 /* =====================================================================

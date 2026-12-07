@@ -1,5 +1,5 @@
 // 進行役：シミュレーション・3D・画面・音をつなぐ
-import { KIDS, SUPPORTS, TEACHER, DAY_MINUTES, COOL_MINS, CALL_COOL, AWAY_RECALL } from './data.js';
+import { KIDS, SUPPORTS, TEACHER, DAY_MINUTES, COOL_MINS, CALL_COOL, AWAY_RECALL, AWAY_EVENT } from './data.js';
 import { createSim } from './sim.js';
 import { createWorld } from './world.js';
 import { createUI, preloadFaces } from './ui.js';
@@ -217,6 +217,8 @@ function enterPrep() {
 function enterEvent() {
   const e = sim.s.ev.event, k = KIDS.find(x => x.id === e.who);
   audio.se(e.kind === 'panic' ? 'bad' : e.title.includes('チャイム') ? 'chime' : 'event');
+  // 崩れた瞬間だけ大ごまを出す。こちらから見に行った「まだ 席に戻れない」では出さない
+  if (e.kind === 'panic' || (e.kind === 'away' && e.title === AWAY_EVENT.title)) ui.oogoma(e.kind, k.name);
   ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:true, text:`【${e.title}】\n${e.text}` });
   ui.setChoices(e.choices.map((c, i) => {
     const missing = c.needs && !sim.has(c.needs);
@@ -321,7 +323,11 @@ function frame(now) {
   world.step(dt);
   world.render();
   ui.setSpot(s.phase === 'event' ? world.screenOf(s.ev.event.who) : null);
-  if (s.notice) { ui.flash(s.notice.text); s.notice = null; }
+  if (s.notice) {
+    ui.flash(s.notice.text);
+    if (s.notice.kind === 'withdraw') ui.oogoma('withdraw', KIDS.find(x => x.id === s.notice.who)?.name);
+    s.notice = null;
+  }
   audio.setMode(audioMode());
 
   if ((accTop += dt) > .1) { accTop = 0; ui.renderTop(sim); }

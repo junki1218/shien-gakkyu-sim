@@ -1,6 +1,6 @@
 // 画面（上部バー・右パネル・セリフ欄・結果）
 import { KIDS, SUPPORTS, TIMETABLE, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED,
-         START_HOUR, START_MIN } from './data.js';
+         START_HOUR, START_MIN, OOGOMA } from './data.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const o = document.createElement(tag); if (cls) o.className = cls; if (html != null) o.innerHTML = html; return o; };
@@ -31,15 +31,19 @@ function loadFace(key, cb) {
 // 最初に読んでおく（セリフ欄が切り替わるたびに一瞬だけ簡易な顔が出るのを防ぐ）。
 // 一度に投げると簡易なローカルサーバが接続を切ることがあるので、1枚ずつ順に読む。
 export function preloadFaces() {
-  if (!FACES_READY) return;
   const q = [];
+  // 大ごまも先に読んでおく（出た瞬間に絵が欠けないように）。顔のあとに順に読む。
+  const og = Object.values(OOGOMA);
+  const nextOg = () => { const src = og.shift(); if (!src) return;
+                         const im = new Image(); im.onload = im.onerror = nextOg; im.src = src; };
+  if (!FACES_READY) { nextOg(); return; }
   [...KIDS.map(k => k.id), 'teacher'].forEach(id => {
     q.push(id);
     if (FACES_WORRIED.includes(id)) q.push(`${id}_worried`);
   });
   (function next() {
     const key = q.shift();
-    if (!key) return;
+    if (!key) { nextOg(); return; }
     if (faceImg[key] !== undefined) { next(); return; }
     faceImg[key] = null;
     const im = new Image();
@@ -132,6 +136,20 @@ export function createUI(handlers) {
     c.classList.remove('show'); void c.offsetWidth;          // 続けて起きても、頭から動かし直す
     c.classList.add('show');
     clearTimeout(cutT); cutT = setTimeout(() => c.classList.remove('show'), 2300);
+  }
+
+  // 大ごま：崩れた瞬間を、教室の上に大きく見せる。見るだけで、押す操作はじゃましない。
+  // 一時停止や早送りとは関係なく、約2秒で消える。
+  let ogT = 0;
+  function oogoma(kind, name = '') {
+    const src = OOGOMA[kind], c = $('oogoma');
+    if (!src || !c) return;
+    const label = { away:'離席', withdraw:'ふさぎ込み', panic:'パニック' }[kind] || '';
+    c.innerHTML = `<img src="${src}" alt="${name ? name + 'さん ' : ''}${label}">`
+                + (name ? `<span class="og-name">${name}さん</span>` : '');
+    c.className = `oogoma og-${kind}`; void c.offsetWidth;   // 続けて起きても、頭から出し直す
+    c.classList.add('show');
+    clearTimeout(ogT); ogT = setTimeout(() => c.classList.remove('show'), 2100);
   }
 
   // ---- スマホのメニュー ----
@@ -266,6 +284,7 @@ export function createUI(handlers) {
       ? `<h3>この結果になった理由</h3><ul class="hints">${r.hints.map(t => `<li>${t}</li>`).join('')}</ul>`
       : '';
     $('overlay-box').innerHTML = `
+      ${r.over ? `<img class="og-over" src="${OOGOMA.over}" alt="打つ手が尽きて、立ちつくす先生">` : ''}
       <h2 class="${r.over ? 'over' : ''}">${r.over ? 'ゲームオーバー' : r.cleared ? 'クリア' : '1時間目おわり'}：安心度 ${r.calm} ／ 参加度 ${r.engage} ／ 先生の体力 ${r.stamina}</h2>
       <div class="rank">${r.over ? '' : r.rank + `（クリアは安心度・参加度の両方が ${r.line} 以上）<br>`}${r.note}</div>
       <div class="tally">
@@ -287,6 +306,6 @@ export function createUI(handlers) {
     $('again').onclick = () => { $('overlay').classList.add('hidden'); onRestart(); };
   }
 
-  return { renderTop, renderPanel, setTalk, setChoices, setSpot, setSound, showResult, flash, cutin,
+  return { renderTop, renderPanel, setTalk, setChoices, setSpot, setSound, showResult, flash, cutin, oogoma,
            renderMenu, setMenuOpen, TEACHER };
 }
