@@ -40,6 +40,8 @@ const FIGS = {
       <div class="fg-cards">
         <div class="fg-sc on"><i style="--c:#5AA9E6">絵</i><b>絵カードスケジュール</b><em>2 pt</em><u>置いた</u></div>
         <div class="fg-sc on"><i style="--c:#8CC084">イ</i><b>イヤーマフ</b><em>1 pt</em><u>置いた</u></div>
+        <div class="fg-sc on"><i style="--c:#E58FB1">ク</i><b>クールダウンスペース</b><em>2 pt</em><u>置いた</u></div>
+        <div class="fg-sc on"><i style="--c:#E07A7A">タ</i><b>タイムタイマー</b><em>2 pt</em><u>置いた</u></div>
         <div class="fg-sc glow"><i style="--c:#6FA3D8">ふ</i><b>ふわふわの毛布</b><em>1 pt</em><u>メイさんに 合う</u></div>
         <div class="fg-sc off"><i style="--c:#3E73A0">拡</i><b>拡大教科書</b><em>2 pt</em><u>pt が たりない</u></div>
       </div>

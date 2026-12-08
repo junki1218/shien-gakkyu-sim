@@ -111,6 +111,19 @@ export function paintFace(cv, id, lk, teacher = false, worried = false) {
   loadFace(key, draw);                      // 画像が後から来たら描き替える
 }
 
+// 開いているダイアログの中だけを Tab で回る（外のボタンへ抜けると、閉じ方が分からなくなる）
+function trapFocus(root) {
+  root.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || root.classList.contains('hidden')) return;
+    const f = [...root.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')]
+              .filter(x => !x.disabled && x.getClientRects().length);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) { last.focus(); e.preventDefault(); }
+    else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+  });
+}
+
 export function createUI(handlers) {
   const stage = $('stage');
   const spot = el('div','spot');
@@ -135,14 +148,15 @@ export function createUI(handlers) {
     info.type = 'button'; info.setAttribute('aria-label', `${sp.name}の くわしい説明`);
     info.onclick = () => openInfo(sp.id, info);
     // 長押しでも くわしい説明を出す（指で使う人向け）。長押しのあとの「押した」は置く／外すにしない
-    let lpT = 0, lpAt = -1e9;
-    btn.addEventListener('pointerdown', () => {
-      clearTimeout(lpT);
-      lpT = setTimeout(() => { lpAt = performance.now(); openInfo(sp.id, btn); }, 550);
+    let lpT = 0, suppress = false;
+    btn.addEventListener('pointerdown', e => {
+      suppress = false; clearTimeout(lpT);
+      if (!e.isPrimary || e.button !== 0) return;
+      lpT = setTimeout(() => { suppress = true; openInfo(sp.id, btn); }, 550);
     });
     for (const t of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(t, () => clearTimeout(lpT));
     btn.addEventListener('contextmenu', e => e.preventDefault());
-    btn.onclick = () => { if (performance.now() - lpAt < 900) return; handlers.onToggle(sp.id); };
+    btn.onclick = () => { if (suppress) { suppress = false; return; } handlers.onToggle(sp.id); };
     cell.append(btn, check, info);
     $('card-grid').appendChild(cell);
     cells[sp.id] = { cell, btn, pic: btn.querySelector('.sc-pic'),
@@ -201,6 +215,8 @@ export function createUI(handlers) {
     if (infoFrom) infoFrom.focus();
   }
   $('ci-x').onclick = closeInfo;
+  trapFocus(infoBox);
+  trapFocus($('menu'));
   infoBox.onclick = e => { if (e.target === infoBox) closeInfo(); };     // 外側を押しても閉じる
   addEventListener('keydown', e => { if (e.key === 'Escape' && !infoBox.classList.contains('hidden')) { closeInfo(); e.preventDefault(); } });
 
@@ -345,10 +361,11 @@ export function createUI(handlers) {
       const spotId = s.ev?.event.who;
       s.kids.forEach(k => {
         const row = el('div','kid' + (k.id === spotId ? ' spot' : ''));
-        const st = STATE[k.status] || '';
+        const st = k.kouryu ? 'こうりゅう' : STATE[k.status] || '';
         // 崩れていない子は、安心感で札を枠で囲む（黄色＝ようすを見て／ピンク＝おちついている）。崩れた子は状態を出す
         const word = st ? '' : RING_WORD[k.mark] || '';
-        if (k.status) row.classList.add('st-' + k.status);
+        if (k.kouryu) row.classList.add('st-kouryu');
+        else if (k.status) row.classList.add('st-' + k.status);
         else if (word) row.classList.add('ring-' + k.mark);
         row.innerHTML = `<div class="kn"><span>${k.name}${st ? `<small>（${st}）</small>` : word ? `<small class="rw">${word}</small>` : ''}</span><span class="mark">${MK[k.mark] || ''}</span></div>
           <div class="bars">

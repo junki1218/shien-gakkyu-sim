@@ -163,8 +163,9 @@ function syncWorld(dt) {
   const seated = s.phase === 'prep' || kind !== 'arrive';   // 動きまわるのは とうこうだけ（体育などの場面はまだ無い）
   for (const k of s.kids) {
     const kd = KIDS.find(x => x.id === k.id);
-    world.setVisible(k.id, k.status !== 'out');        // 別室へ行った子は、もう教室にいない
+    world.setVisible(k.id, k.status !== 'out' && !k.kouryu);   // 別室・交流学級へ行った子は、教室にいない（席が空く）
     if (k.status === 'out') { world.setMark(k.id, 'out', '#9FB3D0'); continue; }
+    if (k.kouryu) { world.setRing(k.id, null); continue; }
     if (k.status === 'panic') {                        // 耳をふさいでうずくまる
       setPose(k.id, 'ears');
     } else if (k.status === 'away') {                  // ドアのほうへ出ていこうとする
@@ -228,7 +229,8 @@ function talkTeacher() {
 function showProfile(id) {
   const k = KIDS.find(x => x.id === id), st = sim.kid(id);
   const left = Math.max(0, Math.ceil(st.coolUntil - sim.s.clock));
-  const where = st.status === 'out'      ? '別室にいる。'
+  const where = st.kouryu               ? '交流学級に行っている（交流学級の先生が見ている）。'
+              : st.status === 'out'      ? '別室にいる。'
               : st.status === 'cool'     ? `クールダウンスペースにいる（あと ${left}分）。`
               : st.status === 'parked'   ? 'クールダウンスペースで、終わりまで過ごす。'
               : st.status === 'panic'    ? 'パニックになっている。'
@@ -260,6 +262,7 @@ function showProfile(id) {
 function whyNot(st) {
   const s = sim.s;
   if (s.phase === 'prep')                 return '準備にもどる';
+  if (st.kouryu)                         return '交流学級に行っている（もどる）';
   if (st.status === 'out')                return 'T2が別室で付きそっている（もどる）';
   if (st.status === 'parked')             return '終わりまで休んでいる（もどる）';
   if (st.status === 'panic')              return 'パニックの対応を待っている（もどる）';

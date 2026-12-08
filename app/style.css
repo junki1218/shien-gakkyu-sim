@@ -61,9 +61,6 @@ button{font-family:inherit;cursor:pointer}
   background-size:100% 20px;background-position:bottom;background-repeat:no-repeat;
   background-attachment:local}
 
-/* 始めるボタンは、どれだけ下へスクロールしても見えるところに置く */
-#panel .go.stick{position:sticky;bottom:-12px;margin-top:10px;z-index:2;
-  box-shadow:0 -10px 14px -6px var(--panel)}
 
 /* 準備中の1人1行。にがてを1行で見せ、くわしくは押して出す */
 .kid.slim{padding:5px 9px}
@@ -92,6 +89,8 @@ button{font-family:inherit;cursor:pointer}
 .kid .kn small.rw{margin-left:6px;font-weight:700}
 #app #panel .kid.ring-yellow .kn small.rw{color:#F7E07A}   /* スマホ・たて持ちの「名前の下の小さな字」の色より強く */
 #app #panel .kid.ring-pink .kn small.rw{color:#F7B8D6}
+/* できごとの対象の子は、金色の枠を優先する */
+.kid.spot.ring-yellow,.kid.spot.ring-pink{border-color:#FFD98A;box-shadow:inset 0 0 0 1px #FFD98A}
 /* 準備のあいだに押した子（合うカードを光らせている） */
 .kid.picked{border-color:#FFE38A;box-shadow:inset 0 0 0 1px #FFE38A;background:#39405c}
 /* のこり pt と始めるボタンは、パネルの下に貼り付ける */
@@ -209,11 +208,6 @@ button{font-family:inherit;cursor:pointer}
 .fg-p-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;
   font-weight:700;margin-bottom:7px}
 .fg-pts{background:#3A5FA0;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:400}
-.fg-card{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);
-  border:1px solid var(--line);border-radius:9px;padding:6px 10px;margin-bottom:5px;font-size:12px}
-.fg-card em{font-style:normal;font-size:11px;color:#FFD98A}
-.fg-card.on{background:#2C4B7E;border-color:#8FB7EE}
-.fg-card.off{opacity:.42}
 
 .fg-ev-t{font-size:12px;line-height:1.7;margin-bottom:9px;color:#DCE9FB}
 .fg-ch{border:1px solid var(--winline);background:rgba(10,24,50,.6);border-radius:9px;
@@ -247,7 +241,7 @@ button{font-family:inherit;cursor:pointer}
 .kid .kn small{font-weight:400;color:var(--ink2);font-size:11px}
 .kid.st-away,.kid.st-panic{border-color:var(--bad);background:#3b2a33}
 .kid.st-withdraw{border-color:#D7A8E0;background:#332a3b}
-.kid.st-out,.kid.st-parked{opacity:.6}
+.kid.st-out,.kid.st-parked,.kid.st-kouryu{opacity:.6}
 .kid.st-cool{border-color:#8FD4E8;background:#25333b}
 #overlay-box h2.over{color:#FF9D9D}
 
@@ -622,16 +616,17 @@ button{font-family:inherit;cursor:pointer}
    支援カードの一覧（準備のあいだ、教室の場所に出す）
    PC 4列／タブレット 3列／スマホ 2列。置いた＝太い枠と ✓、pt が足りない＝うすく「pt が たりない」
    ===================================================================== */
-#notice{z-index:5}                                  /* 一覧の上にも知らせが出るように */
+#notice{z-index:5;pointer-events:none}              /* 一覧の上にも出す。下のカードは押せるままに */
 .cards{position:absolute;inset:0;z-index:3;overflow-y:auto;overscroll-behavior:contain;
-  background:rgba(27,34,52,.97);padding:0 12px 62px;--cols:4;--pic:clamp(64px,12vh,140px)}
+  background:rgba(27,34,52,.97);padding:0 12px 12px;--cols:4;--pic:clamp(64px,12vh,140px)}
 #app:not([data-phase=prep]) .cards,#app:not([data-phase=prep]) .view-toggle{display:none}
 #app[data-phase=prep] #stage.list #phase-badge{display:none}
 .cards-head{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;
   padding:10px 0 8px;background:rgba(27,34,52,.97)}
 .cards-head b{font-size:14px}
 .cards-head small{flex:1 1 220px;font-size:11px;color:var(--ink2);line-height:1.5}
-.card-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px}
+/* 下の余白は、右下の「教室で見る」に最後の段が隠れないぶん（スクロール容器の余白は効かないブラウザがあるので、中に持つ） */
+.card-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px;padding-bottom:58px}
 .scell{position:relative}
 .scard{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:3px;
   padding:8px 8px 9px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);color:var(--ink);
@@ -695,18 +690,18 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
 @media (max-width: 1100px) { .cards{--cols:3} }
 @media (min-width: 601px) and (orientation: portrait) { .cards{--pic:clamp(80px,10vh,130px)} }
 @media (max-width: 600px) {
-  .cards{--cols:2;--pic:min(96px,26vw);padding:0 8px 58px}
+  .cards{--cols:2;--pic:min(96px,26vw);padding:0 8px 8px}
   .cards-head{padding:8px 0 6px}
   .card-grid{gap:6px}
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .cards{--cols:3;--pic:56px;padding:0 8px 56px}
+  .cards{--cols:3;--pic:56px;padding:0 8px 8px}
   .sc-short{display:none}
   .cards-head small{display:none}
 }
 
 /* あそびかたの図（準備：カード一覧の見本） */
-.fg-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.fg-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .fg-sc{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 5px;
   background:var(--panel2);border:2px solid var(--line);border-radius:10px;font-size:11px;text-align:center}
 .fg-sc i{width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;font-style:normal;font-weight:800;

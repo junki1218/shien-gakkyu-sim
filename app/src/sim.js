@@ -3,7 +3,7 @@ import { KIDS, SUPPORTS, EVENTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, CLEAR_LINE
          STAMINA_MAX, STAMINA_COST_RATE, START_HOUR, START_MIN,
          CALM_PER_MIN, BREAK_LINE, START_SPREAD, PANIC_LINE, AWAY_SHOCK, PANIC_SHOCK, BACK_LINE, BREAK_COOL, CALL_COOL, AWAY_RECALL,
          COOL_SEATS, COOL_MINS, COOL_SELF, COOL_SELF_MAX, COOL_LINE, COOL_CALM, COOL_ENGAGE, LATE_MULT,
-         HARM_PER_MIN, YELLOW_BELOW, PINK_FROM,
+         HARM_PER_MIN, YELLOW_BELOW, PINK_FROM, KOURYU, PRETALK_EVENTS,
          AWAY_EVENT, WITHDRAW_EVENT, PANIC_EVENT, CHECKIN_EVENT, COOL_EVENT } from './data.js';
 
 const clamp = v => Math.max(0, Math.min(100, v));
@@ -34,6 +34,7 @@ export function createSim() {
     late: [],            // 早送りのあいだに時刻を過ぎた台本のできごと（id）
     log: [],
     missed: {},          // 置いていなかったために押せなかった支援の回数（ふりかえりで使う）
+    leaveAt: {},         // 交流学級へ出る時刻が、できごとを閉じた時点で決まった子（KOURYU の after）
     ev: null,
   };
 
@@ -47,6 +48,11 @@ export function createSim() {
   const coolFree = () => has('cooldown') ? Math.max(0, COOL_SEATS - coolUsed()) : 0;
   // その選択肢を押せるか。支援を置いていない／クールダウンが満員なら押せない（画面には出る）
   const canPick = c => (!c.needs || has(c.needs)) && (!c.cool || coolFree() > 0);
+  // その支援を、いまの時間割で使えるか（SUPPORTS の where）。体育館に持っていけるのは any だけ
+  const usableNow = id => {
+    const w = support(id)?.where ?? 'any', k2 = seg().kind;
+    return w === 'any' || (w === 'class' ? k2 !== 'pe' : k2 === 'study' || k2 === 'craft');
+  };
 
   function toggle(id) {
     if (s.phase !== 'prep') return;
@@ -58,6 +64,17 @@ export function createSim() {
   const fitCount = k => s.placed.filter(id => support(id).tags.some(t => k.traits.includes(t))).length;
   const segAt = t => TIMETABLE.find(x => t >= x.from && t < x.to) || TIMETABLE[TIMETABLE.length-1];
   const seg = () => segAt(s.clock);
+
+  // 交流学級（KOURYU）。窓の時間に入ったら出ていき、終わりの時刻に戻る。崩れている最中は落ち着いてから出る
+  function updateKouryu() {
+    for (const r of KOURYU) {
+      const k = kid(r.who); if (!k) continue;
+      const from = s.leaveAt[r.who] ?? r.from;
+      if (s.clock < from || s.clock >= r.to) k.kouryu = false;
+      else if (!k.kouryu && k.status === '') { k.kouryu = true; k.mark = markOf(k); }
+    }
+  }
+  const awayFromRoom = e => [].concat(e.who).some(id => kid(id)?.kouryu);
 
   function timeLabel() {
     const total = START_HOUR*60 + START_MIN + Math.floor(s.clock);
@@ -78,11 +95,12 @@ export function createSim() {
     for (const k of s.kids) {
       // 教室の外（別室）と、終わりまでクールダウンにいる子は、授業の流れの外にいる
       if (k.status === 'out') { k.calm = clamp(k.calm + 0.6 * dt); k.engage = 0; k.mark = markOf(k); continue; }
+      if (k.kouryu) { k.mark = markOf(k); continue; }    // 交流学級：交流学級の担任が見ている。数値は止める
       // クールダウン中：落ち着いていくが、授業から離れるので参加度は落ちつづける
       if (k.status === 'cool' || k.status === 'parked') {
         k.calm = clamp(k.calm + COOL_CALM * dt);
-        // タイマーは「ここまで休もう」と決めて送ったときだけ効く。自分で逃げた子には誰も合わせていない
-        const slow = has('timer') && !k.coolSelf ? 0.55 : 1;
+        // タイムタイマーは「ここまで休もう」と決めて送ったときだけ効く。自分で逃げた子には誰も合わせていない
+        const slow = has('timetimer') && !k.coolSelf ? 0.55 : 1;
         k.engage = clamp(k.engage - COOL_ENGAGE * slow * dt);
         if (k.status === 'cool' && s.clock >= k.coolUntil) { k.status = ''; k.coolUntil = 0; }
         k.mark = markOf(k); continue;
@@ -97,7 +115,7 @@ export function createSim() {
         if (k.traits.includes('change'))
           dc -= has('schedule') ? 0.03 : 0.15;                     // 次が分からない
         if (k.traits.includes('transition'))
-          dc -= has('timer') ? 0.03 : 0.15;                        // 終わりが分からない
+          dc -= has('timetimer') ? 0.03 : 0.15;                    // 終わりが分からない
       } else if (k2 === 'kai') {
         de += 0.02;
         if (k.traits.includes('change')) dc -= has('schedule') ? 0.04 : 0.19;
@@ -152,6 +170,13 @@ export function createSim() {
   const AWAY_AGAIN = { ...AWAY_EVENT, title:'まだ 席に戻れない',
     text:'{name}さんは まだドアの前に立っている。出ていくでも戻るでもなく、手を握ったり開いたりしている。' };
 
+  // 子どもごとの話しかけ（C-*）。5 たいいく では体育館の版（gym）を出す。どちらも無ければ共通の CHECKIN_EVENT
+  function pretalk(id) {
+    const p = PRETALK_EVENTS.find(x => x.who === id);
+    if (!p) return CHECKIN_EVENT;
+    return seg().kind === 'pe' && p.gym ? { ...p, text: p.gym.text ?? p.text, choices: p.gym.choices ?? p.choices } : p;
+  }
+
   function makeEvent(tpl, k, choices) {
     const kind = tpl === PANIC_EVENT ? 'panic' : (tpl === AWAY_EVENT || tpl === AWAY_AGAIN) ? 'away'
                : tpl === WITHDRAW_EVENT ? 'withdraw' : 'checkin';
@@ -166,12 +191,12 @@ export function createSim() {
     while (again && guard++ < 24) {
       again = false;
       for (const k of s.kids) {
-        if (k.status === 'out' || k.status === 'parked' || k.status === 'panic') continue;
+        if (k.status === 'out' || k.status === 'parked' || k.status === 'panic' || k.kouryu) continue;
 
         if (k.status === 'away' && k.calm < PANIC_LINE) {        // 離席 → パニック
           k.status = 'panic'; k.engage = 0; k.mark = markOf(k);
           for (const o of s.kids)
-            if (o.id !== k.id && o.status !== 'out' && o.status !== 'parked')
+            if (o.id !== k.id && o.status !== 'out' && o.status !== 'parked' && !o.kouryu)
               o.calm = clamp(o.calm - PANIC_SHOCK);
           const left = meansLeft();
           if (!left.length) { s.over = k.name; finish(); return; }   // 打つ手がない
@@ -188,7 +213,7 @@ export function createSim() {
         if (k.hard === 'away') {                                  // 離席：教室ぜんたいに広がる
           k.status = 'away'; k.mark = markOf(k);
           for (const o of s.kids)
-            if (o.status !== 'out' && o.status !== 'parked') o.calm = clamp(o.calm - AWAY_SHOCK);
+            if (o.status !== 'out' && o.status !== 'parked' && !o.kouryu) o.calm = clamp(o.calm - AWAY_SHOCK);
           s.queue.push(makeEvent(AWAY_EVENT, k));
           again = true;
         } else {                                                  // ふさぎ込み：本人だけが沈む
@@ -208,7 +233,7 @@ export function createSim() {
   // （2026-12-07 に報告された「対応できずに詰む」の正体）。だから離席の子には、間をあけずに何度でも行ける。
   // 体力が尽きかけていても、出ていこうとする子のところへは行く。
   const canCall = k => {
-    if (!k || s.phase !== 'play' || skipping()) return false;
+    if (!k || s.phase !== 'play' || skipping() || k.kouryu) return false;
     if (['out','parked','panic'].includes(k.status)) return false;
     if (k.status === 'away') return s.clock - k.calledAt >= AWAY_RECALL;
     return s.clock - k.calledAt >= CALL_COOL && s.stamina >= 3;
@@ -219,7 +244,7 @@ export function createSim() {
     if (!canCall(k)) return false;
     const tpl = k.status === 'withdraw' ? WITHDRAW_EVENT
               : k.status === 'away'     ? AWAY_AGAIN
-              : k.status === 'cool'     ? COOL_EVENT : CHECKIN_EVENT;
+              : k.status === 'cool'     ? COOL_EVENT : pretalk(k.id);
     if (!fire(makeEvent(tpl, k))) return false;
     k.calledAt = s.clock;
     return true;
@@ -232,6 +257,7 @@ export function createSim() {
     if (k.status === 'parked')   return 'rest';
     if (k.status === 'away')     return 'away';
     if (k.status === 'withdraw') return 'down';
+    if (k.kouryu)                return 'kouryu';
     if (k.calm < YELLOW_BELOW) return 'yellow';     // 名前の札を黄色の枠で囲む
     if (k.calm >= PINK_FROM)   return 'pink';
     return '';
@@ -240,7 +266,7 @@ export function createSim() {
   // 別室へ出した子と、終わりまでクールダウンにいる子は、教室の平均には入れない。
   // その子の 0 が全体を引きずると「出したほうが悪化する」という逆のことを教えてしまう。
   const inRoom = () => {
-    const r = s.kids.filter(k => !['out','parked'].includes(k.status));
+    const r = s.kids.filter(k => !['out','parked'].includes(k.status) && !k.kouryu);
     return r.length ? r : s.kids;
   };
   const avg = key => { const r = inRoom(); return Math.round(r.reduce((a,k) => a + k[key], 0) / r.length); };
@@ -255,6 +281,7 @@ export function createSim() {
     if (wasSkipping) dt = Math.min(dt, s.skipTo - s.clock);
     const before = s.clock;
     s.clock = Math.min(DAY_MINUTES, s.clock + dt);
+    updateKouryu();
     // 他の子に対応していたあいだに時刻を過ぎたできごとは、出すときに「遅れた」印を付ける
     if (wasSkipping)
       for (const e of EVENTS)
@@ -279,8 +306,15 @@ export function createSim() {
       }
       if (fire(e)) return;
     }
-    const due = EVENTS.find(e => !s.fired.includes(e.id) && s.clock >= e.at);
-    if (due) { s.fired.push(due.id); if (fire(s.late.includes(due.id) ? { ...due, late:true } : due)) return; }
+    let due;
+    while ((due = EVENTS.find(e => !s.fired.includes(e.id) && s.clock >= e.at))) {
+      s.fired.push(due.id);
+      // 前提の支援を置いていない（requires）／交流学級に行っている子のできごとは、出さずに出したことにする
+      if (due.requires && !has(due.requires)) continue;
+      if (awayFromRoom(due)) continue;
+      if (fire(s.late.includes(due.id) ? { ...due, late:true } : due)) return;
+      break;
+    }
     if (s.clock >= DAY_MINUTES) finish();
   }
 
@@ -291,7 +325,10 @@ export function createSim() {
     // 「これがあれば選べたのに」を見せるため。押せる手が1つも無いできごとは出さない。
     // ただし「支援は置いてあるが、使い方がよくない手」（bad で needs 付き）は、置いていない回には出さない（S-24）。
     // 押せないだけの手と違って「これがあれば」にならないため。choose(idx) の添字がずれないよう、出す前に絞る
-    const choices = e.choices.filter(c => !(c.kind === 'bad' && c.needs && !has(c.needs)));
+    // 台本ではないできごと（見に行く・離席など）は、いまの時間割で使えない支援の手も出さない（I-01。パニックの手段は別）
+    const scripted = e.at != null;
+    const choices = e.choices.filter(c => !(c.kind === 'bad' && c.needs && !has(c.needs))
+                                       && (scripted || e.kind === 'panic' || !c.needs || usableNow(c.needs)));
     if (!choices.some(canPick)) return false;
     s.ev = { event:{ ...e, choices }, choice:null, stage:'ask' };
     s.phase = 'event';
@@ -316,6 +353,7 @@ export function createSim() {
   function apply(e, c, min) {
     const f = tired();
     // 置いていなかった支援を数える（同じできごとで同じ支援は1回）
+    // bad の手は fire() で落としてあるので、ここの kind !== 'bad' は念のための二重の守り
     for (const id of new Set(e.choices.filter(x => x.needs && !has(x.needs) && x.kind !== 'bad').map(x => x.needs)))
       s.missed[id] = (s.missed[id] ?? 0) + 1;
     const target = kid(e.who);
@@ -325,7 +363,7 @@ export function createSim() {
     target.calm = clamp(target.calm + dc);
     target.engage = clamp(target.engage + de);
     for (const k of s.kids) {                  // まわりの子への波及は本人より小さい
-      if (k.id !== target.id && !['out','parked'].includes(k.status)) {
+      if (k.id !== target.id && !['out','parked'].includes(k.status) && !k.kouryu) {
         k.calm   = clamp(k.calm   + (c.cls?.calm   ?? 0) * 0.6 * (c.cls?.calm   > 0 ? f : 1));
         k.engage = clamp(k.engage + (c.cls?.engage ?? 0) * 0.6 * (c.cls?.engage > 0 ? f : 1));
       }
@@ -365,6 +403,9 @@ export function createSim() {
   // 「〇分かかる対応」を選んだら、その分だけ時計を早送りする
   function resume() {
     const c = s.ev?.choice;
+    // 交流学級へ出るきっかけのできごと（KOURYU の after）を閉じた。出るのは今（leave があれば その分あと）
+    for (const r of KOURYU)
+      if (r.after && r.after === s.ev?.event.id) s.leaveAt[r.who] = s.clock + (c?.leave ?? 0);
     if (c?.min) s.skipTo = Math.min(DAY_MINUTES, s.clock + c.min);
     s.ev = null;
     if (s.clock >= DAY_MINUTES) finish();

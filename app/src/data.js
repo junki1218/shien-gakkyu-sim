@@ -138,48 +138,62 @@ export const TRAIT_LABEL = {
 // harm: 置いてあると、逆につらくなる子（1分に HARM_PER_MIN 下がる）。同じ苦手でも子によって違う
 // img:  カードの絵（assets/cards/）。short: カードに出す短い説明。desc: くわしく見たときの全文
 // spot: 3D教室の置き場所。新しい6種の cost・heal・spot は仮の値（釣り合いは plan-v1 段4 で決める）
+// where: 使える時間。any＝どこでも（体育館にも持っていける版）／class＝教室にいる時間だけ（5 たいいく は使えない）／
+//        study＝教室の学習の時間だけ（1こくご〜4ずこう・6こくご）。台本ではないできごと（見に行く・離席など）は、
+//        いま使えない支援の手を出さない（台本のできごとは、書いた人が時間割に合わせてある）
 export const SUPPORTS = [
-  { id:'schedule', name:'絵カードスケジュール', cost:2, tags:['change','transition'], heal:0.13, spot:[1.3,1.0],
+  { id:'schedule', name:'絵カードスケジュール', cost:2, tags:['change','transition'], heal:0.13, spot:[1.3,1.0], where:'any',
     img:'card_schedule.png', short:'次の予定が絵で見える',
     desc:'1日の流れを絵で貼る。次に何があるか自分で確かめられる' },
-  { id:'earmuff', name:'イヤーマフ', cost:1, tags:['sound'], heal:0.115, spot:[2.2,3.0],
+  { id:'earmuff', name:'イヤーマフ', cost:1, tags:['sound'], heal:0.115, spot:[2.2,3.0], where:'any',
     img:'card_earmuff.png', short:'苦手な音を自分で遮る',
     desc:'机のそばに置く。苦手な音を自分で遮れる' },
-  { id:'cooldown', name:'クールダウンスペース', cost:2, tags:['sound','crowd'], heal:0.085, spot:[8.6,4.9],
+  { id:'cooldown', name:'クールダウンスペース', cost:2, tags:['sound','crowd'], heal:0.085, spot:[8.6,4.9], where:'class',
     img:'card_cooldown.png', short:'つらいときに休める場所',
     desc:'仕切りとクッションの休憩場所。3人まで入れる。つらくなったら自分で避難できる' },
-  { id:'timer', name:'タイマー', cost:1, tags:['transition'], heal:0.115, spot:[2.3,6.4], harm:['mei'],
+  { id:'timer', name:'タイマー', cost:1, tags:['transition'], heal:0.115, spot:[2.3,6.4], harm:['mei'], where:'class',
     img:'card_timer.png', short:'終わりを音で知らせる',
     desc:'決めた時刻になると、音で終わりを知らせる。終わりが分かると切り替えやすい' },
-  { id:'seat', name:'座席の変更', cost:1, tags:['crowd','sound'], heal:0.115, spot:[8.5,3.0],
+  { id:'seat', name:'座席の変更', cost:1, tags:['crowd','sound'], heal:0.115, spot:[8.5,3.0], where:'class',
     img:'card_seat.png', short:'刺激の少ない席に移す',
     desc:'刺激の少ない位置へ移す。人の動きが目に入りにくくなる' },
-  { id:'taskbox', name:'個別課題ボックス', cost:2, tags:['difficult'], heal:0.13, spot:[1.5,2.2],
+  { id:'taskbox', name:'個別課題ボックス', cost:2, tags:['difficult'], heal:0.13, spot:[1.5,2.2], where:'study',
     img:'card_taskbox.png', short:'その子に合う量の課題',
     desc:'その子の量と難しさに合わせた課題を用意しておく' },
-  { id:'timetimer', name:'タイムタイマー', cost:2, tags:['transition','wait'], heal:0.13, spot:[2.0,4.3],
+  { id:'timetimer', name:'タイムタイマー', cost:2, tags:['transition','wait'], heal:0.13, spot:[2.0,4.3], where:'class',
     img:'card_timetimer.png', short:'残り時間が色の面で見える',
     desc:'時間の残りが、色の面で見えるタイマー。あとどれくらいかが目で分かると、待つことや切り替えに見通しが持てる' },
-  { id:'blanket', name:'ふわふわの毛布', cost:1, tags:['sensory'], heal:0.115, spot:[8.7,6.45],
+  { id:'blanket', name:'ふわふわの毛布', cost:1, tags:['sensory'], heal:0.115, spot:[8.7,6.45], where:'class',
     img:'card_blanket.png', short:'ふれると落ち着く',
     desc:'やわらかい小さな毛布。手の届くところに置いておき、使うかどうかは本人にまかせる' },
-  { id:'piccard', name:'絵カード', cost:2, tags:['express'], heal:0.13, spot:[1.5,6.4],
+  { id:'piccard', name:'絵カード', cost:2, tags:['express'], heal:0.13, spot:[1.5,6.4], where:'any',
     img:'card_piccard.png', short:'指さしで気持ちを伝える',
     desc:'やすみたい・てつだって・いや などを、指さしで伝えるカード。1日の流れを貼る絵カードスケジュールとは別のもの' },
-  { id:'sticker', name:'好きなキャラクターのシール', cost:1, tags:['motivation'], heal:0.115, spot:[6.0,1.3],
+  { id:'sticker', name:'好きなキャラクターのシール', cost:1, tags:['motivation'], heal:0.115, spot:[6.0,1.3], where:'class',
     img:'card_sticker.png', short:'がんばりが目に見える',
-    desc:'朝に本人と決めた「ここまでやったら1まい」の台紙。がんばりが目に見えると、続けやすい' },
-  { id:'promise', name:'約束カード', cost:2, tags:['rule'], heal:0.13, spot:[2.9,1.4],
+    desc:'子どもごとの好きなキャラクターのシール。朝に本人と決めた「ここまでやったら1まい」の台紙' },
+  { id:'promise', name:'約束カード', cost:2, tags:['rule'], heal:0.13, spot:[2.9,1.4], where:'any',
     img:'card_promise.png', short:'決まりと順番を確かめる',
-    desc:'順番や決まりを、絵と短い文で書いたカード。朝に本人と確かめておき、困ったときに一緒に見直す' },
-  { id:'bigbook', name:'拡大教科書', cost:2, tags:['read'], heal:0.13, spot:[7.2,6.6],
+    desc:'クラスの約束（3つ）を絵と短い文で貼ったカード。朝にみんなで確かめておき、困ったときに一緒に見直す' },
+  { id:'bigbook', name:'拡大教科書', cost:2, tags:['read'], heal:0.13, spot:[7.2,6.6], where:'study',
     img:'card_bigbook.png', short:'字が大きく、行の間が広い',
     desc:'字を大きく、行の間を広げた教科書（年度はじめに用意しておいたもの）。字の多いページでも、どこを読むか追いやすい' },
 ];
 export const PREP_POINTS = 8;
 
+// ===== 交流学級（plan-v1 §4-2 の5b、指示書 I-03）=====
+// その子は from〜to の分、教室にいない（できごとも起きず、安心感・参加度も止まる。席は空く）。
+// after：そのできごとを閉じた時点（選んだ手に leave:n があれば n 分後）から出る。そのできごとが出なかった回は from から。
+// 崩れている最中（離席・クールダウン中など）は、落ち着いてから出る。
+export const KOURYU = [
+  { who:'haruto', from: 95, to:125 },
+  { who:'yui',    from:315, to:350, after:'N16' },
+];
+
 // ===== イベント（お試し版は6件。子ども1人につき1件）=====
 // id:    できごとの番号（docs/scenario/design.md §4 の E1・N1…）。出したかどうかはこれで区別する（同じ時刻の2件も両方出る）
+// requires: その支援を置いていない回は、このできごとを出さない（出したことにする。N17）
+// who:   交流学級に行っている子のできごとは出さない（出したことにする）
 // kind:  prevent = 準備した支援を使う / onsite = その場の工夫 / bad = 考えるきっかけ用の不適切な対応
 // needs: その選択肢が前提にしている支援ID（置いていなければ、選択肢には出るが押せない）。
 //        ただし bad で needs 付き（置いてあるが使い方がよくない手）は、置いていない回には出さず、「あれば選べた」にも数えない
@@ -364,6 +378,11 @@ export const AWAY_EVENT = {
       res:'{name}さんは声を上げ、ドアを強く引いた。教室中がその声のほうを向いた。' },
   ],
 };
+
+// 子どもごとの「事前の話しかけ」（C-haruto など。docs/scenario/drafts/A_r2.md §3）。段4で流し込む。
+// 形：{ id, who, title, text, choices, gym:{ text, choices } }。5 たいいく の時間は gym の版を出す（無ければ ふつうの版）。
+// その子の分が無ければ CHECKIN_EVENT を使う。
+export const PRETALK_EVENTS = [];
 
 // ふさぎ込んでいない子の名前を押したときに出る対応。こちらから動く唯一の手で、体力を使う。
 // 安心感は1分に CALM_PER_MIN ずつ落ちていくので、待っているだけでは間に合わない。

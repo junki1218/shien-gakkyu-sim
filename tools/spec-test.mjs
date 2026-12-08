@@ -1,6 +1,6 @@
 import { createSim } from '../app/src/sim.js';
 import { EVENTS, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN, AWAY_RECALL, LATE_MULT,
-         HARM_PER_MIN, YELLOW_BELOW, PINK_FROM } from '../app/src/data.js';
+         HARM_PER_MIN, YELLOW_BELOW, PINK_FROM, PRETALK_EVENTS } from '../app/src/data.js';
 const DT = 0.05 / 1.4;   // 1回で ゲーム内0.05分（ふつうの速さ 1.4分/秒）
 let ng = 0;
 const ok = (n,c,x='') => { console.log((c?'  OK  ':'  NG  ')+n+(x?'   '+x:'')); if(!c) ng++; };
@@ -422,6 +422,120 @@ console.log('\n⑯ 名前の札の枠（黄色・ピンク）');
   ok('そのあいだは 枠なし', sim.kid('kei').mark === '', JSON.stringify(sim.kid('kei').mark));
   const k = sim.kid('mei'); k.status = 'withdraw'; k.calm = 40; sim.tick(DT);
   ok('崩れた子は 枠より状態を出す', k.mark === 'down', k.mark);
+}
+
+console.log('\n⑰ 使える時間（where）：台本ではないできごとは、いま使えない支援の手を出さない');
+{
+  // ふさぎ込んでいる子へ声をかける（WITHDRAW_EVENT：個別課題ボックス＝study・クールダウン＝class の手がある）
+  const withdrawAt = (at, placed) => {
+    const sim = fresh(placed);
+    sim.s.kids.forEach(k => { k.calm = 80; });
+    sim.s.clock = at;
+    const k = sim.kid('kei'); k.status = 'withdraw'; k.calm = 35; k.calledAt = -99;
+    sim.callOn('kei');
+    return sim;
+  };
+  {
+    const sim = withdrawAt(240, ['taskbox', 'cooldown']);           // きゅうしょく
+    const cs = sim.s.ev?.event.choices ?? [];
+    ok('給食の時間：個別課題ボックス（study）の手は出ない', !cs.some(c => c.needs === 'taskbox'), cs.map(c => c.needs ?? '-').join(','));
+    ok('給食の時間：クールダウン（class）の手は出る', cs.some(c => c.needs === 'cooldown'));
+  }
+  {
+    const sim = withdrawAt(280, ['taskbox', 'cooldown']);           // 5 たいいく
+    const cs = sim.s.ev?.event.choices ?? [];
+    ok('体育の時間：クールダウン（class）の手は出ない', !cs.some(c => c.needs === 'cooldown'), cs.map(c => c.needs ?? '-').join(','));
+    sim.choose(cs.findIndex(c => !c.needs));
+    ok('置いていても出なかった支援は「あれば選べた」に数えない', !Object.keys(sim.s.missed).length, JSON.stringify(sim.s.missed));
+  }
+  {
+    const sim = withdrawAt(240, []);                                // 何も置かずに給食
+    const cs = sim.s.ev?.event.choices ?? [];
+    sim.choose(cs.findIndex(c => !c.needs));
+    ok('置いていない study の支援も、給食では数えない', !('taskbox' in sim.s.missed) && sim.s.missed.cooldown === 1,
+       JSON.stringify(sim.s.missed));
+  }
+  {
+    const sim = withdrawAt(70, ['taskbox']);                        // 1 こくご
+    ok('学習の時間：個別課題ボックスの手は出る', sim.s.ev?.event.choices.some(c => c.needs === 'taskbox'));
+  }
+  // 子どもごとの話しかけ（C-*）。体育の時間は gym の版、無ければ ふつうの版
+  const pt = { id:'C-test', who:'rin', title:'ようすを見に行く', text:'教室版', choices:[
+    { needs:'timetimer', kind:'prevent', st:3, text:'タイムタイマー', eff:{calm:5,engage:0}, cls:{calm:0,engage:0}, res:'r' },
+    { needs:null, kind:'onsite', st:3, text:'声をかける', eff:{calm:2,engage:0}, cls:{calm:0,engage:0}, res:'r' }],
+    gym:{ text:'体育館版', choices:[
+    { needs:'timetimer', kind:'prevent', st:3, text:'タイムタイマー', eff:{calm:5,engage:0}, cls:{calm:0,engage:0}, res:'r' },
+    { needs:'schedule', kind:'prevent', st:3, text:'持ち歩きのスケジュール', eff:{calm:5,engage:0}, cls:{calm:0,engage:0}, res:'r' },
+    { needs:null, kind:'onsite', st:3, text:'声をかける', eff:{calm:2,engage:0}, cls:{calm:0,engage:0}, res:'r' }] } };
+  PRETALK_EVENTS.push(pt);
+  try {
+    const callAt = (at, p = pt) => {
+      const sim = fresh(['timetimer', 'schedule']);
+      sim.s.kids.forEach(k => { k.calm = 80; });
+      sim.s.clock = at; sim.callOn('rin');
+      return sim.s.ev?.event;
+    };
+    const g = callAt(280);
+    ok('体育の時間の話しかけは gym の版', g?.text === '体育館版', g?.text);
+    ok('gym の版でも class の支援の手は出ない', !!g && !g.choices.some(c => c.needs === 'timetimer') && g.choices.some(c => c.needs === 'schedule'),
+       g ? g.choices.map(c => c.needs ?? '-').join(',') : '-');
+    ok('ほかの時間は ふつうの版', callAt(240)?.text === '教室版');
+    delete pt.gym;
+    ok('gym が無い子は、体育でも ふつうの版', callAt(280)?.text === '教室版');
+  } finally { PRETALK_EVENTS.splice(PRETALK_EVENTS.indexOf(pt), 1); }
+}
+
+console.log('\n⑱ requires：前提の支援を置いていない回は、できごとを出さない');
+withEvents([{ id:'T4', at:100, requires:'bigbook', ...plain('kei', '検査D') }], () => {
+  {
+    const sim = testDay([], 100);
+    sim.s.kids.forEach(k => { k.calm = 80; });
+    let g = 0; while (sim.s.phase === 'play' && sim.s.clock < 102 && g++ < 20000) sim.tick(DT);
+    ok('置いていない回は出ない', sim.s.phase === 'play', sim.s.ev?.event.title);
+    ok('出したことになっている', sim.s.fired.includes('T4'));
+  }
+  {
+    const sim = testDay(['bigbook'], 100);
+    const e = untilEv(sim);
+    ok('置いた回は出る', e?.title === '検査D', e?.title);
+  }
+});
+
+console.log('\n⑲ 交流学級（ハルト 95〜125 分／ユイは N16 を閉じてから 350 分まで）');
+withEvents([{ id:'T5', at:100, ...plain('haruto', '検査E') }], () => {
+  const sim = testDay([], 92);
+  let g = 0; while (sim.s.phase === 'play' && sim.s.clock < 100.2 && g++ < 40000) { sim.tick(DT); sim.s.kids.forEach(k => { if (!k.kouryu) k.calm = 80; }); }
+  const h = sim.kid('haruto');
+  ok('100分のハルトは 交流学級にいる', h.kouryu === true, String(h.kouryu));
+  ok('ハルトのできごとは出ず、出したことになる', sim.s.phase === 'play' && sim.s.fired.includes('T5'), sim.s.ev?.event.title);
+  ok('ハルトには 話しかけ（C-*）に行けない', !sim.callable('haruto') && sim.callOn('haruto') === false);
+  const c0 = h.calm; mins(sim, 5);
+  ok('いないあいだ 安心感は止まる', h.calm === c0, `${c0.toFixed(1)}→${h.calm.toFixed(1)}`);
+  sim.s.kids.forEach(k => { if (!k.kouryu) k.calm = 80; });
+  mins(sim, 21);
+  ok('125分で戻る', h.kouryu === false && sim.s.clock >= 125, `${sim.s.clock.toFixed(1)} ${h.kouryu}`);
+});
+withEvents([{ id:'N16', at:313, who:'yui', title:'検査N16', text:'検査用', choices:[
+  { needs:null, kind:'onsite', st:1, text:'あとで いく', leave:5, eff:{calm:1,engage:0}, cls:{calm:0,engage:0}, res:'r' }] }], () => {
+  const sim = testDay([], 313);
+  sim.s.fired = sim.s.fired.filter(id => id !== 'N16');      // testDay は T で始まらない id を出したことにするので戻す
+  const e = untilEv(sim);
+  ok('N16 が出る', e?.title === '検査N16', e?.title);
+  sim.choose(0); sim.resume();
+  const y = sim.kid('yui'), at = sim.s.clock;
+  mins(sim, 4); sim.s.kids.forEach(k => { if (!k.kouryu) k.calm = 80; });
+  ok('leave:5 なら 5分たつまでは教室にいる', y.kouryu === false, `${(sim.s.clock - at).toFixed(1)}分 ${y.kouryu}`);
+  mins(sim, 1.5);
+  ok('5分たつと 交流学級へ', y.kouryu === true);
+});
+{
+  const sim = fresh();                                   // N16 が無い回
+  sim.s.kids.forEach(k => { k.calm = 80; });
+  sim.s.clock = 314; mins(sim, 2);
+  ok('N16 が出なかった回は 315分から 交流学級', sim.kid('yui').kouryu === true);
+  sim.s.kids.forEach(k => { if (!k.kouryu) k.calm = 80; });
+  mins(sim, 35);
+  ok('350分で戻る', sim.kid('yui').kouryu === false, sim.s.clock.toFixed(1));
 }
 
 console.log(ng ? `\n${ng}件 NG` : '\nぜんぶ OK');
