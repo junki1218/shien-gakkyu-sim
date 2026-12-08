@@ -3,7 +3,7 @@ import { KIDS, SUPPORTS, EVENTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, CLEAR_LINE
          STAMINA_MAX, STAMINA_COST_RATE, START_HOUR, START_MIN,
          CALM_PER_MIN, BREAK_LINE, START_SPREAD, PANIC_LINE, AWAY_SHOCK, PANIC_SHOCK, BACK_LINE, BREAK_COOL, CALL_COOL, AWAY_RECALL,
          COOL_SEATS, COOL_MINS, COOL_SELF, COOL_SELF_MAX, COOL_LINE, COOL_CALM, COOL_ENGAGE, LATE_MULT,
-         HARM_PER_MIN, YELLOW_BELOW, PINK_FROM, KOURYU, PRETALK_EVENTS,
+         HARM_PER_MIN, YELLOW_BELOW, PINK_FROM, KOURYU, KOURYU_MIN_LEFT, PRETALK_EVENTS,
          AWAY_EVENT, WITHDRAW_EVENT, PANIC_EVENT, CHECKIN_EVENT, COOL_EVENT } from './data.js';
 
 const clamp = v => Math.max(0, Math.min(100, v));
@@ -25,7 +25,7 @@ export function createSim() {
                            status:'',          // '' | away（離席）| withdraw（ふさぎ込み）| panic
                                                //    | cool（クールダウン中・時間つき）
                                                //    | parked（クールダウンで終わりまで）| out（別室）
-                           coolUntil:0, coolAt:-99, brokeAt:-99, calledAt:-99 })),
+                           coolUntil:0, coolAt:-99, brokeAt:-99, calledAt:-99, kouryu:false })),
     means: { t2:true, cooldown:false, quiet:true },  // パニックに使える手段。1回使うと二度と使えない
     queue: [],                            // 離席・パニックで割り込む対応
     notice: null,                         // 画面にそっと出す知らせ（ふさぎ込みなど）
@@ -66,15 +66,21 @@ export function createSim() {
   const seg = () => segAt(s.clock);
 
   // 交流学級（KOURYU）。窓の時間に入ったら出ていき、終わりの時刻に戻る。崩れている最中は落ち着いてから出る
+  const kouryuFrom = r => s.leaveAt[r.who] ?? r.from;
   function updateKouryu() {
     for (const r of KOURYU) {
       const k = kid(r.who); if (!k) continue;
-      const from = s.leaveAt[r.who] ?? r.from;
-      if (s.clock < from || s.clock >= r.to) k.kouryu = false;
-      else if (!k.kouryu && k.status === '') { k.kouryu = true; k.mark = markOf(k); }
+      if (s.clock < kouryuFrom(r) || s.clock >= r.to) k.kouryu = false;
+      else if (!k.kouryu && k.status === '' && r.to - s.clock >= KOURYU_MIN_LEFT) { k.kouryu = true; k.mark = markOf(k); }
     }
   }
-  const awayFromRoom = e => [].concat(e.who).some(id => kid(id)?.kouryu);
+  // 台本のできごとの子が、そのできごとの時刻（at）に交流学級へ行っている予定だったか。いま行っている子も含む。
+  // 出すのが遅れて戻ったあとになった／落ち着くのを待って出るのが遅れた、でも、予定の時刻で決める
+  const awayFromRoom = e => [].concat(e.who).some(id => {
+    if (kid(id)?.kouryu) return true;
+    const r = KOURYU.find(x => x.who === id);
+    return !!r && e.at >= kouryuFrom(r) && e.at < r.to;
+  });
 
   function timeLabel() {
     const total = START_HOUR*60 + START_MIN + Math.floor(s.clock);
@@ -105,7 +111,6 @@ export function createSim() {
         if (k.status === 'cool' && s.clock >= k.coolUntil) { k.status = ''; k.coolUntil = 0; }
         k.mark = markOf(k); continue;
       }
-      const fit = fitCount(k);
       let dc = -CALM_PER_MIN, de = 0;          // だれでも、1分に CALM_PER_MIN ずつ下がる
 
       if (k2 === 'arrive') {
@@ -130,12 +135,14 @@ export function createSim() {
       }
 
       // 合った支援は、上の「その時間ならではの負担」を小さくする（共通の下がりは だれでも同じ）
-      de += fit * 0.035;                                     // 参加度のほうは、支援で上向きになる
+      // 支援は置いた場所でしか効かない（where。体育館に教室の支援は無い）
+      const here = s.placed.filter(usableNow);
+      const fitHere = here.filter(id => support(id).tags.some(t => k.traits.includes(t)));
+      de += fitHere.length * 0.035;                          // 参加度のほうは、支援で上向きになる
       // 合った支援は、置いてあるだけで安心感をゆっくり戻す（heal は data.js のカードごとの値）。
       // 声をかけ続けなくても持ちこたえられるのは、ここが効いているから。
-      dc += s.placed.filter(id => support(id).tags.some(t => k.traits.includes(t)))
-                    .reduce((a, id) => a + (support(id).heal ?? 0), 0);
-      dc -= s.placed.filter(id => support(id).harm?.includes(k.id)).length * HARM_PER_MIN;
+      dc += fitHere.reduce((a, id) => a + (support(id).heal ?? 0), 0);
+      dc -= here.filter(id => support(id).harm?.includes(k.id)).length * HARM_PER_MIN;
 
       k.calm   = clamp(k.calm + dc*dt);
       k.engage = clamp(k.engage + (k.status === 'withdraw' ? Math.min(de, 0) : de) * dt);
@@ -143,7 +150,7 @@ export function createSim() {
       // つらくなったら、声をかけなくても自分でクールダウンへ行く。席が空いていれば。
       // ただし自力で行けるのは COOL_SELF_MAX 回まで。
       // それを超えたら、先生が気づいて送らないかぎり教室で踏みとどまることになる。
-      if (!k.status && k.calm < COOL_LINE && (k.coolSelfCount ?? 0) < COOL_SELF_MAX
+      if (!k.status && k.calm < COOL_LINE && (k.coolSelfCount ?? 0) < COOL_SELF_MAX && usableNow('cooldown')
           && s.clock - k.coolAt >= COOL_SELF * 2 && sendCool(k, COOL_SELF, true))
         k.coolSelfCount = (k.coolSelfCount ?? 0) + 1;
       k.mark = markOf(k);

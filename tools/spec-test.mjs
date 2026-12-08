@@ -538,5 +538,56 @@ withEvents([{ id:'N16', at:313, who:'yui', title:'検査N16', text:'検査用', 
   ok('350分で戻る', sim.kid('yui').kouryu === false, sim.s.clock.toFixed(1));
 }
 
+console.log('\n⑳ 交流学級の窓は、できごとの予定の時刻で決める');
+withEvents([{ id:'T6', at:120, ...plain('haruto', '検査F') }], () => {
+  {
+    // 120分のできごとが、早送りなどで遅れて 125分（ハルトが戻ったあと）に回ってきた
+    const sim = testDay([], 126);
+    sim.s.fired = sim.s.fired.filter(id => id !== 'T6');
+    sim.s.late.push('T6');
+    sim.tick(DT);
+    ok('戻ったあとでも、窓の中の時刻のできごとは出ない', sim.s.phase === 'play' && sim.s.fired.includes('T6'),
+       sim.s.ev?.event.title);
+  }
+  {
+    // クールダウン中で出ていくのが遅れた（まだ教室にいる）ときも、窓の中のできごとは出ない
+    const sim = testDay([], 119);
+    const h = sim.kid('haruto'); h.status = 'cool'; h.coolUntil = 130; h.coolAt = 90;
+    let g = 0; while (sim.s.phase === 'play' && sim.s.clock < 121 && g++ < 20000) { sim.tick(DT); sim.s.kids.forEach(k => { if (k.calm < 80) k.calm = 80; }); }
+    ok('ハルトはまだ出ていない', !h.kouryu, h.status);
+    ok('それでも 120分のハルトのできごとは出ない', sim.s.phase === 'play' && sim.s.fired.includes('T6'), sim.s.ev?.event.title);
+  }
+});
+{
+  // 落ち着くのを待っていて、窓の残りが KOURYU_MIN_LEFT 分より短くなったら、もう出ていかない
+  const sim = fresh();
+  sim.s.kids.forEach(k => { k.calm = 80; });
+  const h = sim.kid('haruto'); h.status = 'cool'; h.coolUntil = 123; h.coolAt = 90;
+  sim.s.clock = 118;
+  let seen = false;
+  for (let g = 0; g < 40000 && sim.s.clock < 126; g++) { sim.tick(DT); if (sim.s.phase !== 'play') clearQueue(sim); seen ||= h.kouryu; }
+  ok('残りが短ければ 交流学級へは出ていかない', !seen && h.status === '', `${h.status} ${seen}`);
+}
+
+console.log('\n㉑ 支援は置いた場所でしか効かない（体育館）');
+{
+  const drop = (at, placed) => {
+    const sim = fresh(placed);
+    sim.s.kids.forEach(k => { k.calm = 80; });
+    sim.s.clock = at; mins(sim, 10);
+    return 80 - sim.kid('mei').calm;
+  };
+  ok('体育の時間は 毛布（class）の heal が効かない', Math.abs(drop(280, ['blanket']) - drop(280, [])) < 1e-6);
+  ok('ほかの時間は 効く', drop(240, ['blanket']) < drop(240, []) - 0.5);
+  {
+    const sim = fresh(['cooldown']);
+    sim.s.kids.forEach(k => { k.calm = 80; });
+    sim.s.clock = 280;
+    const mei = sim.kid('mei'); mei.calm = 33;
+    sim.tick(DT);
+    ok('体育の時間は 自分でクールダウンへ行かない', mei.status !== 'cool', mei.status);
+  }
+}
+
 console.log(ng ? `\n${ng}件 NG` : '\nぜんぶ OK');
 process.exit(ng ? 1 : 0);

@@ -185,6 +185,7 @@ export const PREP_POINTS = 8;
 // その子は from〜to の分、教室にいない（できごとも起きず、安心感・参加度も止まる。席は空く）。
 // after：そのできごとを閉じた時点（選んだ手に leave:n があれば n 分後）から出る。そのできごとが出なかった回は from から。
 // 崩れている最中（離席・クールダウン中など）は、落ち着いてから出る。
+export const KOURYU_MIN_LEFT = 3;   // 窓の残りがこれより短ければ出ていかない（落ち着くのを待っていた子が、0.1分だけ出て戻るのを防ぐ）
 export const KOURYU = [
   { who:'haruto', from: 95, to:125 },
   { who:'yui',    from:315, to:350, after:'N16' },

@@ -112,16 +112,19 @@ export function paintFace(cv, id, lk, teacher = false, worried = false) {
 }
 
 // 開いているダイアログの中だけを Tab で回る（外のボタンへ抜けると、閉じ方が分からなくなる）
+// ダイアログの中の文字を押したあとでも抜けないよう、document で受ける。外へ移ったフォーカスは中へ戻す
 function trapFocus(root) {
-  root.addEventListener('keydown', e => {
-    if (e.key !== 'Tab' || root.classList.contains('hidden')) return;
-    const f = [...root.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')]
-              .filter(x => !x.disabled && x.getClientRects().length);
-    if (!f.length) return;
-    const first = f[0], last = f[f.length - 1];
-    if (e.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) { last.focus(); e.preventDefault(); }
-    else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
-  });
+  const open = () => !root.classList.contains('hidden');
+  const focusables = () => [...root.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')]
+                           .filter(x => !x.disabled && x.getClientRects().length);
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || !open()) return;
+    const f = focusables(); if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    e.preventDefault();
+    f[e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i === f.length - 1 ? 0 : i + 1)].focus();
+  }, true);
+  document.addEventListener('focusin', e => { if (open() && !root.contains(e.target)) focusables()[0]?.focus(); }, true);
 }
 
 export function createUI(handlers) {
@@ -132,7 +135,7 @@ export function createUI(handlers) {
 
   // ---- 支援カードの一覧（準備のあいだ、教室の場所に出す）----
   // 一度だけ組み立てて、あとは印だけ付け替える（描き直すと、キーボードの位置と絵の読み込みが毎回とぶ）
-  const cardsBox = $('cards'), viewBtn = $('view-toggle'), cells = {};
+  const cardsBox = $('cards'), viewBtn = $('view-toggle'), cells = {}, unsuppress = [];
   SUPPORTS.forEach(sp => {
     const cell = el('div', 'scell');
     const btn = el('button', 'scard');
@@ -156,6 +159,8 @@ export function createUI(handlers) {
     });
     for (const t of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(t, () => clearTimeout(lpT));
     btn.addEventListener('contextmenu', e => e.preventDefault());
+    btn.addEventListener('keydown', () => { suppress = false; });    // キーで押したときは長押しの名残を持ち越さない
+    unsuppress.push(() => { suppress = false; });
     btn.onclick = () => { if (suppress) { suppress = false; return; } handlers.onToggle(sp.id); };
     cell.append(btn, check, info);
     $('card-grid').appendChild(cell);
@@ -212,6 +217,7 @@ export function createUI(handlers) {
   function closeInfo() {
     if (infoBox.classList.contains('hidden')) return;
     infoBox.classList.add('hidden');
+    unsuppress.forEach(f => f());              // 長押しのあと「押した」が来ないまま閉じても、次の1回を食べない
     if (infoFrom) infoFrom.focus();
   }
   $('ci-x').onclick = closeInfo;
@@ -431,11 +437,13 @@ export function createUI(handlers) {
       return `<tr><td>${l.at}</td><td>${l.who}</td><td>${l.title}</td><td>${l.text}${l.min ? `<br><small style="color:#9FB3D0">${l.min}分かかった</small>` : ''}</td>
               <td>${badge}</td><td>-${l.st}</td></tr>`;
     }).join('');
-    // 別室へ出した子と、終わりまでクールダウンにいた子は、教室の平均に入っていない。
+    // 別室へ出した子・終わりまでクールダウンにいた子・交流学級にいた子は、教室の平均に入っていない。
     // 数字だけ見ると「悪化した」ように読めるので、どこにいたのかを添える。
     const WHERE = { out:'別室（T2が付きそった）', parked:'クールダウン（終わりまで）' };
+    const whereOf = k => k.kouryu ? '交流学級（交流学級の先生が見ていた）' : WHERE[k.status];
+    const outside = s.kids.filter(whereOf);
     const kidRows = s.kids.map(k => {
-      const w = WHERE[k.status];
+      const w = whereOf(k);
       return `<tr><td>${k.name}${w ? `<br><small style="color:#9FB3D0">${w}</small>` : ''}</td>`
            + `<td>${Math.round(k.calm)}</td>`
            + `<td>${w ? '<span style="color:#9FB3D0">—</span>' : Math.round(k.engage)}</td></tr>`;
@@ -461,7 +469,9 @@ export function createUI(handlers) {
       ${missed.length ? `<h3>あれば選べた支援（その対応が出た回数）</h3><div class="placed">${chips(missed, 'miss')}</div>` : ''}
       <h3>一人ひとりの終わりの状態</h3>
       <table class="rt"><tr><th>名前</th><th>安心感</th><th>参加度</th></tr>${kidRows}</table>
-      <p class="rnote">教室の平均には、別室とクールダウン（終わりまで）の子は入れていません。</p>
+      <p class="rnote">${outside.length
+        ? `教室の平均には、${outside.map(k => `${k.name}さん（${whereOf(k).replace(/（.*$/, '')}）`).join('・')}を入れていません。教室にいなかったためです。`
+        : '教室の平均には、別室・クールダウン（終わりまで）・交流学級にいる子は入れません。'}</p>
       <h3>選んだ対応（${s.log.length}件）</h3>
       <table class="rt"><tr><th>時刻</th><th>対象</th><th>できごと</th><th>選んだ対応</th><th>結果</th><th>体力</th></tr>${rows}</table>
       <div class="hr"></div>
