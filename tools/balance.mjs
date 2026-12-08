@@ -2,8 +2,8 @@
 // 見に行く頻度の違う5つの遊び方で、自動で1回ずつ遊ばせてクリア数を数える。
 // 結果は毎回少し揺れる（始まりの安心感に START_SPREAD のばらつきがあるため）。
 //   node tools/balance.mjs
-import { createSim } from '../game/src/sim.js';
-import { SUPPORTS, PREP_POINTS } from '../game/src/data.js';
+import { createSim } from '../app/src/sim.js';
+import { SUPPORTS, PREP_POINTS } from '../app/src/data.js';
 const DT = 0.05 / 0.7;
 
 const ids = SUPPORTS.map(s => s.id);

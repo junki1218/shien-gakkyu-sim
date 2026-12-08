@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""game/ を配信する開発用サーバー。
+"""app/（正式版）を配信する開発用サーバー。
 
 python -m http.server だとブラウザが JS をキャッシュしてしまい、
 直したのに古いままで動く。ここでは毎回読み直させる。
 
-    python devserver.py [ポート番号]      （既定 8788）
+    python devserver.py [ポート番号] [フォルダ]   （既定 8788 app）
+    python devserver.py 8789 game                 体験版（v0.1-trial。見るだけ。直さない）
 """
 import functools
 import http.server
 import pathlib
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent / "game"
+HERE = pathlib.Path(__file__).resolve().parent
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -29,6 +30,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8788
+    ROOT = HERE / (sys.argv[2] if len(sys.argv) > 2 else "app")
     handler = functools.partial(Handler, directory=str(ROOT))
     with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:
         print(f"http://localhost:{port}/  ({ROOT})")

@@ -1,12 +1,25 @@
 # 開発ログ（引き継ぎ用）
 
-最終更新：2026-12-07 ／ 書いた人：Claude Code（クロコ）
+最終更新：2026-12-08 ／ 書いた人：Claude Code（クロコ）
 
 **別のセッションの Claude Code や Antigravity（AGY）が、続きから作業できるようにするためのファイル。**
 企画の考え方は [plan.md](plan.md)、遊び方は [../README.md](../README.md) にある。
 ここには「**いまどうなっているか／なぜそうしたか／どこに落とし穴があるか／次に何をするか**」を書く。
 
 作業を終えたら、末尾の「[変更の履歴](#6-変更の履歴)」に1節足し、「[残っていること](#8-残っていること)」を更新すること。
+
+> ### ⚠ 体験版と正式版（2026-12-08 に分けた）
+>
+> | フォルダ | 何か | 公開 URL | 触ってよいか |
+> | --- | --- | --- | --- |
+> | `game/` | **体験版**（たたき台。タグ `v0.1-trial` の時点で凍結） | `/shien-gakkyu-sim/game/` | **触らない。**すでに多くの人が遊んでいる。直すのはユーザーが頼んだときだけ |
+> | `app/` | **正式版**（本格開発はここ） | `/shien-gakkyu-sim/app/` | ここで作る |
+>
+> - `main` ブランチの中身がまるごと Pages に出る（設定は main の `/`）。**フォルダを足せば、それが別のページになる**
+> - `app/` は体験版をまるごと複製して始めた。**「6. 変更の履歴」の 2026-12-07 までに出てくる `game/` は、いまの `app/` と同じ場所のこと**
+> - 両方とも同じドメインなので、ブラウザ保存（`localStorage`）は名前を分けた（体験版 `shien-sim.*`、正式版 `shien-sim-app.*`）。
+>   **正式版で保存するものを増やすときも、`shien-sim-app.` で始める**
+> - 体験版の状態に戻したいときは `git checkout v0.1-trial -- game/`
 
 ---
 
@@ -23,7 +36,8 @@
 
 | 項目 | 状態 |
 | --- | --- |
-| 公開先 | https://junki1218.github.io/shien-gakkyu-sim/game/ （`main` を push すると出る） |
+| 公開先（正式版・開発中） | https://junki1218.github.io/shien-gakkyu-sim/app/ （`main` を push すると出る） |
+| 公開先（体験版・凍結） | https://junki1218.github.io/shien-gakkyu-sim/game/ （タグ `v0.1-trial`。**多くの人が遊んでいる。触らない**） |
 | 範囲 | お試し版。朝の登校から1時間目の終わりまで（8:20〜9:45 の85分）。1プレイは実時間で約2分 |
 | 遊べる画面 | PC・タブレット・スマホ（たて／よこ）。スマホは実機では未確認（ブラウザの画面サイズ切り替えで確認） |
 | 機械の検品 | `node tools/spec-test.mjs` 全項目 OK ／ `node tools/deadlock-fuzz.mjs 1500` 手詰まり0件 |
@@ -37,14 +51,14 @@
 ## 2. 動かし方・確かめ方
 
 ```
-python devserver.py                  # http://localhost:8788/ で game/ を配信（キャッシュ無効）
+python devserver.py                  # http://localhost:8788/ で app/ を配信（キャッシュ無効）
 node tools/spec-test.mjs             # 崩れ・パニック・クールダウン等の決まりを機械で確かめる（⑪項目）
 node tools/deadlock-fuzz.mjs 1000    # ランダムに遊ばせて「手詰まり」を数える。1件でもあれば終了コード1
 node tools/balance.mjs               # 支援の組み合わせ54通り × 遊び方5種で自動プレイし、クリア数を数える
 ```
 
-- **開発用サーバーは `game/` をルートとして配る。**手元では `http://localhost:8788/`、Pages では `/shien-gakkyu-sim/game/`。
-  手元で `/game/` を開くと 404 になる
+- **開発用サーバーは `app/` をルートとして配る。**手元では `http://localhost:8788/`、Pages では `/shien-gakkyu-sim/app/`。
+  手元で `/app/` を開くと 404 になる。体験版を手元で見るときは `python devserver.py 8789 game`
 - `index.html` をダブルクリックしても動かない（ES モジュールのため）
 - three.js 0.187 は CDN（importmap）から読む。ビルド工程は無い。`npm install` も不要
 - Claude Code のブラウザ（Browser pane）で見るときは、起動設定名 `shien-gakkyu-sim`（ワークスペース側の launch.json にある）
@@ -57,7 +71,7 @@ node tools/balance.mjs               # 支援の組み合わせ54通り × 遊�
 ## 3. 構成
 
 ```
-game/
+app/
   index.html        画面の骨組み（上部バー／教室／右パネル／セリフ欄／☰メニュー／カットイン／結果）
   style.css         見た目。#app[data-phase=prep|play|event|result] で配置を切り替える。スマホ用の @media もここ
   src/data.js       子ども6人・支援6種・できごと・崩れの文面・時間割・数値・チュートリアル文。★文面と数値はここだけ
@@ -104,7 +118,7 @@ prototype/          企画段階の画面イメージ用コード（ゲーム本
 
 ---
 
-## 4. 決まりと数値（すべて `game/src/data.js`）
+## 4. 決まりと数値（すべて `app/src/data.js`）
 
 | 名前 | 値 | 意味 |
 | --- | --- | --- |
@@ -259,6 +273,13 @@ prototype/          企画段階の画面イメージ用コード（ゲーム本
   直し：`pointerup`・`touchend`・`click`・`keydown` のたびに `audio.init()` を呼び、許可が取れていない曲を、その瞬間に5曲とも一度鳴らして許可を取る（`audio.js` の `unlock`）。
   取れたら何もしない（`audio.unlocked()`）。PC の Chrome は1度押せば以後ぜんぶ許すので、手元の確認では見つからなかった。**実機（iPhone・Android）では未確認**
 
+### 2026-12-08（体験版と正式版を分けた）
+
+- 体験版を `game/` のまま凍結し、タグ `v0.1-trial` を付けた（a60eb94）。正式版は `app/` に複製して、そこで開発する
+- `devserver.py` は既定で `app/` を配る（`python devserver.py 8789 game` で体験版）。`tools/*.mjs` も `app/src/` を見るように変えた
+- 正式版のあそびかたの「次から出さない」の保存名を `shien-sim-app.tutorial-seen` に変えた（体験版と混ざらないように）
+- 正式版のページ題名は、まだ「（たたき台）」のまま
+
 ---
 
 ## 7. 踏んだ穴
@@ -269,7 +290,7 @@ prototype/          企画段階の画面イメージ用コード（ゲーム本
 | `fire()` を通さずに `s.ev` を作る | 押せる手が0個のできごとが出て、操作が止まる | 必ず `fire(e)` を通す |
 | Claude Code の Browser pane が隠れている | `requestAnimationFrame` と CSS アニメが止まり、時計が進まない・メニューが画面外で止まって見える・スクリーンショットが古い画面のまま | 見た目の確認は、確認したい画面サイズで**ページを読み込み直してから**撮る。数値は DOM の寸法（`getBoundingClientRect`）で確かめる。アニメは `*{animation:none!important}` を差し込んで止める |
 | Bash のヒアドキュメント内の Python で `'\n'` を書く | 本物の改行になり、JS の文字列が壊れる | Python 側で `chr(92)+'n'` を使う |
-| 手元で `/game/` を開く | 404 | 開発用サーバーは `game/` がルート。`http://localhost:8788/` |
+| 手元で `/app/` を開く | 404 | 開発用サーバーは `app/` がルート。`http://localhost:8788/` |
 | `spec-test` だけで安心する | 手詰まりは決まりの検品では捕まらない | `deadlock-fuzz` も必ず流す |
 | ブラウザの画面サイズ切り替えで、Browser pane より大きい寸法を指定する | スクリーンショットが左上だけ拡大されて写り、配置が崩れて見える（実際は崩れていない） | pane に収まる、同じ縦横比の小さい寸法で撮る（例：824×1560 → 640×1212） |
 | スマホで音を毎フレームの処理から鳴らす | PC では鳴るのにスマホでは鳴らない | 操作の瞬間（指を離したとき）に、使う曲をすべて一度再生して許可を取っておく（`audio.js` の `unlock`） |
@@ -282,7 +303,7 @@ prototype/          企画段階の画面イメージ用コード（ゲーム本
 **画像（AGY 担当）**
 
 - [ ] 大ごまを子どもごとに描き分けるか（いまは状態ごとに1枚。離席・パニックはハルト・ソウ・リン、ふさぎ込みはユイ・ケイ・メイに起きる）。
-  描き分けるなら `game/assets/oogoma/{状態}_{id}.png` を足し、`ui.oogoma` で「その子の絵があればそれ、無ければ共通の絵」にする
+  描き分けるなら `app/assets/oogoma/{状態}_{id}.png` を足し、`ui.oogoma` で「その子の絵があればそれ、無ければ共通の絵」にする
 - [ ] パニックの大ごまには涙が描かれている。顔アイコンの指示書では涙を禁じていた（1人の子の苦しさを見世物にしないため）。
   大ごまは別の扱いでよいか、ユーザーと確かめていない
 
@@ -306,11 +327,11 @@ prototype/          企画段階の画面イメージ用コード（ゲーム本
 
 | | Claude Code（クロコ） | Antigravity（AGY） |
 | --- | --- | --- |
-| 主に触る | `game/src/sim.js` `data.js` `main.js`、`tools/`、`docs/plan.md` `devlog.md` | 画像・動画の生成、`game/assets/`、画面の見た目の検証（内蔵ブラウザでの E2E） |
-| 触らない | — | 画像の依頼のときは `game/src/` を変えない（指示書どおり） |
+| 主に触る | `app/src/sim.js` `data.js` `main.js`、`tools/`、`docs/plan.md` `devlog.md` | 画像・動画の生成、`app/assets/`、画面の見た目の検証（内蔵ブラウザでの E2E） |
+| 触らない | — | 画像の依頼のときは `app/src/` を変えない（指示書どおり） |
 | 受け入れ | AGY の成果物は目で見てから取り込む | 完了をクロコへ知らせる |
 
-- **生成した画像は2か所に置く**：ゲームが読む `game/assets/faces/` と、台帳の正本 `.agent_flow/assets/`（ワークスペース直下。リポジトリの外）
+- **生成した画像は2か所に置く**：ゲームが読む `app/assets/faces/` と、台帳の正本 `.agent_flow/assets/`（ワークスペース直下。リポジトリの外）
 - 画面（`style.css` `ui.js` `index.html`）を AGY が直すときは、終わったら `node tools/spec-test.mjs` と `node tools/deadlock-fuzz.mjs 300` を流してから渡す
 - **どちらが作業しても、終わったらこのファイルの「6. 変更の履歴」と「8. 残っていること」を更新する**
 - コミットメッセージは日本語で「何をどうしたか」を1行。Claude Code のコミットには

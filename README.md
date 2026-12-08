@@ -2,13 +2,15 @@
 
 教員研修用のリアルタイムシミュレーションゲーム。特別支援学級（自閉症・情緒障害学級）の1日を舞台に、事前の環境調整とその場の声かけで、子どもたちが安心して過ごせる教室をつくる。
 
-遊べるたたき台が `game/` にある。**お試し版として、朝の登校から1時間目の終わりまで**を切り出した。1プレイ約2分。
+**体験版**（たたき台。朝の登校から1時間目の終わりまで、1プレイ約2分）が `game/` にある。体験版は 2026-12-08（タグ `v0.1-trial`）で凍結した。
+**正式版**は `app/` で開発している。
 
 ![イベント発生](docs/images/game-event.jpg)
 
 ## 遊ぶ
 
-**https://junki1218.github.io/shien-gakkyu-sim/game/**
+- 体験版：**https://junki1218.github.io/shien-gakkyu-sim/game/**
+- 正式版（開発中）：https://junki1218.github.io/shien-gakkyu-sim/app/
 
 ブラウザで開くだけ。操作はクリック（タップ）だけ。音が出る（右上の♪で切れる）。
 
@@ -22,7 +24,7 @@
 python devserver.py
 ```
 
-`http://localhost:8788/` が開く。ブラウザのキャッシュを切ってあるので、コードを直すとすぐ反映される。three.js は CDN から読んでいるので、オフラインで使うときは `game/` で `npm install three` して `game/index.html` の importmap を `./node_modules/` に向ける。
+`http://localhost:8788/` が開く。ブラウザのキャッシュを切ってあるので、コードを直すとすぐ反映される。three.js は CDN から読んでいるので、オフラインで使うときは `app/` で `npm install three` して `app/index.html` の importmap を `./node_modules/` に向ける。
 
 ## 遊び方
 
@@ -81,7 +83,8 @@ python devserver.py
 - [docs/plan.md](docs/plan.md)：企画まとめ（目的、ゲーム設計、画面、技術選定、決定事項と未決事項、たたき台の内容、半日版に戻す手順）
 - [docs/画像生成指示書_顔アイコン.md](docs/画像生成指示書_顔アイコン.md)：顔アイコンを生成するための指示書
 - [docs/assets-and-licenses.md](docs/assets-and-licenses.md)：使用素材とライセンス
-- `game/`：遊べるたたき台
+- `game/`：体験版（凍結。触らない）
+- `app/`：正式版（開発はここ）
   - `src/data.js`：子ども6人・支援カード6種・イベント6件・崩れと対応の文面・1日の流れ・チュートリアルの文面。**文面と数値を直すのはここだけでよい**
   - `src/sim.js`：時間の流れ、安心感・参加度・先生の体力の計算、崩れていく段階（離席・ふさぎ込み・パニック・ゲームオーバー）
   - `src/world.js`：3Dの教室とキャラクター（外部モデルを使わず、すべてコードで作っている）
@@ -91,17 +94,17 @@ python devserver.py
 - `tools/spec-test.mjs`：崩れの決まりが仕様どおりかを機械で確かめる（`node tools/spec-test.mjs`）
 - `tools/balance.mjs`：支援の組み合わせ54通り × 遊び方5種で自動プレイし、クリア数を数える（`node tools/balance.mjs`）
 - `tools/deadlock-fuzz.mjs`：ランダムに遊ばせて「詰み」を数える（押せる選択肢が0個／時計が止まる／離席の子に手が出せない時間が3分を超える）。`node tools/deadlock-fuzz.mjs 1000`
-- `devserver.py`：`game/` を配信する開発用サーバー（キャッシュ無効）
+- `devserver.py`：`app/` を配信する開発用サーバー（キャッシュ無効）。`python devserver.py 8789 game` で体験版
 - `docs/images/`：企画段階の画面イメージと、たたき台の画面
 - `prototype/`：企画段階に画面イメージを描いたThree.jsのコード（ゲーム本体ではない）
 
 ## 顔アイコン
 
 [docs/画像生成指示書_顔アイコン.md](docs/画像生成指示書_顔アイコン.md) にもとづいて生成した7枚が
-`game/assets/faces/` に入っていて、セリフ欄にそのまま出る（`data.js` の `FACES_READY` が `true`）。
+`app/assets/faces/` に入っていて、セリフ欄にそのまま出る（`data.js` の `FACES_READY` が `true`）。
 
 - 「こまっている顔」も7人ぶんそろっている。できごとの最中と、よくない対応をしたときに こちらの顔に変わる
 - **大ごま**：離席・ふさぎ込み・パニックの瞬間に、教室の上へ約2秒だけ大きな絵が出る（その子の名前つき）。
-  打つ手が尽きたときは、結果画面に先生の絵が出る。絵は `game/assets/oogoma/`（元絵は `docs/images/oogoma/`）
+  打つ手が尽きたときは、結果画面に先生の絵が出る。絵は `app/assets/oogoma/`（元絵は `docs/images/oogoma/`）
 - 差し替えるときは、同じ名前（`face_{id}.png` / `face_{id}_worried.png`、512×512・背景透過）で
   上書きするだけでよい。`FACES_READY` を `false` に戻すと、コードで描いた簡易な顔に戻る

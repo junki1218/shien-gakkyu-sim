@@ -1,5 +1,5 @@
-import { createSim } from '../game/src/sim.js';
-import { EVENTS, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN, AWAY_RECALL } from '../game/src/data.js';
+import { createSim } from '../app/src/sim.js';
+import { EVENTS, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN, AWAY_RECALL } from '../app/src/data.js';
 const DT = 0.05 / 0.7;
 let ng = 0;
 const ok = (n,c,x='') => { console.log((c?'  OK  ':'  NG  ')+n+(x?'   '+x:'')); if(!c) ng++; };

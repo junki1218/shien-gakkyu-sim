@@ -4,8 +4,8 @@
 //   A できごとが出ているのに、押せる選択肢が0個
 //   B 時計が止まったまま進まない（一時停止していないのに）
 //   C 離席している子に、できごとも「見に行く」も無い時間が続く（＝ただ見ているしかない）
-import { createSim } from '../game/src/sim.js';
-import { SUPPORTS, PREP_POINTS, DAY_MINUTES } from '../game/src/data.js';
+import { createSim } from '../app/src/sim.js';
+import { SUPPORTS, PREP_POINTS, DAY_MINUTES } from '../app/src/data.js';
 
 const RUNS = +(process.argv[2] ?? 2000);
 const DT = 0.05;
