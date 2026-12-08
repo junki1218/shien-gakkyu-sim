@@ -60,55 +60,168 @@ export function createWorld(container, kidsData, supportsData) {
   const props = {};
   function buildProp(id, x, z) {
     const g = new THREE.Group(); g.position.set(x,0,z); scene.add(g);
-    const add = (w,h,d,c,px,py,pz,r=.05)=>rbox(w,h,d,c,px,py,pz,r,g);
-    if (id==='schedule') { add(.1,1.3,.1,'#6C5A44',0,.65,0); add(1.25,.85,.1,'#3E73A0',0,1.3,.04,.05);
-      for(let i=0;i<4;i++) add(.24,.24,.04,['#F2D53C','#8CC084','#E58FB1','#5AA9E6'][i], -.42+i*.28,1.3,.1,.03); }
-    if (id==='earmuff') { add(.5,.5,.4,'#C49A66',0,.25,0,.05);
-      const b=new THREE.Mesh(new THREE.TorusGeometry(.16,.055,10,24),mat('#2F3A4E'));
-      b.position.set(0,.62,0); b.rotation.x=Math.PI/2; b.castShadow=true; g.add(b);
-      add(.14,.2,.14,'#2F3A4E',-.17,.56,0,.04); add(.14,.2,.14,'#2F3A4E',.17,.56,0,.04); }
-    if (id==='cooldown') { add(.1,1.15,2.2,'#9AA8B8',-.9,.58,0,.04); add(1.9,1.15,.1,'#9AA8B8',0,.58,-1.1,.04);
-      add(2.2,.04,2.0,'#A6D7AF',0,.02,0,.02);
-      const bean=new THREE.Mesh(new THREE.SphereGeometry(.5,24,16),mat('#6FA3D8'));
-      bean.scale.set(1,.55,1); bean.position.set(.15,.27,-.2); bean.castShadow=true; g.add(bean); }
-    if (id==='timetimer') { add(.1,.9,.1,'#6C5A44',0,.45,0);       // 残り時間が赤い面で見える
-      const d=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.09,24),mat('#F0F3F8'));
-      d.position.set(0,1.0,0); d.rotation.x=Math.PI/2; d.castShadow=true; g.add(d);
-      const w=new THREE.Mesh(new THREE.CircleGeometry(.26,24,0,Math.PI*1.3),mat('#E07A7A'));
-      w.position.set(0,1.0,.06); g.add(w); }
-    if (id==='timer') {                                              // 音で知らせるキッチンタイマー（教師机の上）
-      const b=new THREE.Mesh(new THREE.SphereGeometry(.17,22,16),mat('#F2D53C',.6));
-      b.scale.set(1,.85,.8); b.position.set(0,.86,0); b.castShadow=true; g.add(b);
-      add(.1,.06,.1,'#E07A7A',0,1.02,0,.03);
-      const w=new THREE.Mesh(new THREE.CircleGeometry(.07,20),mat('#FBF7EE'));
-      w.position.set(0,.86,.137); g.add(w); }
-    if (id==='blanket') { add(.72,.24,.52,'#C49A66',0,.12,0,.06);     // かごに、たたんだ毛布
-      add(.64,.12,.46,'#F6E3A8',0,.3,0,.06); add(.6,.1,.42,'#F3D08A',.02,.4,.01,.05); }
-    if (id==='piccard') {                                           // リングでとじた絵カード（教師机の上）
-      [-.3,0,.3].forEach((r,i)=>{ const c=add(.2,.27,.02,'#FBF7EE',-.05+i*.05,.88,i*.012,.02); c.rotation.z=r;
-        const m=add(.09,.09,.01,['#8CC084','#5AA9E6','#F2D53C'][i],-.05+i*.05,.9,i*.012+.015,.01); m.rotation.z=r; });
-      const ring=new THREE.Mesh(new THREE.TorusGeometry(.04,.012,8,16),mat('#9AA8B8'));
-      ring.position.set(-.05,.75,.02); g.add(ring); }
-    if (id==='sticker') { add(.1,1.0,.1,'#6C5A44',0,.5,0);           // シールの台紙
-      add(.72,.5,.05,'#FBF7EE',0,1.15,.04,.04);
-      for(let i=0;i<6;i++){ const c=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.02,18),
-          mat(['#F2D53C','#E58FB1','#8CC084'][i%3]));
-        c.rotation.x=Math.PI/2; c.position.set(-.22+(i%3)*.22,1.25-Math.floor(i/3)*.2,.075); g.add(c); } }
-    if (id==='promise') { add(.1,1.0,.1,'#6C5A44',0,.5,0);           // クリップボードの約束カード
-      add(.52,.7,.05,'#C49A66',0,1.15,.04,.04); add(.42,.56,.02,'#FBF7EE',0,1.13,.07,.02);
-      add(.2,.07,.03,'#9AA8B8',0,1.48,.08,.02);
-      for(let i=0;i<3;i++){ add(.1,.1,.01,['#5AA9E6','#F2D53C','#E58FB1'][i],-.1,1.3-i*.16,.085,.02);
-        const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.015,16),mat('#8CC084'));
-        c.rotation.x=Math.PI/2; c.position.set(.1,1.3-i*.16,.085); g.add(c); } }
-    if (id==='bigbook') { add(.9,.5,.6,'#B38A58',0,.25,0,.05);       // 台の上に、開いた大きな教科書と ふつうの教科書
-      add(.62,.03,.46,'#3E73A0',-.08,.515,0,.02);
-      const l=add(.29,.03,.42,'#FBF7EE',-.23,.545,0,.015); l.rotation.z=.08;
-      const r=add(.29,.03,.42,'#FBF7EE',.07,.545,0,.015); r.rotation.z=-.08;
-      add(.16,.05,.22,'#3E73A0',.34,.53,.08,.02); }
-    if (id==='seat') { add(.95,.07,.62,'#E2BC86',0,.47,0,.035); add(.85,.36,.5,'#B38A58',0,.26,-.02,.06);
-      add(.5,.06,.45,'#7FB2D9',0,.27,-.78,.03); add(.5,.45,.06,'#7FB2D9',0,.5,-1.0,.03); }
-    if (id==='taskbox') { add(1.0,.62,.6,'#C49A66',0,.31,0,.06);
-      add(.8,.3,.5,'#F2D53C',0,.75,0,.05); add(.5,.06,.4,'#FBF7EE',0,.92,0,.02); }
+    const add = (w,h,d,c,px,py,pz,r=.05,p=g)=>rbox(w,h,d,c,px,py,pz,r,p);
+    const put = (geo,c,px,py,pz,rx=0,ry=0,rz=0,p=g,rough=.85) => {
+      const m = new THREE.Mesh(geo, mat(c, rough));
+      m.position.set(px,py,pz); m.rotation.set(rx,ry,rz);
+      m.castShadow = m.receiveShadow = true; p.add(m); return m;
+    };
+
+    if (id==='schedule') {                                          // 縦長の青い掲示板に正方形の絵カード4枚（縦並び）
+      add(.1,.9,.1,'#6C5A44',0,.45,-.06,.04);
+      add(.42,.08,.36,'#6C5A44',0,.04,-.04,.03);
+      const b = new THREE.Group(); b.position.set(0,1.22,0); b.rotation.x = -.12; g.add(b);
+      add(.62,1.28,.09,'#3E73A0',0,0,0,.06,b);
+      const cols = ['#F2D53C','#8CC084','#E58FB1','#5AA9E6'];
+      cols.forEach((col,i)=>{
+        const cy = .42 - i*.28;
+        add(.23,.23,.045,col,0,cy,.06,.03,b);
+        if (i===0) put(new THREE.CylinderGeometry(.055,.055,.02,14),'#FBF7EE',0,cy,.085,Math.PI/2,0,0,b);       // 太陽
+        if (i===1) { add(.06,.09,.02,'#FBF7EE',-.035,cy,.085,.01,b); add(.06,.09,.02,'#FBF7EE',.035,cy,.085,.01,b); } // 本
+        if (i===2) { const p=add(.04,.13,.02,'#FBF7EE',0,cy,.085,.01,b); p.rotation.z=-.55; }                    // えんぴつ
+        if (i===3) put(new THREE.CylinderGeometry(.065,.045,.04,14),'#FBF7EE',0,cy-.01,.085,Math.PI/2,0,0,b);    // 給食の器
+      });
+    }
+    if (id==='earmuff') {                                           // 子ども用の丸いイヤーマフ（立てて見やすく）
+      const em = new THREE.Group(); em.position.set(-.12,0,0); g.add(em);
+      add(.56,.44,.44,'#C49A66',0,.22,0,.05,em);
+      const h = new THREE.Group(); h.position.set(0,.46,0); h.rotation.y = .28; em.add(h);
+      // 太いヘッドバンド（紺＋内側に水色の差し色）
+      put(new THREE.TorusGeometry(.21,.052,12,24,Math.PI),'#2F3A4E',0,.20,0,0,0,0,h);
+      put(new THREE.TorusGeometry(.185,.028,10,20,Math.PI),'#5AA9E6',0,.20,.01,0,0,0,h);
+      // 左右の丸いカップ（紺の外殻＋水色のクッション）
+      [-1,1].forEach(s=>{
+        const cup = put(new THREE.SphereGeometry(.125,18,14),'#2F3A4E',s*.22,.15,0,0,0,0,h);
+        cup.scale.set(.68,1.12,.95);
+        const pad = put(new THREE.TorusGeometry(.095,.036,10,20),'#5AA9E6',s*.17,.15,0,0,Math.PI/2,0,h);
+        pad.scale.set(.95,1.15,1);
+      });
+    }
+    if (id==='cooldown') {                                          // 低いついたて2枚＋緑マット＋青いビーズクッション（入口広め）
+      add(.11,1.12,2.15,'#9AA8B8',-.92,.56,-.02,.05);
+      add(1.92,1.12,.11,'#9AA8B8',0,.56,-1.08,.05);
+      add(2.05,.07,1.95,'#A6D7AF',.06,.035,-.04,.04);
+      const bean = put(new THREE.SphereGeometry(.52,24,18),'#6FA3D8',.16,.30,-.18);
+      bean.scale.set(1.06,.56,1.02);
+      const dent = put(new THREE.CylinderGeometry(.22,.22,.06,18),'#5C92C9',.16,.56,-.18);
+      dent.castShadow = false;
+    }
+    if (id==='timetimer') {                                         // 四角い卓上ビジュアルタイマー（赤い3/4扇形・数字なし）
+      const tt = new THREE.Group(); tt.position.set(-.18,0,-.05); g.add(tt);
+      add(.48,.46,.42,'#C49A66',0,.23,0,.05,tt);
+      const body = new THREE.Group(); body.position.set(0,.78,0); body.rotation.set(-.16,.24,0); tt.add(body);
+      add(.62,.62,.16,'#B8C5D6',0,0,0,.09,body);                    // クールグレー外枠
+      add(.50,.50,.04,'#F0F3F8',0,0,.07,.05,body);                  // オフホワイト文字盤
+      const wedge = new THREE.Mesh(new THREE.CircleGeometry(.205,28,Math.PI/2,Math.PI*1.5), mat('#E07A7A',.8));
+      wedge.position.set(0,0,.095); body.add(wedge);                // 赤い3/4扇形
+      put(new THREE.CylinderGeometry(.045,.045,.045,16),'#8F9EB2',0,0,.105,Math.PI/2,0,0,body); // 中央ノブ
+      for (let i=0;i<12;i++) {                                      // 短い目盛り（数字なし）
+        const a = i*Math.PI/6;
+        const tk = add(.016,.042,.012,'#8F9EB2',Math.sin(a)*.215,Math.cos(a)*.215,.094,.005,body);
+        tk.rotation.z = -a;
+      }
+    }
+    if (id==='timer') {                                             // 音で知らせる丸い黄色キッチンタイマー（ベル付き・教師机の上）
+      const tm = new THREE.Group(); tm.position.set(.06,.92,0); tm.rotation.set(-.18,.08,0); g.add(tm);
+      put(new THREE.CylinderGeometry(.21,.21,.13,26),'#F2D53C',0,0,0,Math.PI/2,0,0,tm,.72); // 丸い黄色本体
+      put(new THREE.CylinderGeometry(.065,.075,.075,18),'#F2A541',0,.23,0,0,0,0,tm,.72);    // 上の大きなオレンジボタン
+      add(.22,.11,.025,'#9EAFA4',0,-.01,.062,.018,tm);              // 無地の表示窓（数字なし）
+      // 右上の小さなベル＋音の弧2本
+      const bell = new THREE.Group(); bell.position.set(.17,.17,.02); bell.rotation.z = -.45; tm.add(bell);
+      put(new THREE.ConeGeometry(.065,.095,16),'#F2A541',0,.01,0,0,0,0,bell,.72);
+      put(new THREE.SphereGeometry(.024,10,8),'#E08928',0,-.04,0,0,0,0,bell,.72);
+      put(new THREE.TorusGeometry(.085,.011,8,14,Math.PI*.55),'#F2A541',.03,.04,0,0,0,-.35,bell,.72);
+      put(new THREE.TorusGeometry(.125,.011,8,14,Math.PI*.55),'#F2A541',.03,.04,0,0,0,-.35,bell,.72);
+    }
+    if (id==='blanket') {                                           // たたんだふわふわのうすい黄色の毛布（ボタンに隠れない位置へ微調整）
+      const bl = new THREE.Group(); bl.position.set(.38,0,-.42); bl.rotation.y = -.28; g.add(bl);
+      add(.68,.12,.52,'#C49A66',0,.06,0,.04,bl);                    // 低いトレイ
+      add(.64,.13,.48,'#F6E3A8',0,.17,0,.06,bl);                    // 3層の丸くたたんだ毛布
+      add(.62,.13,.46,'#F2D890',.01,.28,0,.06,bl);
+      add(.60,.12,.44,'#F6E3A8',-.01,.38,0,.06,bl);
+    }
+    if (id==='piccard') {                                           // リングでとじた扇形の絵カード束（教師机の左端・立てて見やすく）
+      const pc = new THREE.Group(); pc.position.set(-.08,.90,.02); pc.rotation.set(-.22,.18,0); g.add(pc);
+      [-.32,0,.32].forEach((rot,i)=>{
+        const c = new THREE.Group(); c.position.set((i-1)*.045,0,(i-1)*.025); c.rotation.z = -rot; pc.add(c);
+        add(.28,.34,.024,'#5AA9E6',0,0,0,.025,c);                   // 水色のふち
+        add(.22,.28,.028,'#FBF7EE',0,0,.003,.018,c);                // クリーム白カード面
+        if (i===2) {                                                // 一番前にシンプルな青いコップ記号
+          add(.09,.10,.015,'#5AA9E6',-.01,-.01,.02,.015,c);
+          put(new THREE.TorusGeometry(.032,.011,8,14,Math.PI),'#5AA9E6',.04,-.01,.02,0,0,-Math.PI/2,c);
+        }
+      });
+      put(new THREE.TorusGeometry(.065,.018,10,20),'#8E9AAB',-.12,.14,.04,0,.25,0,pc,.65); // グレーのリング
+    }
+    if (id==='sticker') {                                           // シール台紙（クリーム台紙＋ベージュ枠＋丸シール6枚＋1枚めくれ）
+      add(.09,.82,.09,'#6C5A44',0,.41,-.05,.03);
+      const st = new THREE.Group(); st.position.set(0,1.12,0); st.rotation.x = -.12; g.add(st);
+      add(.56,.74,.06,'#C9B99F',0,0,0,.05,st);                      // ベージュ外枠
+      add(.48,.66,.04,'#F4EFE4',0,0,.025,.04,st);                   // クリーム台紙
+      const scols = ['#F2D53C','#E58FB1','#E58FB1','#8CC084','#F2D53C','#E58FB1'];
+      scols.forEach((col,i)=>{
+        const sx = (i%2===0 ? -.11 : .11), sy = .19 - Math.floor(i/2)*.19;
+        const m = put(new THREE.CylinderGeometry(.075,.075,.022,18),col,sx,sy,.055,Math.PI/2,0,0,st);
+        if (i===5) { m.rotation.x = Math.PI/2 - .28; m.position.z = .072; } // 右下1枚が少しめくれている
+        put(new THREE.SphereGeometry(.024,10,8),'#FBF7EE',sx,sy,.068,0,0,0,st);
+      });
+    }
+    if (id==='promise') {                                           // クリップボードの約束カード（ハルトの頭と重ならない位置へ微調整）
+      const pr = new THREE.Group(); pr.position.set(-.58,0,-.52); g.add(pr);
+      add(.09,.82,.09,'#6C5A44',0,.41,-.05,.03,pr);
+      const bd = new THREE.Group(); bd.position.set(0,1.14,0); bd.rotation.set(-.12,.16,0); pr.add(bd);
+      add(.56,.74,.06,'#C49A66',0,0,0,.045,bd);                     // 木のクリップボード
+      add(.44,.58,.03,'#FBF7EE',0,-.02,.035,.02,bd);                // 白カード
+      add(.22,.08,.045,'#9AA8B8',0,.34,.05,.02,bd);                 // 上部クリップ
+      ['#E88F7A','#F2D53C','#E58FB1'].forEach((col,i)=>{
+        const py = .15 - i*.17;
+        add(.10,.10,.018,col,-.10,py,.055,.02,bd);                  // 左：約束の絵記号
+        put(new THREE.CylinderGeometry(.055,.055,.018,16),'#8CC084',.10,py,.055,Math.PI/2,0,0,bd); // 右：緑丸チェック
+        add(.045,.016,.012,'#FBF7EE',.10,py,.066,.004,bd);
+      });
+    }
+    if (id==='bigbook') {                                           // 大きな開いた拡大教科書＋となりに小さな開いた教科書
+      const bb = new THREE.Group(); bb.position.set(-.38,0,-.22); g.add(bb);
+      add(.98,.46,.62,'#B38A58',0,.23,0,.05,bb);                    // 台
+      // 大きな拡大教科書（左）
+      const big = new THREE.Group(); big.position.set(-.14,.47,-.02); big.rotation.set(.18,.08,0); bb.add(big);
+      add(.58,.03,.44,'#3E73A0',0,0,0,.02,big);
+      const bl = add(.26,.03,.40,'#FBF7EE',-.14,.025,0,.015,big); bl.rotation.z = .07;
+      const br = add(.26,.03,.40,'#FBF7EE', .14,.025,0,.015,big); br.rotation.z = -.07;
+      // ページ上の太い灰色線＋緑の木と黄色の太陽（文字なし）
+      for (let i=0;i<3;i++) add(.18,.012,.024,'#9AA4B0',-.14,.045,-.12+i*.055,.005,big);
+      add(.10,.014,.09,'#8CC084',-.16,.046,.08,.015,big);
+      put(new THREE.CylinderGeometry(.032,.032,.014,12),'#F2D53C',-.08,.046,.07,0,0,0,big);
+      for (let i=0;i<5;i++) add(.18,.012,.024,'#9AA4B0',.14,.045,-.12+i*.058,.005,big);
+      // となりの小さなふつうの教科書（右）
+      const sm = new THREE.Group(); sm.position.set(.30,.48,.08); sm.rotation.set(.18,-.12,0); bb.add(sm);
+      add(.28,.025,.22,'#3E73A0',0,0,0,.015,sm);
+      const sl = add(.125,.022,.19,'#FBF7EE',-.065,.02,0,.01,sm); sl.rotation.z = .07;
+      const sr = add(.125,.022,.19,'#FBF7EE', .065,.02,0,.01,sm); sr.rotation.z = -.07;
+      for (let i=0;i<4;i++) {
+        add(.08,.008,.012,'#A6B0BC',-.065,.034,-.055+i*.036,.004,sm);
+        add(.08,.008,.012,'#A6B0BC', .065,.034,-.055+i*.036,.004,sm);
+      }
+    }
+    if (id==='seat') {                                              // 水色の低いついたて＋子ども用の机といす1組
+      add(.09,.98,1.15,'#7FB2D9',-.62,.49,-.22,.04);                // 視覚刺激を遮る水色のついたて（左側）
+      add(.95,.07,.62,'#E2BC86',0,.47,0,.035); add(.85,.36,.5,'#B38A58',0,.26,-.02,.06);
+      add(.5,.06,.45,'#7FB2D9',0,.27,-.78,.03); add(.5,.45,.06,'#7FB2D9',0,.5,-1.0,.03);
+    }
+    if (id==='taskbox') {                                           // 開いた木のかご＋少量の色分け課題カードとブロック
+      const tb = new THREE.Group(); tb.position.set(-.18,0,-.18); g.add(tb);
+      add(.86,.08,.62,'#C49A66',0,.04,0,.03,tb);                    // 底板
+      add(.86,.44,.07,'#C49A66',0,.26,-.28,.03,tb);                 // 奥壁
+      add(.86,.44,.07,'#C49A66',0,.26, .28,.03,tb);                 // 手前壁
+      add(.07,.44,.62,'#C49A66',-.40,.26,0,.03,tb);                 // 左壁
+      add(.07,.44,.62,'#C49A66', .40,.26,0,.03,tb);                 // 右壁
+      // 中身：少量の色分け課題カード2枚＋小さなブロック3個
+      const c1 = add(.28,.34,.04,'#F2D53C',-.17,.30,.04,.02,tb); c1.rotation.x = -.25;
+      const c2 = add(.28,.36,.04,'#5AA9E6',-.11,.33,-.06,.02,tb); c2.rotation.x = -.22;
+      add(.16,.16,.16,'#8CC084',.16,.16,-.06,.03,tb);
+      add(.15,.15,.15,'#E58FB1',.22,.15,.11,.03,tb);
+      add(.13,.13,.13,'#F2D53C',.06,.14,.14,.025,tb);
+    }
     g.visible = false; props[id] = g; return g;
   }
   supportsData.forEach(s => buildProp(s.id, s.spot[0], s.spot[1]));
