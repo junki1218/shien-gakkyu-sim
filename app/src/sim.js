@@ -14,6 +14,7 @@ export function createSim() {
     clock: 0,               // 開始からの分
     speed: 1,               // 0=一時停止 1=ふつう 2=2倍速
     skipTo: 0,              // 「〇分かかる対応」で早送りする先
+    skipFrom: 0,            // その早送りが始まった時刻（「遅れた」印は、このあいだに時刻が来たできごとだけ）
     stamina: STAMINA_MAX,   // 先生の体力
     placed: [],
     // 始まりの安心感は、毎回少しずつ違う。
@@ -74,9 +75,11 @@ export function createSim() {
       else if (!k.kouryu && k.status === '' && r.to - s.clock >= KOURYU_MIN_LEFT) { k.kouryu = true; k.mark = markOf(k); }
     }
   }
+  // 2人のできごとで、その子が教室の席にいるか。ふさぎ込んでいる子は席にいる。
+  // 交流学級の子はここまで来ない（awayFromRoom で先に「出さない」と決まる）
+  const inPlace = k => !!k && !['away','panic','parked','out','cool'].includes(k.status);
   // 台本のできごとの子が、そのできごとの時刻（at）に交流学級へ行っている予定だったか。いま行っている子も含む。
   // 出すのが遅れて戻ったあとになった／落ち着くのを待って出るのが遅れた、でも、予定の時刻で決める
-  const inPlace = k => !!k && !k.kouryu && !['away','panic','parked','out'].includes(k.status);
   const awayFromRoom = e => [].concat(e.who).some(id => {
     if (kid(id)?.kouryu) return true;
     const r = KOURYU.find(x => x.who === id);
@@ -297,10 +300,11 @@ export function createSim() {
     const before = s.clock;
     s.clock = Math.min(DAY_MINUTES, s.clock + dt);
     updateKouryu();
-    // 他の子に対応していたあいだに時刻を過ぎたできごとは、出すときに「遅れた」印を付ける
+    // 他の子に対応していたあいだ（この早送りのあいだ）に時刻が来たできごとは、出すときに「遅れた」印を付ける。
+    // 2人がそろわずに待っていた、早送りより前からのできごとには付けない
     if (wasSkipping)
       for (const e of EVENTS)
-        if (!s.fired.includes(e.id) && !s.late.includes(e.id) && e.at < s.clock) s.late.push(e.id);
+        if (!s.fired.includes(e.id) && !s.late.includes(e.id) && e.at > s.skipFrom && e.at < s.clock) s.late.push(e.id);
     drift(s.clock - before);                                      // 1日の終わりで止めたぶんは進めない
     if (s.phase !== 'play') return;                               // escalate でゲームオーバーになった
     if (skipping()) return;                                       // 早送り中はイベントを出さない
@@ -326,10 +330,11 @@ export function createSim() {
       // 前提の支援を置いていない（requires）／交流学級に行っている子のできごとは、出さずに出したことにする
       if (due.requires && !has(due.requires)) { s.fired.push(due.id); continue; }
       if (awayFromRoom(due)) { s.fired.push(due.id); continue; }
-      // 2人のできごとは、2人とも教室の席にいるときだけ出す。そろわないまま その時間が終わったら、あきらめる
-      if (Array.isArray(due.who) && due.who.some(id => !inPlace(kid(id)))) {
-        if (s.clock >= segAt(due.at).to) s.fired.push(due.id);
-        continue;
+      // 2人のできごとは、その時間が終わったら（そろっていても）あきらめる。
+      // 時間内でも、2人とも教室の席にいるときだけ出す。そろうまで待つ
+      if (Array.isArray(due.who)) {
+        if (s.clock >= segAt(due.at).to) { s.fired.push(due.id); continue; }
+        if (due.who.some(id => !inPlace(kid(id)))) continue;
       }
       s.fired.push(due.id);
       if (fire(s.late.includes(due.id) ? { ...due, late:true } : due)) return;
@@ -385,9 +390,14 @@ export function createSim() {
     // 2人のできごと：eff が { sou:{calm,engage}, haruto:{…} } なら子ごと。{calm,engage} なら2人とも同じ。
     // 子ごとの形で名前の無い子は、そのできごとの当事者でも まわりの子と同じ扱い（その手が1人に向いた手のとき）
     const whos = e.whos ?? [e.who];
-    const effOf = id => c.eff.calm !== undefined || c.eff.engage !== undefined ? c.eff : c.eff[id] ?? null;
+    // 1人のできごとでも、当事者でない子の名前があれば、その子にだけ別に効く（N8 のタイマーが鳴ってメイがつらくなる）。
+    // その子が教室にいなければ効かない
+    const flat = c.eff.calm !== undefined || c.eff.engage !== undefined;
+    const effOf = id => flat ? c.eff : c.eff[id] ?? null;
+    const extra = flat ? [] : Object.keys(c.eff).filter(id => !whos.includes(id) && kid(id)
+                                                         && !['out','parked'].includes(kid(id).status) && !kid(id).kouryu);
     const deltas = [];
-    for (const id of whos) {
+    for (const id of [...whos, ...extra]) {
       const ef = effOf(id); if (!ef) continue;
       let dc = (ef.calm ?? 0) * ((ef.calm ?? 0) > 0 ? f : 1);
       if (e.late && dc < 0) dc *= LATE_MULT;   // 対応が遅れたぶん、下がりが大きい
@@ -416,8 +426,11 @@ export function createSim() {
       }
     } else if (c.cool) {                       // クールダウンスペースへ送る
       sendCool(target, min);
-    } else if (c.back) {                       // 休みを切り上げて席に戻す
-      target.status = ''; target.coolUntil = 0; target.coolAt = s.clock;
+    } else if (c.back) {                       // 休みを切り上げて席に戻す（2人のできごとなら、戻る必要のある子みんな）
+      for (const id of whos) {
+        const k = kid(id);
+        if (['cool','away','withdraw'].includes(k.status)) { k.status = ''; k.coolUntil = 0; k.coolAt = s.clock; }
+      }
     } else {
       for (const id of whos) {                 // 席に戻れた／顔を上げた
         const k = kid(id);
@@ -434,7 +447,8 @@ export function createSim() {
                  text: c.cool ? `${c.text}（${min}分）` : c.text,
                  kind:c.kind, min:c.min ?? 0,
                  cool: !!c.cool, mins: c.cool ? min : 0,
-                 dc:Math.round(dc), de:Math.round(de), st:Math.round(cost) });
+                 dc:Math.round(dc), de:Math.round(de), st:Math.round(cost),
+                 deltas: deltas.map(d => ({ id:d.id, who:d.name, dc:Math.round(d.dc), de:Math.round(d.de) })) });
     s.ev.choice = { ...c, res, dc, de, deltas, cost:Math.round(cost), mins:min };
     s.ev.stage = 'res';
   }
@@ -445,7 +459,7 @@ export function createSim() {
     // 交流学級へ出るきっかけのできごと（KOURYU の after）を閉じた。出るのは今（leave があれば その分あと）
     for (const r of KOURYU)
       if (r.after && r.after === s.ev?.event.id) s.leaveAt[r.who] = s.clock + (c?.leave ?? 0);
-    if (c?.min) s.skipTo = Math.min(DAY_MINUTES, s.clock + c.min);
+    if (c?.min) { s.skipFrom = s.clock; s.skipTo = Math.min(DAY_MINUTES, s.clock + c.min); }
     s.ev = null;
     if (s.clock >= DAY_MINUTES) finish();
     // 一時停止していた人は、対応が終わっても止まったままでいたい。勝手に動かさない。

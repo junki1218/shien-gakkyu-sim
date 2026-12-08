@@ -1,6 +1,7 @@
 import { createSim } from '../app/src/sim.js';
 import { EVENTS, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN, AWAY_RECALL, LATE_MULT,
-         HARM_PER_MIN, YELLOW_BELOW, PINK_FROM, PRETALK_EVENTS, LUNCH_HEAL } from '../app/src/data.js';
+         HARM_PER_MIN, YELLOW_BELOW, PINK_FROM, PRETALK_EVENTS, LUNCH_HEAL,
+         SUPPORTS, KIDS, TIMETABLE, DAY_MINUTES } from '../app/src/data.js';
 const DT = 0.05 / 1.4;   // 1回で ゲーム内0.05分（ふつうの速さ 1.4分/秒）
 let ng = 0;
 const ok = (n,c,x='') => { console.log((c?'  OK  ':'  NG  ')+n+(x?'   '+x:'')); if(!c) ng++; };
@@ -517,19 +518,18 @@ withEvents([{ id:'T5', at:100, ...plain('haruto', '検査E') }], () => {
   mins(sim, 21);
   ok('125分で戻る', h.kouryu === false && sim.s.clock >= 125, `${sim.s.clock.toFixed(1)} ${h.kouryu}`);
 });
-withEvents([{ id:'N16', at:313, who:'yui', title:'検査N16', text:'検査用', choices:[
-  { needs:null, kind:'onsite', st:1, text:'あとで いく', leave:5, eff:{calm:1,engage:0}, cls:{calm:0,engage:0}, res:'r' }] }], () => {
-  const sim = testDay([], 313);
+{                                                         // 台本の N16（絵カードの手に leave:5）
+  const sim = testDay(['piccard'], 313);
   sim.s.fired = sim.s.fired.filter(id => id !== 'N16');      // testDay は T で始まらない id を出したことにするので戻す
   const e = untilEv(sim);
-  ok('N16 が出る', e?.title === '検査N16', e?.title);
-  sim.choose(0); sim.resume();
+  ok('N16 が出る', e?.id === 'N16', e?.id);
+  sim.choose(e.choices.findIndex(c => c.leave === 5)); sim.resume();
   const y = sim.kid('yui'), at = sim.s.clock;
   mins(sim, 4); sim.s.kids.forEach(k => { if (!k.kouryu) k.calm = 80; });
   ok('leave:5 なら 5分たつまでは教室にいる', y.kouryu === false, `${(sim.s.clock - at).toFixed(1)}分 ${y.kouryu}`);
   mins(sim, 1.5);
   ok('5分たつと 交流学級へ', y.kouryu === true);
-});
+}
 {
   const sim = fresh();                                   // N16 が無い回
   sim.s.kids.forEach(k => { k.calm = 80; });
@@ -609,7 +609,7 @@ console.log('\n㉒ 話しかけられるのは黄色の枠の子だけ／支援�
     const sim = at([], YELLOW_BELOW - 5);
     ok('黄色の枠の子には話しかけられる', sim.callOn('kei') && sim.s.phase === 'event');
     const e = sim.s.ev.event;
-    ok('その子の C-* が出る（いまは仮置き）', e.id === 'C-kei' && !e.text.includes('{name}'), `${e.id} ${e.text}`);
+    ok('その子の C-* が出る', e.id === 'C-kei' && !e.text.includes('{name}'), `${e.id} ${e.text}`);
     const can = e.choices.filter(c => c.kind !== 'bad' && sim.canPick(c));
     ok('支援が無いと、選べる手は時間がかかるものだけ', can.length > 0 && can.every(c => c.min > 0), can.map(c => c.min).join(','));
     const t0 = sim.s.clock;
@@ -622,7 +622,8 @@ console.log('\n㉒ 話しかけられるのは黄色の枠の子だけ／支援�
     const e = sim.s.ev.event;
     const pv = e.choices.find(c => c.needs === 'taskbox');
     const site = e.choices.find(c => c.kind === 'onsite');
-    ok('支援を置いていれば、短い時間で大きく戻る手がある', !!pv && sim.canPick(pv) && !pv.min && pv.eff.calm > site.eff.calm);
+    ok('支援を置いていれば、短い時間で大きく戻る手がある', !!pv && sim.canPick(pv) && !pv.min
+       && pv.eff.calm + pv.eff.engage > site.eff.calm + site.eff.engage);
     sim.choose(e.choices.indexOf(pv)); sim.resume();
     ok('…選んでも早送りにならない', !sim.skipping() && sim.s.phase === 'play');
   }
@@ -679,6 +680,62 @@ console.log('\n㉓ 2人のできごと（両方そろったときだけ出す／
   });
 }
 
+console.log('\n㉓b 2人のできごと（3回目のレビュー）');
+{
+  const two = { id:'T9', at:60, who:['kei','rin'], title:'{name1}と{name2}', text:'検査用', choices:[
+    { needs:null, kind:'onsite', st:1, text:'2人に声をかける', eff:{calm:2,engage:0}, cls:{calm:0,engage:0}, res:'r' },
+    { needs:null, kind:'onsite', st:1, text:'2人とも席に戻す', back:true, eff:{calm:2,engage:0}, cls:{calm:0,engage:0}, res:'r' }] };
+  const run = (sim, until) => { let g = 0; while (sim.s.phase === 'play' && sim.s.clock < until && g++ < 200000) sim.tick(DT); };
+  withEvents([two], () => {
+    {
+      const sim = testDay([], 60);
+      const rin = sim.kid('rin'); rin.status = 'cool'; rin.coolUntil = 63; rin.calm = 80;
+      run(sim, 62);
+      ok('1人がクールダウンにいれば出ない', sim.s.phase === 'play' && !sim.s.fired.includes('T9'), sim.s.ev?.event.id);
+      const e = untilEv(sim);
+      ok('…休みが終わって席に戻ったら出る', e?.id === 'T9' && sim.s.clock >= 63, `${e?.id} ${sim.s.clock.toFixed(1)}`);
+    }
+    {
+      const sim = testDay([], 60);
+      sim.kid('rin').status = 'withdraw'; sim.kid('rin').calm = 35;
+      const e = untilEv(sim);
+      ok('ふさぎ込んでいる子は席にいるので出る', e?.id === 'T9', e?.id);
+      sim.kid('kei').status = 'withdraw'; sim.kid('kei').calm = 35;
+      sim.choose(1);
+      ok('back は、戻る必要のある2人ともに効く', !sim.kid('kei').status && !sim.kid('rin').status,
+         `${sim.kid('kei').status} ${sim.kid('rin').status}`);
+      const l = sim.s.log.at(-1);
+      ok('記録に子ごとの動きが残る', l.deltas?.length === 2 && l.deltas.map(d => d.id).join() === 'kei,rin', JSON.stringify(l.deltas));
+    }
+    {
+      const sim = testDay([], 60);
+      const rin = sim.kid('rin'); rin.status = 'away'; rin.calm = 40; rin.calledAt = 1e9;
+      run(sim, 62);
+      rin.status = ''; rin.calm = 80;
+      const kei = sim.kid('kei'); kei.calm = YELLOW_BELOW - 5;
+      sim.callOn('kei');
+      sim.choose(sim.s.ev.event.choices.findIndex(c => c.min && sim.canPick(c))); sim.resume();
+      const e = untilEv(sim);
+      ok('そろうのを待っていたできごとには、あとの早送りで「遅れた」印が付かない', e?.id === 'T9' && !e.late, `${e?.id} late=${e?.late}`);
+    }
+    {
+      const sim = testDay([], 60);
+      sim.s.clock = 85.5;
+      sim.tick(DT);
+      ok('その時間が終わっていれば、2人そろっていても出さずにあきらめる', sim.s.phase === 'play' && sim.s.fired.includes('T9'), sim.s.ev?.event.id);
+    }
+  });
+  withEvents([{ id:'T10', at:100, who:['haruto','kei'], title:'検査', text:'検査用', choices:[
+    { needs:null, kind:'onsite', st:1, text:'声をかける', eff:{calm:2,engage:0}, cls:{calm:0,engage:0}, res:'r' }] }], () => {
+    const sim = testDay([], 100);
+    let g = 0; while (sim.s.phase === 'play' && sim.s.clock < 101 && g++ < 40000) { sim.tick(DT); sim.s.kids.forEach(k => { if (!k.kouryu) k.calm = 80; }); }
+    ok('1人が交流学級の時間なら、待たずに出さない（I-03 が先）', sim.s.phase === 'play' && sim.s.fired.includes('T10'), sim.s.ev?.event.id);
+  });
+  ok('台本の2人のできごとに、クールダウンへ送る手は無い',
+     !EVENTS.some(e => Array.isArray(e.who) && e.choices.some(c => c.cool)),
+     EVENTS.filter(e => Array.isArray(e.who) && e.choices.some(c => c.cool)).map(e => e.id).join(','));
+}
+
 console.log('\n㉔ 給食の時間は、席にいる子が少しずつ戻る');
 {
   const d = (at, status) => {
@@ -693,6 +750,58 @@ console.log('\n㉔ 給食の時間は、席にいる子が少しずつ戻る');
      Math.abs((lc - cc) - LUNCH_HEAL * 5) < 1e-6 && Math.abs((le - ce) - LUNCH_HEAL * 5) < 1e-6, `${(lc - cc).toFixed(2)} ${(le - ce).toFixed(2)}`);
   const [wl] = d(225, 'withdraw'), [wc] = d(200, 'withdraw');
   ok('崩れている子（ふさぎ込み）には効かない', Math.abs(wl - wc) < 1e-6, `${wl.toFixed(2)} ${wc.toFixed(2)}`);
+}
+
+console.log('\n㉕ 台本のデータ（流し込んだ28件と C-*）');
+{
+  const sup = new Set(SUPPORTS.map(x => x.id)), kids = new Set(KIDS.map(k => k.id));
+  const ids = EVENTS.map(e => e.id);
+  ok('できごとの id は重ならない', new Set(ids).size === ids.length, ids.filter((x, i) => ids.indexOf(x) !== i).join(','));
+  ok('at は1日の中', EVENTS.every(e => Number.isInteger(e.at) && e.at >= 0 && e.at < DAY_MINUTES),
+     EVENTS.filter(e => !(e.at >= 0 && e.at < DAY_MINUTES)).map(e => e.id).join(','));
+  ok('who は実在の子（2人のできごとも）', EVENTS.every(e => [].concat(e.who).every(id => kids.has(id)))
+     && PRETALK_EVENTS.every(p => kids.has(p.who)));
+  const allChoices = [...EVENTS.flatMap(e => e.choices.map(c => [e.id, c])),
+                      ...PRETALK_EVENTS.flatMap(p => [...p.choices, ...(p.gym?.choices ?? [])].map(c => [p.id, c]))];
+  const badNeeds = allChoices.filter(([, c]) => c.needs && !sup.has(c.needs)).map(([id, c]) => `${id}:${c.needs}`);
+  ok('needs はどれも実在の支援', !badNeeds.length, badNeeds.join(','));
+  ok('requires はどれも実在の支援', EVENTS.every(e => !e.requires || sup.has(e.requires)));
+  ok('N17 は拡大教科書を置いた回だけ（requires）', EVENTS.find(e => e.id === 'N17')?.requires === 'bigbook');
+  ok('N16 に leave:5 の手がある', EVENTS.find(e => e.id === 'N16')?.choices.some(c => c.leave === 5));
+  ok('どのできごとにも、何も置いていなくても押せる手がある（fire が捨てない）',
+     EVENTS.every(e => e.choices.some(c => !c.needs && !c.cool)), EVENTS.filter(e => !e.choices.some(c => !c.needs && !c.cool)).map(e => e.id).join(','));
+  // 台本のできごとは where で手を落とさないので、書いた時刻に使える支援だけを使っていること
+  const seg = t => TIMETABLE.find(x => t >= x.from && t < x.to) ?? TIMETABLE.at(-1);
+  const usable = (id, kind) => { const w = SUPPORTS.find(x => x.id === id).where;
+    return w === 'any' || (w === 'class' ? kind !== 'pe' : kind === 'study' || kind === 'craft'); };
+  const off = EVENTS.flatMap(e => e.choices.filter(c => c.needs && !usable(c.needs, seg(e.at).kind)).map(c => `${e.id}:${c.needs}`));
+  ok('台本のできごとの needs は、その時刻に使える支援だけ（where）', !off.length, off.join(','));
+  const gymOff = PRETALK_EVENTS.flatMap(p => (p.gym?.choices ?? []).filter(c => c.needs && !usable(c.needs, 'pe')).map(c => `${p.id}:${c.needs}`));
+  ok('C-* の体育館版は、体育館で使える支援だけ', !gymOff.length, gymOff.join(','));
+  ok('C-* は6人ぶん、ぜんぶ体育館版つき', PRETALK_EVENTS.length === 6 && PRETALK_EVENTS.every(p => p.gym?.choices?.length)
+     && new Set(PRETALK_EVENTS.map(p => p.who)).size === 6);
+  // I2-02：何も置いていない回に、押せる手が2つ以上（うち1つは bad）。where で隠れる手を引いたあとで数える
+  const short = [];
+  for (const p of PRETALK_EVENTS)
+    for (const at of [10, 60, 150, 240, 280, 330, 360]) {          // とうこう・学習・ずこう・給食・体育・6こくご・帰りの会
+      const sim = fresh();
+      sim.s.kids.forEach(k => { k.calm = 80; });
+      sim.s.clock = at; sim.kid(p.who).calm = YELLOW_BELOW - 5;
+      if (!sim.callOn(p.who)) { short.push(`${p.who}@${at}:出ない`); continue; }
+      const can = sim.s.ev.event.choices.filter(c => sim.canPick(c));
+      if (can.length < 2 || !can.some(c => c.kind === 'bad')) short.push(`${p.who}@${at}:${can.length}`);
+    }
+  ok('C-* は何も置いていない回でも、押せる手が2つ以上（うち1つは bad）（I2-02）', !short.length, short.join(' '));
+  {                                                       // N8：タイマーを鳴らすと、当事者でないメイにだけ別に効く
+    const sim = testDay(['timer'], 205);
+    sim.s.fired = sim.s.fired.filter(id => id !== 'N8');
+    const e = untilEv(sim);
+    const m0 = sim.kid('mei').calm, k0 = sim.kid('kei').calm;
+    sim.choose(e.choices.findIndex(c => c.needs === 'timer' && c.kind === 'prevent'));
+    ok('N8 のタイマーの手：メイだけ安心感が下がる（まわりの波及とは別）', e?.id === 'N8' && sim.kid('mei').calm < m0 - 5
+       && sim.kid('kei').calm === k0 && sim.s.ev.choice.deltas.map(d => d.id).join() === 'rin,mei',
+       `${(sim.kid('mei').calm - m0).toFixed(1)} ${(sim.kid('kei').calm - k0).toFixed(1)}`);
+  }
 }
 
 console.log(ng ? `\n${ng}件 NG` : '\nぜんぶ OK');
