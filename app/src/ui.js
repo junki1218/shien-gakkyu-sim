@@ -1,11 +1,12 @@
 // 画面（上部バー・右パネル・セリフ欄・結果）
 import { KIDS, SUPPORTS, TIMETABLE, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED,
-         START_HOUR, START_MIN, OOGOMA } from './data.js';
+         START_HOUR, START_MIN, OOGOMA, CARDS_READY, TRAIT_LABEL } from './data.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const o = document.createElement(tag); if (cls) o.className = cls; if (html != null) o.innerHTML = html; return o; };
-const MK = { focus:'\u266a', stop:'\u2026', lost:'?', hard:'!', rest:'z',
-             away:'\u2192', down:'\u25bc', panic:'!!', out:'\u2015' };
+// 崩れた状態だけ記号を出す。安心感の高い・低いは札の枠（黄色・ピンク）と小さな言葉で出す
+const MK = { rest:'z', away:'\u2192', down:'\u25bc', panic:'!!', out:'\u2015' };
+const RING_WORD = { yellow:'ようすを見て', pink:'おちついている' };
 const STATE = { away:'離席中', withdraw:'ふさぎ込み', panic:'パニック',
                 cool:'クールダウン中', parked:'クールダウン（終わりまで）', out:'別室' };
 
@@ -28,22 +29,51 @@ function loadFace(key, cb) {
   };
   im.src = `assets/faces/face_${key}.png`;
 }
+// ---- 支援カードの絵 ----
+// CARDS_READY のときだけ、assets/cards/ の絵を1枚ずつ1回だけ読む。無かった絵は false を覚えて、二度と取りに行かない。
+// 読めていない絵は、名前の頭文字の丸で代わりに描く（同じ頭文字の支援があるので、色も変える）。
+const cardImg = {};                       // id → Image（読めた）| null（読み込み中）| false（無い）
+const INI_COLOR = ['#5AA9E6','#8CC084','#E58FB1','#F2A541','#9AA8B8','#C9A0DC',
+                   '#E07A7A','#6FA3D8','#D9A441','#5FAE6E','#B88A5A','#3E73A0'];
+const supportOf = id => SUPPORTS.find(x => x.id === id);
+export function cardPic(id, cls = '') {
+  const sp = supportOf(id); if (!sp) return '';
+  if (cardImg[id]) return `<img class="cpic ${cls}" src="${cardImg[id].src}" alt="" draggable="false">`;
+  const c = INI_COLOR[SUPPORTS.indexOf(sp) % INI_COLOR.length];
+  return `<span class="cpic ini ${cls}" style="--c:${c}" aria-hidden="true">${sp.name[0]}</span>`;
+}
+function loadCards(done, onCard) {
+  if (!CARDS_READY) { done(); return; }
+  const q = SUPPORTS.map(x => x.id);
+  (function next() {
+    const id = q.shift();
+    if (!id) { done(); return; }
+    if (cardImg[id] !== undefined) { next(); return; }
+    cardImg[id] = null;
+    const im = new Image();
+    im.onload  = () => { cardImg[id] = im; if (onCard) onCard(id); next(); };
+    im.onerror = () => { cardImg[id] = false; next(); };
+    im.src = `assets/cards/${supportOf(id).img}`;
+  })();
+}
+
 // 最初に読んでおく（セリフ欄が切り替わるたびに一瞬だけ簡易な顔が出るのを防ぐ）。
-// 一度に投げると簡易なローカルサーバが接続を切ることがあるので、1枚ずつ順に読む。
-export function preloadFaces() {
+// 一度に投げると簡易なローカルサーバが接続を切ることがあるので、1枚ずつ順に読む（顔 → カードの絵 → 大ごま）。
+// onCard：カードの絵が1枚読めるたびに呼ぶ（一覧の頭文字の丸を絵に替える）
+export function preloadFaces(onCard) {
   const q = [];
   // 大ごまも先に読んでおく（出た瞬間に絵が欠けないように）。顔のあとに順に読む。
   const og = Object.values(OOGOMA);
   const nextOg = () => { const src = og.shift(); if (!src) return;
                          const im = new Image(); im.onload = im.onerror = nextOg; im.src = src; };
-  if (!FACES_READY) { nextOg(); return; }
+  if (!FACES_READY) { loadCards(nextOg, onCard); return; }
   [...KIDS.map(k => k.id), 'teacher'].forEach(id => {
     q.push(id);
     if (FACES_WORRIED.includes(id)) q.push(`${id}_worried`);
   });
   (function next() {
     const key = q.shift();
-    if (!key) { nextOg(); return; }
+    if (!key) { loadCards(nextOg, onCard); return; }
     if (faceImg[key] !== undefined) { next(); return; }
     faceImg[key] = null;
     const im = new Image();
@@ -86,6 +116,93 @@ export function createUI(handlers) {
   const spot = el('div','spot');
   Object.assign(spot.style, { position:'absolute', inset:'0', pointerEvents:'none', display:'none', transition:'background .25s' });
   stage.appendChild(spot);
+
+  // ---- 支援カードの一覧（準備のあいだ、教室の場所に出す）----
+  // 一度だけ組み立てて、あとは印だけ付け替える（描き直すと、キーボードの位置と絵の読み込みが毎回とぶ）
+  const cardsBox = $('cards'), viewBtn = $('view-toggle'), cells = {};
+  SUPPORTS.forEach(sp => {
+    const cell = el('div', 'scell');
+    const btn = el('button', 'scard');
+    btn.type = 'button';
+    btn.innerHTML = `<span class="sc-pic">${cardPic(sp.id)}</span>`
+      + `<span class="sc-name">${sp.name}</span>`
+      + `<span class="sc-short">${sp.short}</span>`
+      + `<span class="sc-meta"><span class="sc-pt">${sp.cost} pt</span>`
+      + sp.tags.map(t => `<span class="sc-tag">${TRAIT_LABEL[t] ?? t}</span>`).join('') + `</span>`
+      + `<span class="sc-state"></span><span class="sc-fit"></span>`;
+    const check = el('span', 'sc-check', '\u2713'); check.setAttribute('aria-hidden', 'true');
+    const info = el('button', 'sc-info', '\u24d8');
+    info.type = 'button'; info.setAttribute('aria-label', `${sp.name}の くわしい説明`);
+    info.onclick = () => openInfo(sp.id, info);
+    // 長押しでも くわしい説明を出す（指で使う人向け）。長押しのあとの「押した」は置く／外すにしない
+    let lpT = 0, lpAt = -1e9;
+    btn.addEventListener('pointerdown', () => {
+      clearTimeout(lpT);
+      lpT = setTimeout(() => { lpAt = performance.now(); openInfo(sp.id, btn); }, 550);
+    });
+    for (const t of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(t, () => clearTimeout(lpT));
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+    btn.onclick = () => { if (performance.now() - lpAt < 900) return; handlers.onToggle(sp.id); };
+    cell.append(btn, check, info);
+    $('card-grid').appendChild(cell);
+    cells[sp.id] = { cell, btn, pic: btn.querySelector('.sc-pic'),
+                     state: btn.querySelector('.sc-state'), fit: btn.querySelector('.sc-fit') };
+  });
+  // 絵が後から読めたら、頭文字の丸を絵に替える
+  function cardLoaded(id) { if (cells[id]) cells[id].pic.innerHTML = cardPic(id); }
+
+  // 「教室で見る」：一覧を引っこめて、置いた小物が並んだ教室を見せる
+  let peek = false;
+  function applyPeek() {
+    cardsBox.classList.toggle('hidden', peek);
+    stage.classList.toggle('list', !peek);
+    viewBtn.setAttribute('aria-pressed', String(peek));
+    viewBtn.textContent = peek ? 'カードの一覧に もどる' : '教室で見る';
+  }
+  viewBtn.onclick = () => { peek = !peek; applyPeek(); };
+  applyPeek();
+
+  // 押した子（pick）に合うカードを光らせる。合わないことがある子なら、そう書く（色だけに頼らない）
+  function renderCards(sim, pick) {
+    const left = sim.pointsLeft(), kid = pick ? KIDS.find(k => k.id === pick) : null;
+    $('cards-pts').textContent = `のこり ${left} / ${PREP_POINTS} pt`;
+    $('cards-cap').textContent = kid ? `${kid.name}さんに 合うカードが 光っています（もう一度 押すと やめる）`
+                                     : '6人の名前を押すと、その子に合うカードが光ります。ⓘ（長押し）で くわしく';
+    SUPPORTS.forEach(sp => {
+      const c = cells[sp.id], on = sim.has(sp.id), poor = !on && sp.cost > left;
+      const harm = !!kid && !!sp.harm?.includes(kid.id);
+      const fit = !!kid && !harm && sp.tags.some(t => kid.traits.includes(t));
+      c.cell.className = 'scell' + (on ? ' on' : '') + (poor ? ' poor' : '') + (fit ? ' glow' : '') + (harm ? ' harm' : '');
+      c.btn.setAttribute('aria-pressed', String(on));
+      c.state.textContent = on ? '置いた' : poor ? 'pt が たりない' : '';
+      c.fit.textContent = harm ? `${kid.name}さんには 合わないことがある` : fit ? `${kid.name}さんに 合う` : '';
+    });
+  }
+
+  // ⓘ：説明文の全文と、この支援が効く子・合わないことがある子
+  const infoBox = $('card-info');
+  let infoFrom = null;
+  function openInfo(id, from) {
+    const sp = supportOf(id);
+    const fits = KIDS.filter(k => sp.tags.some(t => k.traits.includes(t)));
+    const harms = KIDS.filter(k => sp.harm?.includes(k.id));
+    $('ci-body').innerHTML = `
+      <div class="ci-head">${cardPic(id, 'lg')}<h3 id="ci-name">${sp.name}</h3><span class="sc-pt">${sp.cost} pt</span></div>
+      <p class="ci-desc">${sp.desc}</p>
+      <div class="ci-row"><b>効く苦手</b>${sp.tags.map(t => `<span class="sc-tag">${TRAIT_LABEL[t] ?? t}</span>`).join(' ')}</div>
+      <div class="ci-row"><b>効く子</b>${fits.length ? fits.map(k => k.name + 'さん').join('・') : 'この6人には いない'}</div>
+      ${harms.map(k => `<div class="ci-row ci-harm">${k.name}さんには 合わないことがある</div>`).join('')}`;
+    infoBox.classList.remove('hidden');
+    infoFrom = from; $('ci-x').focus();
+  }
+  function closeInfo() {
+    if (infoBox.classList.contains('hidden')) return;
+    infoBox.classList.add('hidden');
+    if (infoFrom) infoFrom.focus();
+  }
+  $('ci-x').onclick = closeInfo;
+  infoBox.onclick = e => { if (e.target === infoBox) closeInfo(); };     // 外側を押しても閉じる
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !infoBox.classList.contains('hidden')) { closeInfo(); e.preventDefault(); } });
 
   const ttWrap = $('timetable');
   TIMETABLE.forEach(t => ttWrap.appendChild(el('div','tt', t.label)));
@@ -187,7 +304,7 @@ export function createUI(handlers) {
       return `<li class="${cls}"><span>${hm}</span>${t.label}</li>`;
     }).join('');
     $('menu-placed').innerHTML = s.placed.length
-      ? s.placed.map(id => `<span class="chip">${sim.support(id).name}</span>`).join('')
+      ? s.placed.map(id => `<span class="chip">${cardPic(id, 'sm')}${sim.support(id).name}</span>`).join('')
       : '<span class="chip none">なし</span>';
   }
   function setMenuOpen(open) {
@@ -196,46 +313,44 @@ export function createUI(handlers) {
     if (open) $('menu-x').focus(); else $('menu-btn').focus();
   }
 
-  function renderPanel(sim) {
-    const s = sim.s, p = $('panel'); p.replaceChildren();
+  // pick：準備のあいだに押した子（その子に合うカードを光らせている）
+  function renderPanel(sim, pick = null) {
+    const s = sim.s, p = $('panel');
+    const keepX = p.querySelector('.kids-prep')?.scrollLeft ?? 0;   // スマホの横並びは描き直しても位置を保つ
+    p.replaceChildren();
     if (s.phase === 'prep') {
-      // 読む順番がだいじ。だれが何を苦手とするかを見てから、カードをえらぶ。
-      // カードを先に置くと、1024×700 のような狭い画面では一覧が折り返しの下に隠れてしまう。
-      p.appendChild(el('div','ph','<span>まず、6人を見る</span><small>押すと くわしく</small>'));
+      // 支援カードは教室の場所に一覧で出す。ここは6人と、のこり pt と、始めるボタンだけ。
+      p.appendChild(el('div','ph','<span>まず、6人を見る</span><small>押すと 合うカードが光る</small>'));
       // 1人1行にしてある。くわしいプロフィールは押せば出るので、ここでは長い文を出さない。
-      // 画面の高さが700pxくらいだと、6人ぶんの説明文だけで支援カードが折り返しの下へ落ちる。
+      const list = el('div','kids-prep');
       KIDS.forEach(k => {
-        const row = el('div','kid slim',
+        const row = el('div','kid slim' + (k.id === pick ? ' picked' : ''),
           `<div class="kn"><span>${k.name}</span><em>${k.profile.nigate}</em></div>`);
-        row.onclick = () => handlers.onKid(k.id); p.appendChild(row);
+        row.onclick = () => handlers.onKid(k.id); list.appendChild(row);
       });
-      p.appendChild(el('div','hr'));
-      const h = el('div','ph','<span>支援カードを置く</span>');
-      h.appendChild(el('span','pts', `のこり ${sim.pointsLeft()} / ${PREP_POINTS} pt`));
-      p.appendChild(h);
-      SUPPORTS.forEach(sp => {
-        const on = sim.has(sp.id), afford = sp.cost <= sim.pointsLeft();
-        const card = el('div','card' + (on ? ' on' : afford ? '' : ' off'));
-        card.innerHTML = `<div class="cn"><span>${sp.name}</span><span class="cc">${sp.cost} pt</span></div>
-                          <div class="cd">${sp.desc}</div>`;
-        card.onclick = () => handlers.onToggle(sp.id);
-        p.appendChild(card);
-      });
-      p.appendChild(el('div','note',
+      p.appendChild(list);
+      if (keepX) list.scrollLeft = keepX;
+      // のこり pt と始めるボタンはパネルの下に貼り付ける。
+      // 画面が低いと、一覧でボタンが折り返しの下へ落ちて、先に進めなくなる。
+      const foot = el('div','prep-foot');
+      foot.appendChild(el('div','pts big', `のこり ${sim.pointsLeft()} / ${PREP_POINTS} pt`));
+      foot.appendChild(el('div','note',
         '置ける数には限りがあります。だれの、どの苦手に備えるかを選んでください。<br>' +
         '用意しておくと、その場で対応するより<b>先生の体力が減りません</b>。'));
-      // 始めるボタンはパネルの下に貼り付ける。
-      // 画面が低いと、一覧とカードでボタンが折り返しの下へ落ちて、先に進めなくなる。
-      const go = el('button','go stick','とうこうを むかえる');
-      go.onclick = handlers.onStart; p.appendChild(go);
+      const go = el('button','go','とうこうを むかえる');
+      go.onclick = handlers.onStart; foot.appendChild(go);
+      p.appendChild(foot);
     } else {
       p.appendChild(el('div','ph','<span>子どもたち</span><small>安心感 / 参加度</small>'));
       const spotId = s.ev?.event.who;
       s.kids.forEach(k => {
         const row = el('div','kid' + (k.id === spotId ? ' spot' : ''));
         const st = STATE[k.status] || '';
+        // 崩れていない子は、安心感で札を枠で囲む（黄色＝ようすを見て／ピンク＝おちついている）。崩れた子は状態を出す
+        const word = st ? '' : RING_WORD[k.mark] || '';
         if (k.status) row.classList.add('st-' + k.status);
-        row.innerHTML = `<div class="kn"><span>${k.name}${st ? `<small>（${st}）</small>` : ''}</span><span class="mark">${MK[k.mark] || ''}</span></div>
+        else if (word) row.classList.add('ring-' + k.mark);
+        row.innerHTML = `<div class="kn"><span>${k.name}${st ? `<small>（${st}）</small>` : word ? `<small class="rw">${word}</small>` : ''}</span><span class="mark">${MK[k.mark] || ''}</span></div>
           <div class="bars">
             <div class="row"><b>安心</b><span class="mini"><i style="width:${k.calm}%;background:var(--calm)"></i></span>${Math.round(k.calm)}</div>
             <div class="row"><b>参加</b><span class="mini"><i style="width:${k.engage}%;background:var(--engage)"></i></span>${Math.round(k.engage)}</div>
@@ -266,7 +381,7 @@ export function createUI(handlers) {
     list.forEach(c => {
       const tag = c.tag ? `<span class="tag${c.tagGray ? ' gray' : ''}">${c.tag}</span>` : '';
       const min = c.min ? `<span class="tag gray">${c.min}分</span>` : '';
-      const b = el('button', c.next ? 'next' : c.disabled ? 'off' : '', tag + min + c.label);
+      const b = el('button', c.next ? 'next' : c.disabled ? 'off' : '', (c.pic || '') + tag + min + c.label);
       if (c.disabled) {                  // 見えるが押せない。なぜ押せないかは読み上げと吹き出しで伝える
         b.disabled = true; b.title = c.why || '';
         if (c.why) b.setAttribute('aria-label', `${c.label}（${c.why}）`);
@@ -308,6 +423,9 @@ export function createUI(handlers) {
            + `<td>${Math.round(k.calm)}</td>`
            + `<td>${w ? '<span style="color:#9FB3D0">—</span>' : Math.round(k.engage)}</td></tr>`;
     }).join('');
+    const chips = (ids, cls = '') => ids.map(id => `<span class="chip${cls ? ' ' + cls : ''}">${cardPic(id, 'sm' + (cls ? ' gray' : ''))}${sim.support(id).name}`
+                                                  + (cls ? `（${s.missed[id]}回）` : '') + '</span>').join('');
+    const missed = Object.keys(s.missed).filter(id => !s.placed.includes(id)).sort((a, b) => s.missed[b] - s.missed[a]);
     const hints = r.hints.length
       ? `<h3>この結果になった理由</h3><ul class="hints">${r.hints.map(t => `<li>${t}</li>`).join('')}</ul>`
       : '';
@@ -322,7 +440,8 @@ export function createUI(handlers) {
       </div>
       ${hints}
       <h3>置いた支援</h3>
-      <div class="placed">${s.placed.length ? s.placed.map(id=>`<span class="chip">${sim.support(id).name}</span>`).join('') : '<span class="chip none">なし</span>'}</div>
+      <div class="placed">${s.placed.length ? chips(s.placed) : '<span class="chip none">なし</span>'}</div>
+      ${missed.length ? `<h3>あれば選べた支援（その対応が出た回数）</h3><div class="placed">${chips(missed, 'miss')}</div>` : ''}
       <h3>一人ひとりの終わりの状態</h3>
       <table class="rt"><tr><th>名前</th><th>安心感</th><th>参加度</th></tr>${kidRows}</table>
       <p class="rnote">教室の平均には、別室とクールダウン（終わりまで）の子は入れていません。</p>
@@ -334,6 +453,6 @@ export function createUI(handlers) {
     $('again').onclick = () => { $('overlay').classList.add('hidden'); onRestart(); };
   }
 
-  return { renderTop, renderPanel, setTalk, setChoices, setSpot, setSound, showResult, flash, cutin, oogoma, popNums,
+  return { renderTop, renderPanel, renderCards, cardLoaded, setTalk, setChoices, setSpot, setSound, showResult, flash, cutin, oogoma, popNums,
            renderMenu, setMenuOpen, TEACHER };
 }

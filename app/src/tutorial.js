@@ -28,20 +28,22 @@ const FIGS = {
     <div class="fg-layout">
       <div class="fg-l-top"><b>①</b> 8:40 ／ とうこう・朝の会・1こくご… ／ 安心感・参加度・先生の体力</div>
       <div class="fg-l-mid">
-        <div class="fg-l-stage"><b>②</b> 教室のようす</div>
-        <div class="fg-l-panel"><b>③</b> 支援カード<br>子ども一覧</div>
+        <div class="fg-l-stage"><b>②</b> 教室のようす（準備のあいだは支援カードの一覧）</div>
+        <div class="fg-l-panel"><b>③</b> 子ども一覧</div>
       </div>
       <div class="fg-l-dlg"><b>④</b> セリフと、えらべる対応</div>
     </div>`,
 
   prep: `
     <div class="fg-prep">
-      <div class="fg-p-head"><span>支援カードを置く</span><span class="fg-pts">のこり 3 / 6 pt</span></div>
-      <div class="fg-card on"><span>絵カードスケジュール</span><em>2 pt</em></div>
-      <div class="fg-card on"><span>イヤーマフ</span><em>1 pt</em></div>
-      <div class="fg-card"><span>クールダウンスペース</span><em>2 pt</em></div>
-      <div class="fg-card off"><span>個別課題ボックス</span><em>2 pt</em></div>
-      <div class="fg-cap">青い枠＝置いた支援。うすい灰色＝ポイントが足りなくて置けない支援。</div>
+      <div class="fg-p-head"><span>支援カードを えらぶ</span><span class="fg-pts">のこり 1 / 8 pt</span></div>
+      <div class="fg-cards">
+        <div class="fg-sc on"><i style="--c:#5AA9E6">絵</i><b>絵カードスケジュール</b><em>2 pt</em><u>置いた</u></div>
+        <div class="fg-sc on"><i style="--c:#8CC084">イ</i><b>イヤーマフ</b><em>1 pt</em><u>置いた</u></div>
+        <div class="fg-sc glow"><i style="--c:#6FA3D8">ふ</i><b>ふわふわの毛布</b><em>1 pt</em><u>メイさんに 合う</u></div>
+        <div class="fg-sc off"><i style="--c:#3E73A0">拡</i><b>拡大教科書</b><em>2 pt</em><u>pt が たりない</u></div>
+      </div>
+      <div class="fg-cap">太い枠と ✓＝置いた支援。うすく「pt が たりない」＝いまは置けない支援。<br>6人の名前を押すと、その子に合うカードが光る。ⓘ（長押し）で くわしい説明。</div>
     </div>`,
 
   event: `

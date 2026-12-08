@@ -1,17 +1,22 @@
-// 釣り合いを測る。6pt 以内で置ける支援の組み合わせ（54通り）を総当たりし、
+// 釣り合いを測る。PREP_POINTS 以内で置ける支援の組み合わせを総当たりし、
 // 見に行く頻度の違う5つの遊び方で、自動で1回ずつ遊ばせてクリア数を数える。
 // 結果は毎回少し揺れる（始まりの安心感に START_SPREAD のばらつきがあるため）。
-//   node tools/balance.mjs
+//   node tools/balance.mjs          すべての組み合わせ（支援12種・8pt で1502通り。2分半ほどかかる）
+//   node tools/balance.mjs full     もう1枚も置けない組み合わせだけ（497通り。速く見たいとき）
 import { createSim } from '../app/src/sim.js';
 import { SUPPORTS, PREP_POINTS } from '../app/src/data.js';
 const DT = 0.05 / 1.4;   // 1回で ゲーム内0.05分（ふつうの速さ 1.4分/秒）
 
 const ids = SUPPORTS.map(s => s.id);
 const cost = id => SUPPORTS.find(s => s.id === id).cost;
+const FULL = process.argv[2] === 'full';
 const SETS = [];
 for (let m = 0; m < (1 << ids.length); m++) {
   const set = ids.filter((_, i) => m & (1 << i));
-  if (set.reduce((a, id) => a + cost(id), 0) <= PREP_POINTS) SETS.push(set);
+  const used = set.reduce((a, id) => a + cost(id), 0);
+  if (used > PREP_POINTS) continue;
+  if (FULL && ids.some(id => !set.includes(id) && used + cost(id) <= PREP_POINTS)) continue;
+  SETS.push(set);
 }
 
 function play(set, mode, coolMin = 10) {

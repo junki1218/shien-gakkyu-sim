@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const MARK = { focus:'\u266a', stop:'\u2026', lost:'?', hard:'!', rest:'z',
-               away:'\u2192', down:'\u25bc', panic:'!!', out:'\u2015' };
+// \u5d29\u308c\u305f\u72b6\u614b\u3060\u3051\u540d\u524d\u306e\u6a2a\u306b\u8a18\u53f7\u3092\u51fa\u3059\u3002\u5b89\u5fc3\u611f\u306e\u9ad8\u3044\u30fb\u4f4e\u3044\u306f\u3001\u8db3\u5143\u306e\u8f2a\u3068\u540d\u524d\u306e\u67a0\u306e\u8272\u3067\u51fa\u3059\uff08setRing\uff09
+const MARK = { rest:'z', away:'\u2192', down:'\u25bc', panic:'!!', out:'\u2015' };
+const RING = { yellow:'#F2D53C', pink:'#F29BC4' };
 
 export function createWorld(container, kidsData, supportsData) {
   const renderer = new THREE.WebGLRenderer({ antialias:true });
@@ -70,11 +71,40 @@ export function createWorld(container, kidsData, supportsData) {
       add(2.2,.04,2.0,'#A6D7AF',0,.02,0,.02);
       const bean=new THREE.Mesh(new THREE.SphereGeometry(.5,24,16),mat('#6FA3D8'));
       bean.scale.set(1,.55,1); bean.position.set(.15,.27,-.2); bean.castShadow=true; g.add(bean); }
-    if (id==='timer') { add(.1,.9,.1,'#6C5A44',0,.45,0);
+    if (id==='timetimer') { add(.1,.9,.1,'#6C5A44',0,.45,0);       // 残り時間が赤い面で見える
       const d=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.09,24),mat('#F0F3F8'));
       d.position.set(0,1.0,0); d.rotation.x=Math.PI/2; d.castShadow=true; g.add(d);
       const w=new THREE.Mesh(new THREE.CircleGeometry(.26,24,0,Math.PI*1.3),mat('#E07A7A'));
       w.position.set(0,1.0,.06); g.add(w); }
+    if (id==='timer') {                                              // 音で知らせるキッチンタイマー（教師机の上）
+      const b=new THREE.Mesh(new THREE.SphereGeometry(.17,22,16),mat('#F2D53C',.6));
+      b.scale.set(1,.85,.8); b.position.set(0,.86,0); b.castShadow=true; g.add(b);
+      add(.1,.06,.1,'#E07A7A',0,1.02,0,.03);
+      const w=new THREE.Mesh(new THREE.CircleGeometry(.07,20),mat('#FBF7EE'));
+      w.position.set(0,.86,.137); g.add(w); }
+    if (id==='blanket') { add(.72,.24,.52,'#C49A66',0,.12,0,.06);     // かごに、たたんだ毛布
+      add(.64,.12,.46,'#F6E3A8',0,.3,0,.06); add(.6,.1,.42,'#F3D08A',.02,.4,.01,.05); }
+    if (id==='piccard') {                                           // リングでとじた絵カード（教師机の上）
+      [-.3,0,.3].forEach((r,i)=>{ const c=add(.2,.27,.02,'#FBF7EE',-.05+i*.05,.88,i*.012,.02); c.rotation.z=r;
+        const m=add(.09,.09,.01,['#8CC084','#5AA9E6','#F2D53C'][i],-.05+i*.05,.9,i*.012+.015,.01); m.rotation.z=r; });
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(.04,.012,8,16),mat('#9AA8B8'));
+      ring.position.set(-.05,.75,.02); g.add(ring); }
+    if (id==='sticker') { add(.1,1.0,.1,'#6C5A44',0,.5,0);           // シールの台紙
+      add(.72,.5,.05,'#FBF7EE',0,1.15,.04,.04);
+      for(let i=0;i<6;i++){ const c=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.02,18),
+          mat(['#F2D53C','#E58FB1','#8CC084'][i%3]));
+        c.rotation.x=Math.PI/2; c.position.set(-.22+(i%3)*.22,1.25-Math.floor(i/3)*.2,.075); g.add(c); } }
+    if (id==='promise') { add(.1,1.0,.1,'#6C5A44',0,.5,0);           // クリップボードの約束カード
+      add(.52,.7,.05,'#C49A66',0,1.15,.04,.04); add(.42,.56,.02,'#FBF7EE',0,1.13,.07,.02);
+      add(.2,.07,.03,'#9AA8B8',0,1.48,.08,.02);
+      for(let i=0;i<3;i++){ add(.1,.1,.01,['#5AA9E6','#F2D53C','#E58FB1'][i],-.1,1.3-i*.16,.085,.02);
+        const c=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.015,16),mat('#8CC084'));
+        c.rotation.x=Math.PI/2; c.position.set(.1,1.3-i*.16,.085); g.add(c); } }
+    if (id==='bigbook') { add(.9,.5,.6,'#B38A58',0,.25,0,.05);       // 台の上に、開いた大きな教科書と ふつうの教科書
+      add(.62,.03,.46,'#3E73A0',-.08,.515,0,.02);
+      const l=add(.29,.03,.42,'#FBF7EE',-.23,.545,0,.015); l.rotation.z=.08;
+      const r=add(.29,.03,.42,'#FBF7EE',.07,.545,0,.015); r.rotation.z=-.08;
+      add(.16,.05,.22,'#3E73A0',.34,.53,.08,.02); }
     if (id==='seat') { add(.95,.07,.62,'#E2BC86',0,.47,0,.035); add(.85,.36,.5,'#B38A58',0,.26,-.02,.06);
       add(.5,.06,.45,'#7FB2D9',0,.27,-.78,.03); add(.5,.45,.06,'#7FB2D9',0,.5,-1.0,.03); }
     if (id==='taskbox') { add(1.0,.62,.6,'#C49A66',0,.31,0,.06);
@@ -151,7 +181,11 @@ export function createWorld(container, kidsData, supportsData) {
     m.sp.position.set(0,1.42,0); p.g.add(m.sp); m.draw(k.name,'', '#8FB7EE');
     scene.add(p.g);
     const home = [k.seat[0], k.seat[1]-.78];
-    people[k.id] = { ...p, mark:m, name:k.name, home, pos:[...home], target:null, pose:'sit',
+    // 足元の輪は体に付けず床に置く。座ると体が持ち上がるので、体に付けると宙に浮く
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.34,.42,36),
+      new THREE.MeshBasicMaterial({ color:RING.yellow, transparent:true, opacity:.8, depthWrite:false }));
+    ring.rotation.x = -Math.PI/2; ring.position.y = .015; ring.visible = false; scene.add(ring);
+    people[k.id] = { ...p, mark:m, ring, ringKind:null, name:k.name, home, pos:[...home], target:null, pose:'sit',
                      t:Math.random()*6, ph:Math.random()*6.28, spd:.85+Math.random()*.5 };
     setPose(k.id,'sit');
   }
@@ -191,6 +225,12 @@ export function createWorld(container, kidsData, supportsData) {
   function setHelper(on) { helper.g.visible = on; }
   function setMark(id, key, color) { const p = people[id]; if (p) p.mark.draw(p.name, MARK[key] || '', color); }
   function setProps(ids) { for (const k in props) props[k].visible = ids.includes(k); }
+  // 足元の輪（安心感の高い・低いの目印）。kind は 'yellow' | 'pink' | null
+  function setRing(id, kind) {
+    const p = people[id]; if (!p || p.ringKind === kind) return;
+    p.ringKind = kind;
+    if (kind) p.ring.material.color.set(RING[kind]);
+  }
 
   function anim(p, dt, moving) {
     p.t += dt;
@@ -243,6 +283,7 @@ export function createWorld(container, kidsData, supportsData) {
         } else { p.target = null; p.g.rotation.y = p.face ?? 0; }
       }
       p.g.position.x = p.pos[0]; p.g.position.z = p.pos[1];
+      if (p.ring) { p.ring.position.x = p.pos[0]; p.ring.position.z = p.pos[1]; p.ring.visible = !!p.ringKind && p.g.visible; }
       anim(p, dt, moving);
     }
     for (const a of adults) {
@@ -311,6 +352,6 @@ export function createWorld(container, kidsData, supportsData) {
     return best;
   }
 
-  return { step, render, resize, setPose, setMark, setProps, walkTo, placeAt, goHome, atHome, setFace,
+  return { step, render, resize, setPose, setMark, setRing, setProps, walkTo, placeAt, goHome, atHome, setFace,
            screenOf, setVisible, setHelper, pick, people };
 }

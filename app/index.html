@@ -59,6 +59,12 @@
 
   <main id="stage">
     <div id="canvas-wrap"></div>
+    <!-- 準備のあいだ、教室の場所に支援カードの一覧を出す。「教室で見る」で引っこめると、置いた小物が並んだ教室が見える -->
+    <section id="cards" class="cards" aria-label="支援カードの一覧">
+      <div class="cards-head"><b>支援カードを えらぶ</b><span id="cards-pts" class="pts"></span><small id="cards-cap"></small></div>
+      <div id="card-grid" class="card-grid"></div>
+    </section>
+    <button id="view-toggle" class="view-toggle" type="button" aria-pressed="false">教室で見る</button>
     <div id="paused-badge" class="hidden">一時停止中</div>
     <div id="phase-badge">準備フェーズ</div>
     <div id="notice" class="hidden"></div>
@@ -94,6 +100,14 @@
     <div class="menu-sec"><div class="menu-cap">時間割</div><ol id="menu-tt" class="menu-tt"></ol></div>
     <div class="menu-sec"><div class="menu-cap">置いた支援</div><div id="menu-placed" class="placed"></div></div>
     <p class="menu-note">開いているあいだは、時間が止まっています。</p>
+  </div>
+</div>
+
+<!-- 支援カードのくわしい説明（ⓘ・長押し） -->
+<div id="card-info" class="cinfo hidden" role="dialog" aria-modal="true" aria-labelledby="ci-name">
+  <div class="cinfo-box">
+    <button id="ci-x" class="ci-x" type="button" aria-label="閉じる">&times;</button>
+    <div id="ci-body"></div>
   </div>
 </div>
 

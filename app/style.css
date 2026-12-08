@@ -74,13 +74,6 @@ button{font-family:inherit;cursor:pointer}
 .ph small{color:var(--ink2);font-weight:400}
 .pts{background:#3A5FA0;border-radius:999px;padding:2px 10px;font-size:12px}
 
-.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:7px;cursor:pointer}
-.card:hover{border-color:#8FB7EE}
-.card.on{background:#2C4B7E;border-color:#8FB7EE}
-.card.off{opacity:.45}
-.card .cn{font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:6px}
-.card .cc{font-size:11px;color:#FFD98A}
-.card .cd{font-size:11px;color:var(--ink2);margin-top:3px;line-height:1.45}
 
 .kid{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-bottom:6px;cursor:pointer}
 .kid:hover{border-color:#8FB7EE}
@@ -92,6 +85,20 @@ button{font-family:inherit;cursor:pointer}
 .kid .row b{width:28px;font-weight:400}
 .kid .mini{flex:1;height:7px;background:#141A28;border-radius:4px;overflow:hidden}
 .kid .mini i{display:block;height:100%;transition:width .3s}
+/* 名前の札の枠（崩れていない子だけ）。黄色＝安心感50未満、ピンク＝75以上。色だけに頼らず、小さな言葉も添える。
+   枠の太さは内側の影で足す（線を太くすると札の大きさが変わって、一覧がずれるため） */
+.kid.ring-yellow{border-color:#F2D53C;box-shadow:inset 0 0 0 1px #F2D53C}
+.kid.ring-pink{border-color:#F29BC4;box-shadow:inset 0 0 0 1px #F29BC4}
+.kid .kn small.rw{margin-left:6px;font-weight:700}
+#app #panel .kid.ring-yellow .kn small.rw{color:#F7E07A}   /* スマホ・たて持ちの「名前の下の小さな字」の色より強く */
+#app #panel .kid.ring-pink .kn small.rw{color:#F7B8D6}
+/* 準備のあいだに押した子（合うカードを光らせている） */
+.kid.picked{border-color:#FFE38A;box-shadow:inset 0 0 0 1px #FFE38A;background:#39405c}
+/* のこり pt と始めるボタンは、パネルの下に貼り付ける */
+.prep-foot{position:sticky;bottom:-12px;z-index:2;background:var(--panel);margin-top:8px;padding:8px 0 12px;
+  box-shadow:0 -10px 14px -6px var(--panel)}
+.pts.big{display:inline-block;font-size:14px;font-weight:700;padding:4px 14px}
+.prep-foot .go{margin-top:8px}
 
 .placed{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
 .chip{background:#2C4B7E;border:1px solid #8FB7EE;border-radius:999px;padding:2px 9px;font-size:11px}
@@ -299,19 +306,14 @@ button{font-family:inherit;cursor:pointer}
   #app:not([data-phase=prep]) #panel .kid .kn small{display:block;font-size:10px;font-weight:400;color:#FFD98A}
   #app:not([data-phase=prep]) #panel > .placed{grid-column:1/-1;margin:0}
 
-  /* 準備のあいだ：左に6人、右に支援カード。説明と始めるボタンは2列ぶん */
-  /* パネルは中身の高さだけ取り、余りは教室へ。入りきらないときはパネルの中をスクロール */
-  #app[data-phase=prep]{grid-template-rows:68px minmax(200px,1fr) minmax(0,auto) auto}
-  #app[data-phase=prep] #panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-    grid-auto-flow:row dense;column-gap:12px;align-content:start}
-  #app[data-phase=prep] #panel > .ph:first-child,
-  #app[data-phase=prep] #panel > .kid{grid-column:1}
-  #app[data-phase=prep] #panel > .ph,
-  #app[data-phase=prep] #panel > .card{grid-column:2}
-  #app[data-phase=prep] #panel > .ph:first-child{grid-column:1}
-  #app[data-phase=prep] #panel > .hr{display:none}
-  #app[data-phase=prep] #panel > .note,
-  #app[data-phase=prep] #panel > .go{grid-column:1/-1}
+  /* 準備のあいだ：支援カードの一覧は教室の場所（3列）。パネルは6人（3列×2段）と、のこり pt・始めるボタン */
+  #app[data-phase=prep]{grid-template-rows:68px minmax(300px,1fr) auto auto}
+  #app[data-phase=prep] #panel{padding:8px 10px}
+  #app[data-phase=prep] .kids-prep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #app[data-phase=prep] .kids-prep .kid{margin:0}
+  #app[data-phase=prep] .prep-foot{position:static;display:flex;align-items:center;gap:12px;box-shadow:none;padding:8px 0 0}
+  #app[data-phase=prep] .prep-foot .note{flex:1;margin:0}
+  #app[data-phase=prep] .prep-foot .go{width:auto;flex:none;margin:0;padding:11px 26px}
 }
 
 /* =====================================================================
@@ -447,10 +449,20 @@ button{font-family:inherit;cursor:pointer}
   /* できごとの最中は名前を押しても開けないので、横並びはしまって選択肢に場所をゆずる */
   #app[data-phase=event] #panel{display:none}
 
-  /* --- 準備のあいだ：教室を小さくして、一覧とカードを広く見せる --- */
-  #app[data-phase=prep]{grid-template-rows:auto minmax(96px,24dvh) minmax(0,1fr) auto}
-  #app[data-phase=prep] #panel{border-left:0;border-top:1px solid var(--line)}
-  #app[data-phase=prep] #dialogue{max-height:22dvh}
+  /* --- 準備のあいだ：教室の場所はカードの一覧（2列・たてにスクロール）。
+         その下に6人の横並びと、のこり pt・始めるボタン（いつも見える） --- */
+  #app[data-phase=prep]{grid-template-rows:auto minmax(0,1fr) auto auto}
+  #app[data-phase=prep] #panel{border-left:0;border-top:1px solid var(--line);padding:6px 8px;
+    overflow:visible;background-image:none}
+  #app[data-phase=prep] #panel > .ph{display:none}
+  #app[data-phase=prep] .kids-prep{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #app[data-phase=prep] .kids-prep .kid{flex:0 0 auto;margin:0;min-height:40px;display:flex;align-items:center;padding:6px 12px}
+  #app[data-phase=prep] .kids-prep .kid .kn em{display:none}
+  #app[data-phase=prep] .prep-foot{position:static;display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:0;box-shadow:none}
+  #app[data-phase=prep] .prep-foot .note{display:none}
+  #app[data-phase=prep] .prep-foot .pts.big{flex:none;font-size:13px;padding:4px 10px}
+  #app[data-phase=prep] .prep-foot .go{flex:1;margin:0}
+  #app[data-phase=prep] #dialogue{max-height:20dvh}
 
   /* --- セリフと選択肢：縦に積む。選択肢は指で押せる高さに --- */
   #dialogue{flex-wrap:wrap;gap:8px;padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom));
@@ -512,8 +524,9 @@ button{font-family:inherit;cursor:pointer}
   /* 準備のあいだは右側を一覧とカードにして、セリフは左下に小さく */
   #app[data-phase=prep]{grid-template-areas:"top top" "stage panel" "dlg panel";
     grid-template-rows:auto minmax(0,1fr) auto}
-  #app[data-phase=prep] #dialogue{max-height:34dvh}
+  #app[data-phase=prep] #dialogue{max-height:28dvh}
   #app[data-phase=prep] #panel{border-left:2px solid var(--line)}
+  #app[data-phase=prep] .prep-foot .note{display:none}
 
   #dialogue{flex-direction:column;flex-wrap:nowrap;gap:6px;overflow-y:auto;padding:8px 10px;
     border-top:0;border-left:3px solid var(--winline);padding-right:max(10px,env(safe-area-inset-right))}
@@ -604,3 +617,108 @@ button{font-family:inherit;cursor:pointer}
   .ti-tap b{font-size:16px}
   .ti-tap small{font-size:10px}
 }
+
+/* =====================================================================
+   支援カードの一覧（準備のあいだ、教室の場所に出す）
+   PC 4列／タブレット 3列／スマホ 2列。置いた＝太い枠と ✓、pt が足りない＝うすく「pt が たりない」
+   ===================================================================== */
+#notice{z-index:5}                                  /* 一覧の上にも知らせが出るように */
+.cards{position:absolute;inset:0;z-index:3;overflow-y:auto;overscroll-behavior:contain;
+  background:rgba(27,34,52,.97);padding:0 12px 62px;--cols:4;--pic:clamp(64px,12vh,140px)}
+#app:not([data-phase=prep]) .cards,#app:not([data-phase=prep]) .view-toggle{display:none}
+#app[data-phase=prep] #stage.list #phase-badge{display:none}
+.cards-head{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;
+  padding:10px 0 8px;background:rgba(27,34,52,.97)}
+.cards-head b{font-size:14px}
+.cards-head small{flex:1 1 220px;font-size:11px;color:var(--ink2);line-height:1.5}
+.card-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px}
+.scell{position:relative}
+.scard{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:8px 8px 9px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);color:var(--ink);
+  text-align:center;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.scard:hover{border-color:#8FB7EE}
+.scard:focus-visible,.sc-info:focus-visible,.view-toggle:focus-visible{outline:3px solid #FFD98A;outline-offset:2px}
+.sc-pic{width:var(--pic);max-width:100%;aspect-ratio:1;flex:none;display:flex;align-items:center;justify-content:center;
+  border-radius:10px;background:#D9E6F5;overflow:hidden}
+.sc-pic img.cpic{width:100%;height:100%;object-fit:contain;border-radius:0}
+.sc-pic .cpic.ini{width:70%;height:70%;font-size:calc(var(--pic) * .34)}
+.sc-name{font-size:13px;font-weight:700;line-height:1.3}
+.sc-short{font-size:10.5px;color:var(--ink2);line-height:1.35}
+.sc-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
+.sc-pt{font-size:11px;font-weight:700;color:#302000;background:#FFD98A;border-radius:4px;padding:0 6px;line-height:1.6}
+.sc-tag{display:inline-block;font-size:10px;color:#DCE9FB;background:#33415f;border:1px solid var(--line);
+  border-radius:4px;padding:0 5px;line-height:1.5}
+.sc-state,.sc-fit{font-size:11px;font-weight:700;line-height:1.4}
+.sc-state:empty,.sc-fit:empty{display:none}
+.sc-fit{color:#FFE38A}
+.sc-check{display:none;position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;pointer-events:none;
+  background:#8FB7EE;color:#10223f;font-weight:800;font-size:16px;line-height:26px;text-align:center}
+.sc-info{position:absolute;top:5px;right:5px;width:32px;height:32px;padding:0;border-radius:50%;
+  border:1px solid var(--line);background:rgba(20,26,40,.85);color:var(--ink);font-size:17px;line-height:1}
+.sc-info:hover{border-color:#8FB7EE}
+.scell.on .scard{border:4px solid #8FB7EE;background:#2C4B7E;padding:6px 6px 7px}
+.scell.on .sc-check{display:block}
+.scell.on .sc-state{color:#CFE3FF}
+.scell.poor .scard{opacity:.5}
+.scell.poor .sc-state{color:#FFC2C2}
+.scell.glow .scard{box-shadow:0 0 0 3px #FFE38A,0 0 18px 2px rgba(255,227,138,.55)}
+.scell.harm .scard{box-shadow:0 0 0 3px #E07A7A}
+.scell.harm .sc-fit{color:#FFB3B3}
+.view-toggle{position:absolute;right:12px;bottom:10px;z-index:4;min-height:40px;padding:8px 16px;border-radius:999px;
+  border:2px solid var(--winline);background:rgba(18,42,84,.94);color:#fff;font-size:13px;font-weight:700}
+.view-toggle[aria-pressed=true]{background:#3A5FA0}
+
+/* カードの絵（小さく使う場所：選択肢・メニュー・結果）。絵が無いときは頭文字の丸 */
+.cpic{display:inline-block;flex:none}
+img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
+.cpic.ini{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--c);
+  color:#fff;font-weight:800;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.cpic.sm{width:20px;height:20px;font-size:11px;margin-right:5px;vertical-align:-5px}
+.cpic.lg{width:64px;height:64px;font-size:28px}
+.cpic.gray{filter:grayscale(1);opacity:.55}
+.chip.miss{background:#2a2f40;border-color:var(--line);color:var(--ink2)}
+
+/* くわしい説明（ⓘ・長押し） */
+.cinfo{position:fixed;inset:0;z-index:57;background:rgba(8,12,20,.72);display:flex;align-items:center;
+  justify-content:center;padding:16px}
+.cinfo-box{position:relative;width:100%;max-width:440px;max-height:90dvh;overflow-y:auto;padding:16px 18px;
+  background:var(--panel);border:2px solid var(--winline);border-radius:14px}
+.ci-x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);
+  background:#1B2234;color:var(--ink);font-size:22px;line-height:1}
+.ci-head{display:flex;align-items:center;gap:12px;padding-right:50px}
+.ci-head h3{margin:0;font-size:17px;line-height:1.35}
+.ci-desc{font-size:14px;line-height:1.75;margin:12px 0 8px}
+.ci-row{font-size:13px;line-height:1.7;margin:4px 0}
+.ci-row b{display:inline-block;min-width:5em;color:var(--ink2);font-weight:400}
+.ci-harm{color:#FFB3B3;font-weight:700}
+
+@media (max-width: 1100px) { .cards{--cols:3} }
+@media (min-width: 601px) and (orientation: portrait) { .cards{--pic:clamp(80px,10vh,130px)} }
+@media (max-width: 600px) {
+  .cards{--cols:2;--pic:min(96px,26vw);padding:0 8px 58px}
+  .cards-head{padding:8px 0 6px}
+  .card-grid{gap:6px}
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .cards{--cols:3;--pic:56px;padding:0 8px 56px}
+  .sc-short{display:none}
+  .cards-head small{display:none}
+}
+
+/* あそびかたの図（準備：カード一覧の見本） */
+.fg-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.fg-sc{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 5px;
+  background:var(--panel2);border:2px solid var(--line);border-radius:10px;font-size:11px;text-align:center}
+.fg-sc i{width:40px;height:40px;border-radius:50%;background:var(--c);color:#fff;font-style:normal;font-weight:800;
+  font-size:18px;display:flex;align-items:center;justify-content:center;outline:7px solid #D9E6F5;margin:7px 0 6px}
+.fg-sc b{font-size:11px;line-height:1.3}
+.fg-sc em{font-style:normal;font-size:10px;font-weight:700;color:#302000;background:#FFD98A;border-radius:4px;padding:0 5px}
+.fg-sc u{text-decoration:none;font-size:10px;font-weight:700}
+.fg-sc.on{border:4px solid #8FB7EE;background:#2C4B7E;padding:5px 3px}
+.fg-sc.on::before{content:'\2713';position:absolute;top:4px;left:4px;width:18px;height:18px;border-radius:50%;
+  background:#8FB7EE;color:#10223f;font-weight:800;font-size:12px;line-height:18px}
+.fg-sc.off{opacity:.5}
+.fg-sc.off u{color:#FFC2C2}
+.fg-sc.glow{box-shadow:0 0 0 3px #FFE38A}
+.fg-sc.glow u{color:#FFE38A}
+@media (max-width: 600px) { .fg-cards{grid-template-columns:repeat(2,minmax(0,1fr))} }

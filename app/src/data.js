@@ -29,6 +29,11 @@ export const FACES_READY = true;
 // 「こまっている」顔があるのはこの人たちだけ（無い人は、ふつうの顔のまま出す）
 export const FACES_WORRIED = ['haruto', 'yui', 'kei', 'sou', 'mei', 'rin', 'teacher'];
 
+// 支援カードの絵（assets/cards/card_{id}.png）を読みに行くかどうか。FACES_READY と同じ考え方。
+// false のあいだは名前の頭文字の丸で代わりに描く（取りに行かないので404も出ない）。
+// true にしても、無い絵は1回だけ取りに行って、あとは頭文字の丸のまま（何度も取りに行かない）。
+export const CARDS_READY = true;
+
 // 大ごま：離席・ふさぎ込み・パニックの瞬間に、教室の上へ約2秒だけ大きく出す絵（文字は絵に入っている）。
 // ゲームオーバーの絵は結果画面に出す。元の絵は docs/images/oogoma/、ゲームが読むのは game/assets/oogoma/。
 // どの子が崩れても同じ絵を使う（絵の子は、ソウ・メイ・リンに似せてある）。絵の下に、その子の名前を添える。
@@ -45,13 +50,16 @@ export const TEACHER = { id:'teacher', name:'担任（あなた）',
 
 // ===== 子ども6人 =====
 // traits: sound=音に弱い / crowd=人の動きや気配に弱い / change=急な変更が苦手
-//         difficult=課題の難しさで折れやすい / transition=切り替えと待ち時間が苦手
+//         difficult=課題の難しさで折れやすい / transition=活動の切り替えが苦手 / wait=待つことが苦手
+//         express=ことばで伝えにくい / sensory=疲れやすい・やわらかいものにふれて落ち着く
+//         rule=約束・順番 / motivation=がんばりが目に見えにくい / read=字の多いページが読みにくい
+//         表示名は TRAIT_LABEL。どの支援が効くかは SUPPORTS の tags（docs/scenario/design.md §1）
 // hard:   安心感が BREAK_LINE を切ったときの崩れ方。away=離席（まわりに広がる）/ withdraw=ふさぎ込み（本人だけ）
 export const KIDS = [
   {
     id:'haruto', name:'ハルト', seat:[3.3,3.0],
     look:{ skin:'#F2C9A0', hair:'#3B2A20', style:'short', shirt:'#4E8FD0' },
-    calm:74, engage:70, traits:['change'], hard:'away',
+    calm:74, engage:70, traits:['change','rule'], hard:'away',
     profile:{
       suki:'電車と地図。駅の名前をたくさん覚えている',
       nigate:'急な予定の変更。「あとでね」が分からない',
@@ -62,7 +70,7 @@ export const KIDS = [
   {
     id:'yui', name:'ユイ', seat:[5.1,3.0],
     look:{ skin:'#F7D5B5', hair:'#4A3328', style:'twin', shirt:'#E88FA8' },
-    calm:70, engage:66, traits:['sound','crowd'], hard:'withdraw',
+    calm:70, engage:66, traits:['sound','crowd','express'], hard:'withdraw',
     profile:{
       suki:'絵をかくこと。細かい線をていねいにかく',
       nigate:'大きな声。人がたくさん動いている場面',
@@ -73,7 +81,7 @@ export const KIDS = [
   {
     id:'kei', name:'ケイ', seat:[6.9,3.0],
     look:{ skin:'#EFC79C', hair:'#2E2420', style:'bob', shirt:'#8CC084' },
-    calm:72, engage:56, traits:['difficult'], hard:'withdraw',
+    calm:72, engage:56, traits:['difficult','read'], hard:'withdraw',
     profile:{
       suki:'ブロック。手を動かす作業は長く続く',
       nigate:'長い文の問題。字をたくさん書くこと',
@@ -84,7 +92,7 @@ export const KIDS = [
   {
     id:'sou', name:'ソウ', seat:[3.3,5.0],
     look:{ skin:'#F3CBA4', hair:'#1F1A17', style:'spike', shirt:'#F2A541' },
-    calm:62, engage:68, traits:['sound'], hard:'away',
+    calm:62, engage:68, traits:['sound','wait'], hard:'away',
     profile:{
       suki:'数字。時計やカレンダーをよく見ている',
       nigate:'大きな音。とくにチャイムと校内放送',
@@ -95,7 +103,7 @@ export const KIDS = [
   {
     id:'mei', name:'メイ', seat:[5.1,5.0],
     look:{ skin:'#F8D9BE', hair:'#5A3A2A', style:'long', shirt:'#C9A0DC' },
-    calm:58, engage:54, traits:['sound','crowd'], hard:'withdraw',
+    calm:58, engage:54, traits:['sound','crowd','express','sensory'], hard:'withdraw',
     profile:{
       suki:'動物。とくに犬の写真を見ること',
       nigate:'音や人の動きが重なること。にぎやかな時間',
@@ -106,7 +114,7 @@ export const KIDS = [
   {
     id:'rin', name:'リン', seat:[6.9,5.0],
     look:{ skin:'#EEC49B', hair:'#6B4423', style:'pony', shirt:'#5FAE6E' },
-    calm:66, engage:62, traits:['transition','change'], hard:'away',
+    calm:66, engage:62, traits:['transition','change','wait','motivation'], hard:'away',
     profile:{
       suki:'体を動かすこと。走るのが速い',
       nigate:'見通しがないこと。待つ時間',
@@ -116,35 +124,71 @@ export const KIDS = [
   },
 ];
 
-// ===== 支援カード（準備フェーズ・合計9ポイント分／予算6ポイント） =====
+// 苦手の表示名（カードの小さな札・くわしい説明で使う）。docs/scenario/design.md §1 の表示名
+export const TRAIT_LABEL = {
+  change:'予定の変更', transition:'切り替え', sound:'音', crowd:'人の動き', difficult:'課題の難しさ',
+  wait:'待つこと', express:'ことばで伝えにくい', sensory:'疲れやすい・やわらかいものにふれて落ち着く',
+  rule:'約束・順番', motivation:'がんばりが目に見えにくい', read:'字の多いページの読みにくさ',
+};
+
+// ===== 支援カード（準備フェーズ・12種で合計19ポイント分／予算 PREP_POINTS）=====
 // tags: その支援が効く「苦手」。子どもの traits と重なった子に効く
 // heal: 置いてあるだけで、合った子の安心感を1分あたりこれだけ戻す。
 //       先に備えておけば、声をかけ続けなくても持ちこたえられる——という設計の中心。
+// harm: 置いてあると、逆につらくなる子（1分に HARM_PER_MIN 下がる）。同じ苦手でも子によって違う
+// img:  カードの絵（assets/cards/）。short: カードに出す短い説明。desc: くわしく見たときの全文
+// spot: 3D教室の置き場所。新しい6種の cost・heal・spot は仮の値（釣り合いは plan-v1 段4 で決める）
 export const SUPPORTS = [
   { id:'schedule', name:'絵カードスケジュール', cost:2, tags:['change','transition'], heal:0.13, spot:[1.3,1.0],
+    img:'card_schedule.png', short:'次の予定が絵で見える',
     desc:'1日の流れを絵で貼る。次に何があるか自分で確かめられる' },
   { id:'earmuff', name:'イヤーマフ', cost:1, tags:['sound'], heal:0.115, spot:[2.2,3.0],
+    img:'card_earmuff.png', short:'苦手な音を自分で遮る',
     desc:'机のそばに置く。苦手な音を自分で遮れる' },
   { id:'cooldown', name:'クールダウンスペース', cost:2, tags:['sound','crowd'], heal:0.085, spot:[8.6,4.9],
+    img:'card_cooldown.png', short:'つらいときに休める場所',
     desc:'仕切りとクッションの休憩場所。3人まで入れる。つらくなったら自分で避難できる' },
-  { id:'timer', name:'タイマー', cost:1, tags:['transition'], heal:0.115, spot:[2.0,4.3],
-    desc:'残り時間が目で見える。終わりが分かると切り替えやすい' },
+  { id:'timer', name:'タイマー', cost:1, tags:['transition'], heal:0.115, spot:[2.3,6.4], harm:['mei'],
+    img:'card_timer.png', short:'終わりを音で知らせる',
+    desc:'決めた時刻になると、音で終わりを知らせる。終わりが分かると切り替えやすい' },
   { id:'seat', name:'座席の変更', cost:1, tags:['crowd','sound'], heal:0.115, spot:[8.5,3.0],
+    img:'card_seat.png', short:'刺激の少ない席に移す',
     desc:'刺激の少ない位置へ移す。人の動きが目に入りにくくなる' },
   { id:'taskbox', name:'個別課題ボックス', cost:2, tags:['difficult'], heal:0.13, spot:[1.5,2.2],
+    img:'card_taskbox.png', short:'その子に合う量の課題',
     desc:'その子の量と難しさに合わせた課題を用意しておく' },
+  { id:'timetimer', name:'タイムタイマー', cost:2, tags:['transition','wait'], heal:0.13, spot:[2.0,4.3],
+    img:'card_timetimer.png', short:'残り時間が色の面で見える',
+    desc:'時間の残りが、色の面で見えるタイマー。あとどれくらいかが目で分かると、待つことや切り替えに見通しが持てる' },
+  { id:'blanket', name:'ふわふわの毛布', cost:1, tags:['sensory'], heal:0.115, spot:[8.7,6.45],
+    img:'card_blanket.png', short:'ふれると落ち着く',
+    desc:'やわらかい小さな毛布。手の届くところに置いておき、使うかどうかは本人にまかせる' },
+  { id:'piccard', name:'絵カード', cost:2, tags:['express'], heal:0.13, spot:[1.5,6.4],
+    img:'card_piccard.png', short:'指さしで気持ちを伝える',
+    desc:'やすみたい・てつだって・いや などを、指さしで伝えるカード。1日の流れを貼る絵カードスケジュールとは別のもの' },
+  { id:'sticker', name:'好きなキャラクターのシール', cost:1, tags:['motivation'], heal:0.115, spot:[6.0,1.3],
+    img:'card_sticker.png', short:'がんばりが目に見える',
+    desc:'朝に本人と決めた「ここまでやったら1まい」の台紙。がんばりが目に見えると、続けやすい' },
+  { id:'promise', name:'約束カード', cost:2, tags:['rule'], heal:0.13, spot:[2.9,1.4],
+    img:'card_promise.png', short:'決まりと順番を確かめる',
+    desc:'順番や決まりを、絵と短い文で書いたカード。朝に本人と確かめておき、困ったときに一緒に見直す' },
+  { id:'bigbook', name:'拡大教科書', cost:2, tags:['read'], heal:0.13, spot:[7.2,6.6],
+    img:'card_bigbook.png', short:'字が大きく、行の間が広い',
+    desc:'字を大きく、行の間を広げた教科書（年度はじめに用意しておいたもの）。字の多いページでも、どこを読むか追いやすい' },
 ];
-export const PREP_POINTS = 6;
+export const PREP_POINTS = 8;
 
 // ===== イベント（お試し版は6件。子ども1人につき1件）=====
+// id:    できごとの番号（docs/scenario/design.md §4 の E1・N1…）。出したかどうかはこれで区別する（同じ時刻の2件も両方出る）
 // kind:  prevent = 準備した支援を使う / onsite = その場の工夫 / bad = 考えるきっかけ用の不適切な対応
-// needs: その選択肢が前提にしている支援ID（置いていなければ、選択肢には出るが押せない）
+// needs: その選択肢が前提にしている支援ID（置いていなければ、選択肢には出るが押せない）。
+//        ただし bad で needs 付き（置いてあるが使い方がよくない手）は、置いていない回には出さず、「あれば選べた」にも数えない
 // st:    先生の体力の減り。こまかく個別に動くほど大きい
 // min:   その対応にかかる時間（分）。時計がその分だけ進む
 // cool:  true なら、クールダウンスペースへ送る（何分いてもらうかは、選んだあとに決める）
 export const EVENTS = [
   {
-    at: 5, who:'rin', title:'教室に入らず廊下を走る',
+    id:'E1', at: 5, who:'rin', title:'教室に入らず廊下を走る',
     text:'登校してきたリンさんが、ランドセルを背負ったまま廊下を走っている。「きょう、たいいく？ たいいく？」と聞きながら、教室の前を何度も往復している。',
     choices:[
       { needs:'schedule', kind:'prevent', st:3, text:'スケジュールの前まで一緒に行き、今日の順番を指でたどる',
@@ -162,7 +206,7 @@ export const EVENTS = [
     ],
   },
   {
-    at: 13, who:'mei', title:'くつ箱の前で動けない',
+    id:'E2', at: 13, who:'mei', title:'くつ箱の前で動けない',
     text:'くつ箱の前が登校してきた子で混み合っている。メイさんは少し離れたところで立ち止まり、上ばきを持ったまま顔をふせている。',
     choices:[
       { needs:'cooldown', kind:'prevent', st:3, cool:true,
@@ -181,7 +225,7 @@ export const EVENTS = [
     ],
   },
   {
-    at: 24, who:'haruto', title:'予定の変更を聞いて固まる',
+    id:'E3', at: 24, who:'haruto', title:'予定の変更を聞いて固まる',
     text:'朝の会。「今日の3時間目は、体育館が使えないので教室でやります」と伝えたところ、ハルトさんが「たいいくかん、いく。きょう、いく」と早口になった。',
     choices:[
       { needs:'schedule', kind:'prevent', st:3, text:'スケジュールのカードを一緒に貼り替え、変わったことを目で見せる',
@@ -199,7 +243,7 @@ export const EVENTS = [
     ],
   },
   {
-    at: 33, who:'yui', title:'みんなの前で話せない',
+    id:'E4', at: 33, who:'yui', title:'みんなの前で話せない',
     text:'朝の会の当番で、ユイさんが前に出て今日のめあてを言う番。席から立ち上がったものの、下を向いたまま黙ってしまった。教室が静まり返る。',
     choices:[
       { needs:null, kind:'onsite', st:6, text:'「席から言う？ 先生が代わりに読む？」と選べるようにする',
@@ -218,7 +262,7 @@ export const EVENTS = [
     ],
   },
   {
-    at: 52, who:'sou', title:'予告なしのチャイムが鳴る',
+    id:'E5', at: 52, who:'sou', title:'予告なしのチャイムが鳴る',
     text:'1時間目のとちゅう、予告なく校内放送のチャイムが鳴る。ソウさんが耳をふさいで立ち上がり、「うるさい！」と叫ぶ。',
     choices:[
       { needs:'earmuff', kind:'prevent', st:3, text:'「イヤーマフ、使う？」と静かに差し出す',
@@ -237,7 +281,7 @@ export const EVENTS = [
     ],
   },
   {
-    at: 70, who:'kei', title:'プリントの前で手が止まる',
+    id:'E6', at: 70, who:'kei', title:'プリントの前で手が止まる',
     text:'ケイさんのプリントは1問目のままで、鉛筆を持った手が5分ほど動いていない。こちらを見ようともしない。',
     choices:[
       { needs:'taskbox', kind:'prevent', st:3, text:'個別課題ボックスから、量を減らしたプリントに替える',
@@ -268,6 +312,10 @@ export const LATER_EVENTS = [
 // ===== 崩れの段階（2026-12-07）=====
 // 安心感は、だれでも 1分に CALM_PER_MIN ずつ下がる。支援は下がり方をゆるめるだけ。
 export const CALM_PER_MIN = 0.5;   // 1分あたりの、全員共通の下がり
+export const HARM_PER_MIN = 0.04;  // 合わない支援（SUPPORTS の harm）が置いてあるとき、その子が1分に余分に下がる量
+// 名前の札の枠。安心感がこれ未満で黄色（ようすを見て）、これ以上でピンク（おちついている）。崩れた子は状態の表示を優先する
+export const YELLOW_BELOW = 50;
+export const PINK_FROM    = 75;
 export const BREAK_LINE   = 30;    // これを切ると、その子の崩れ方（hard）が出る
 // 始まりの安心感のばらつき（±この値）。その日の調子を作るため。
 // 置き方が同じでも、崩れる子と時刻は毎回少し変わる。
@@ -323,8 +371,8 @@ export const CHECKIN_EVENT = {
   title: 'ようすを見に行く',
   text: '{name}さんのところへ行く。いまは大きく崩れてはいないが、肩に力が入っている。',
   choices: [
-    { needs:'timer', kind:'prevent', st:3,
-      text:'タイマーを見せて、「ここまでやったら おわり」と区切る',
+    { needs:'timetimer', kind:'prevent', st:3,
+      text:'タイムタイマーを見せて、「ここまでやったら おわり」と区切る',
       eff:{calm:12,engage:6}, cls:{calm:1,engage:1},
       res:'終わりが見えると、{name}さんの肩から力が抜けた。' },
     { needs:null, kind:'onsite', st:5,
@@ -445,14 +493,14 @@ export const TUTORIAL = [
     points: [
       '<b>① 上のバー</b>…… 時計と時間わり、クラス全体の<b>安心感・参加度</b>、そして<b>先生の体力</b>。速さ（一時停止／ふつう／2倍速）と音の切り替えもここです。',
       '<b>② 教室</b>…… 子どものようすが見えます。席にいるのか、立ち歩いているのか、休んでいるのか。',
-      '<b>③ 右のパネル</b>…… 準備のあいだは支援カード、始まってからは一人ひとりの状態。<b>名前を押すとプロフィール</b>が出ます。',
+      '<b>③ 右のパネル</b>…… 準備のあいだは6人の一覧（支援カードは ② の場所に並びます）、始まってからは一人ひとりの状態。<b>名前を押すとプロフィール</b>が出ます。',
       '<b>④ セリフ欄</b>…… できごとの説明と、えらべる対応が出ます。',
     ],
   },
   {
     fig: 'prep',
     title: '① 準備フェーズ：先に支援を置く',
-    lead: '子どもが登校してくる前に、教室へ支援を用意します。置けるのは 6 ポイントぶんまでです。',
+    lead: `子どもが登校してくる前に、教室へ支援を用意します。置けるのは ${PREP_POINTS} ポイントぶんまでです。`,
     points: [
       '置いた支援は<b>その日ずっと効きます。</b>1分0.5の下がりは消せませんが、<b>その時間ならではの負担</b>（登校の混雑、急な変更、課題の多さ…）を減らします。それに加えて、<b>合う子の安心感をゆっくり戻しつづけます。</b>さらに、できごとのときに<b>強い対応が選べるようになり、先生の体力も減りません。</b>',
       'だれのどの苦手に備えるかを選びます。<b>6人ぜんいんぶんは置けません。</b>プロフィールを読んで決めてください。',

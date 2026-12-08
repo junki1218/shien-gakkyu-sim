@@ -3,6 +3,7 @@ import { KIDS, SUPPORTS, EVENTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, CLEAR_LINE
          STAMINA_MAX, STAMINA_COST_RATE, START_HOUR, START_MIN,
          CALM_PER_MIN, BREAK_LINE, START_SPREAD, PANIC_LINE, AWAY_SHOCK, PANIC_SHOCK, BACK_LINE, BREAK_COOL, CALL_COOL, AWAY_RECALL,
          COOL_SEATS, COOL_MINS, COOL_SELF, COOL_SELF_MAX, COOL_LINE, COOL_CALM, COOL_ENGAGE, LATE_MULT,
+         HARM_PER_MIN, YELLOW_BELOW, PINK_FROM,
          AWAY_EVENT, WITHDRAW_EVENT, PANIC_EVENT, CHECKIN_EVENT, COOL_EVENT } from './data.js';
 
 const clamp = v => Math.max(0, Math.min(100, v));
@@ -29,8 +30,8 @@ export function createSim() {
     queue: [],                            // 離席・パニックで割り込む対応
     notice: null,                         // 画面にそっと出す知らせ（ふさぎ込みなど）
     over: null,                           // ゲームオーバーになった子の名前
-    fired: [],
-    late: [],            // 早送りのあいだに時刻を過ぎた台本のできごと（at の値）
+    fired: [],           // 出した台本のできごと（id）
+    late: [],            // 早送りのあいだに時刻を過ぎた台本のできごと（id）
     log: [],
     missed: {},          // 置いていなかったために押せなかった支援の回数（ふりかえりで使う）
     ev: null,
@@ -116,6 +117,7 @@ export function createSim() {
       // 声をかけ続けなくても持ちこたえられるのは、ここが効いているから。
       dc += s.placed.filter(id => support(id).tags.some(t => k.traits.includes(t)))
                     .reduce((a, id) => a + (support(id).heal ?? 0), 0);
+      dc -= s.placed.filter(id => support(id).harm?.includes(k.id)).length * HARM_PER_MIN;
 
       k.calm   = clamp(k.calm + dc*dt);
       k.engage = clamp(k.engage + (k.status === 'withdraw' ? Math.min(de, 0) : de) * dt);
@@ -230,10 +232,8 @@ export function createSim() {
     if (k.status === 'parked')   return 'rest';
     if (k.status === 'away')     return 'away';
     if (k.status === 'withdraw') return 'down';
-    if (k.calm < 40) return 'hard';
-    if (k.engage < 45) return 'stop';
-    if (k.calm < 55) return 'lost';
-    if (k.calm >= 68 && k.engage >= 66) return 'focus';
+    if (k.calm < YELLOW_BELOW) return 'yellow';     // 名前の札を黄色の枠で囲む
+    if (k.calm >= PINK_FROM)   return 'pink';
     return '';
   }
 
@@ -258,7 +258,7 @@ export function createSim() {
     // 他の子に対応していたあいだに時刻を過ぎたできごとは、出すときに「遅れた」印を付ける
     if (wasSkipping)
       for (const e of EVENTS)
-        if (!s.fired.includes(e.at) && !s.late.includes(e.at) && e.at < s.clock) s.late.push(e.at);
+        if (!s.fired.includes(e.id) && !s.late.includes(e.id) && e.at < s.clock) s.late.push(e.id);
     drift(s.clock - before);                                      // 1日の終わりで止めたぶんは進めない
     if (s.phase !== 'play') return;                               // escalate でゲームオーバーになった
     if (skipping()) return;                                       // 早送り中はイベントを出さない
@@ -279,8 +279,8 @@ export function createSim() {
       }
       if (fire(e)) return;
     }
-    const due = EVENTS.find(e => !s.fired.includes(e.at) && s.clock >= e.at);
-    if (due) { s.fired.push(due.at); if (fire(s.late.includes(due.at) ? { ...due, late:true } : due)) return; }
+    const due = EVENTS.find(e => !s.fired.includes(e.id) && s.clock >= e.at);
+    if (due) { s.fired.push(due.id); if (fire(s.late.includes(due.id) ? { ...due, late:true } : due)) return; }
     if (s.clock >= DAY_MINUTES) finish();
   }
 
@@ -289,8 +289,11 @@ export function createSim() {
   function fire(e) {
     // 置いていない支援・満員のクールダウンをすすめる選択肢も、画面には出す（押せないだけ）。
     // 「これがあれば選べたのに」を見せるため。押せる手が1つも無いできごとは出さない。
-    if (!e.choices.some(canPick)) return false;
-    s.ev = { event:{ ...e }, choice:null, stage:'ask' };
+    // ただし「支援は置いてあるが、使い方がよくない手」（bad で needs 付き）は、置いていない回には出さない（S-24）。
+    // 押せないだけの手と違って「これがあれば」にならないため。choose(idx) の添字がずれないよう、出す前に絞る
+    const choices = e.choices.filter(c => !(c.kind === 'bad' && c.needs && !has(c.needs)));
+    if (!choices.some(canPick)) return false;
+    s.ev = { event:{ ...e, choices }, choice:null, stage:'ask' };
     s.phase = 'event';
     return true;
   }
@@ -313,7 +316,7 @@ export function createSim() {
   function apply(e, c, min) {
     const f = tired();
     // 置いていなかった支援を数える（同じできごとで同じ支援は1回）
-    for (const id of new Set(e.choices.filter(x => x.needs && !has(x.needs)).map(x => x.needs)))
+    for (const id of new Set(e.choices.filter(x => x.needs && !has(x.needs) && x.kind !== 'bad').map(x => x.needs)))
       s.missed[id] = (s.missed[id] ?? 0) + 1;
     const target = kid(e.who);
     let dc = c.eff.calm   * (c.eff.calm   > 0 ? f : 1);

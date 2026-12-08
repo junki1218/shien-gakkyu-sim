@@ -1,5 +1,6 @@
 import { createSim } from '../app/src/sim.js';
-import { EVENTS, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN, AWAY_RECALL, LATE_MULT } from '../app/src/data.js';
+import { EVENTS, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN, AWAY_RECALL, LATE_MULT,
+         HARM_PER_MIN, YELLOW_BELOW, PINK_FROM } from '../app/src/data.js';
 const DT = 0.05 / 1.4;   // 1回で ゲーム内0.05分（ふつうの速さ 1.4分/秒）
 let ng = 0;
 const ok = (n,c,x='') => { console.log((c?'  OK  ':'  NG  ')+n+(x?'   '+x:'')); if(!c) ng++; };
@@ -9,7 +10,7 @@ function fresh(placed = []) {
   const sim = createSim();
   placed.forEach(id => sim.toggle(id));
   sim.start();
-  EVENTS.forEach(e => sim.s.fired.push(e.at));   // 台本のできごとは出さない
+  EVENTS.forEach(e => sim.s.fired.push(e.id));   // 台本のできごとは出さない
   return sim;
 }
 const clearQueue = sim => { sim.s.queue = []; sim.s.ev = null; sim.s.phase = 'play'; };
@@ -276,11 +277,11 @@ console.log('\n⑪ 置いていない支援の選択肢は、出るが押せな�
 
 console.log('\n⑫ 他の子に対応していた間に（早送りのあいだに時刻を過ぎたできごと）');
 {
-  // ソウ（52分）とケイ（70分）のできごとだけを残した1日
-  const only = (...ats) => {
+  // ソウ（E5・52分）とケイ（E6・70分）のできごとだけを残した1日
+  const only = (...ids) => {
     const sim = createSim();
     sim.start();
-    EVENTS.forEach(e => { if (!ats.includes(e.at)) sim.s.fired.push(e.at); });
+    EVENTS.forEach(e => { if (!ids.includes(e.id)) sim.s.fired.push(e.id); });
     sim.s.kids.forEach(k => { k.calm = 80; });
     sim.s.clock = 50;
     return sim;
@@ -288,7 +289,7 @@ console.log('\n⑫ 他の子に対応していた間に（早送りのあいだ�
   const untilEvent = sim => { let g = 0; while (sim.s.phase === 'play' && g++ < 20000) sim.tick(DT); return sim.s.ev?.event; };
   // 50分にケイのところへ行き、3分かかる対応をえらぶ → 53分まで早送り。そのあいだに52分を過ぎる
   const lateSou = () => {
-    const sim = only(52, 70);
+    const sim = only('E5', 'E6');
     sim.callOn('kei');
     sim.choose(sim.s.ev.event.choices.findIndex(c => c.min && sim.canPick(c)));
     sim.resume();
@@ -329,7 +330,7 @@ console.log('\n⑫ 他の子に対応していた間に（早送りのあいだ�
     ok('上がるときは 一言を出さない', !r.res.includes('対応が遅れた'));
   }
   {
-    const sim = only(52);                            // 早送りしない
+    const sim = only('E5');                          // 早送りしない
     const ev = untilEvent(sim);
     ok('早送りしていなければ 印は付かない', ev?.who === 'sou' && !ev.late, `${ev?.who} late=${ev?.late}`);
     const bi = ev.choices.findIndex(c => c.kind === 'bad');
@@ -337,6 +338,90 @@ console.log('\n⑫ 他の子に対応していた間に（早送りのあいだ�
     ok('印が無ければ 下がりはそのまま', sim.s.ev.choice.dc === ev.choices[bi].eff.calm,
        String(sim.s.ev.choice.dc));
   }
+}
+
+// 検査のためだけに、仮のできごとを EVENTS に足して1日を作る（終わったら外す）
+function withEvents(extra, fn) {
+  EVENTS.push(...extra);
+  try { fn(); } finally { extra.forEach(e => EVENTS.splice(EVENTS.indexOf(e), 1)); }
+}
+const untilEv = sim => { let g = 0; while (sim.s.phase === 'play' && g++ < 40000) sim.tick(DT); return sim.s.ev?.event; };
+const testDay = (placed, at) => {
+  const sim = createSim();
+  placed.forEach(id => sim.toggle(id));
+  sim.start();
+  EVENTS.forEach(e => { if (!e.id.startsWith('T')) sim.s.fired.push(e.id); });
+  sim.s.kids.forEach(k => { k.calm = 80; });
+  sim.s.clock = at - 1;
+  return sim;
+};
+const plain = (who, title) => ({ who, title, text:'検査用', choices:[
+  { needs:null, kind:'onsite', st:1, text:'そばで声をかける', eff:{calm:1,engage:0}, cls:{calm:0,engage:0}, res:'検査用' }] });
+
+console.log('\n⑬ 同じ時刻のできごとが2件あっても、両方出る');
+withEvents([{ id:'T1', at:100, ...plain('kei', '検査A') }, { id:'T2', at:100, ...plain('rin', '検査B') }], () => {
+  const sim = testDay([], 100);
+  const a = untilEv(sim);
+  ok('1件目が出る', a?.title === '検査A', a?.title);
+  sim.choose(0); sim.resume();
+  sim.s.kids.forEach(k => { k.calm = 80; });
+  const b = untilEv(sim);
+  ok('2件目も出る', b?.title === '検査B', b?.title);
+  ok('出したできごとは id で覚えている', sim.s.fired.includes('T1') && sim.s.fired.includes('T2'),
+     sim.s.fired.filter(x => x.startsWith('T')).join(','));
+});
+
+console.log('\n⑭ 支援は置いてあるが使い方がよくない手（bad で needs 付き）');
+withEvents([{ id:'T3', at:100, who:'mei', title:'検査C', text:'検査用', choices:[
+  { needs:'blanket', kind:'prevent', st:3, text:'毛布を手の届くところに置く', eff:{calm:8,engage:2}, cls:{calm:0,engage:0}, res:'検査用' },
+  { needs:'blanket', kind:'bad', st:3, text:'毛布をかけてあげる', eff:{calm:-8,engage:0}, cls:{calm:0,engage:0}, res:'検査用' },
+  { needs:null, kind:'onsite', st:5, text:'そばで待つ', eff:{calm:4,engage:0}, cls:{calm:0,engage:0}, res:'検査用' }] }], () => {
+  {
+    const sim = testDay([], 100);
+    const e = untilEv(sim);
+    ok('置いていない回は 選択肢に出ない', !!e && !e.choices.some(c => c.kind === 'bad' && c.needs),
+       e ? e.choices.map(c => c.text).join(' / ') : '-');
+    ok('置いていない支援を使う よい手は 灰色で出る', !!e && e.choices.some(c => c.kind === 'prevent' && !sim.canPick(c)));
+    sim.choose(e.choices.findIndex(c => c.needs === null));
+    ok('選んだ手が そのとおり記録される（添字がずれていない）', sim.s.log.at(-1)?.text === 'そばで待つ', sim.s.log.at(-1)?.text);
+    ok('「あれば選べた」は よい手のぶんだけ数える', sim.s.missed.blanket === 1, JSON.stringify(sim.s.missed));
+  }
+  {
+    const sim = testDay(['blanket'], 100);
+    const e = untilEv(sim);
+    const bi = e ? e.choices.findIndex(c => c.kind === 'bad' && c.needs === 'blanket') : -1;
+    ok('置いた回は ふつうの選択肢として出る', bi >= 0 && sim.canPick(e.choices[bi]));
+    sim.choose(bi);
+    ok('選べて、選んだ手が記録される', sim.s.log.at(-1)?.text === '毛布をかけてあげる', sim.s.log.at(-1)?.text);
+    ok('「あれば選べた」に数えない', !sim.s.missed.blanket, JSON.stringify(sim.s.missed));
+  }
+});
+
+console.log('\n⑮ 合わない支援（タイマーとメイ）');
+{
+  const drop = placed => {
+    const sim = fresh(placed);
+    sim.s.kids.forEach(k => { k.calm = 80; });
+    mins(sim, 10);
+    return 80 - sim.kid('mei').calm;
+  };
+  const d0 = drop([]), d1 = drop(['timer']);
+  ok(`タイマーを置くと メイは 1分に ${HARM_PER_MIN} 多く下がる`, Math.abs((d1 - d0) - HARM_PER_MIN * 10) < 0.05,
+     `${d0.toFixed(2)} → ${d1.toFixed(2)}`);
+}
+
+console.log('\n⑯ 名前の札の枠（黄色・ピンク）');
+{
+  const sim = fresh();
+  const set = (id, calm) => { sim.kid(id).calm = calm; };
+  set('haruto', YELLOW_BELOW - 5); set('yui', PINK_FROM + 5); set('kei', (YELLOW_BELOW + PINK_FROM) / 2);
+  set('sou', 80); set('mei', 80); set('rin', 80);
+  sim.tick(DT);
+  ok(`安心感 ${YELLOW_BELOW} 未満は 黄色`, sim.kid('haruto').mark === 'yellow', sim.kid('haruto').mark);
+  ok(`${PINK_FROM} 以上は ピンク`, sim.kid('yui').mark === 'pink', sim.kid('yui').mark);
+  ok('そのあいだは 枠なし', sim.kid('kei').mark === '', JSON.stringify(sim.kid('kei').mark));
+  const k = sim.kid('mei'); k.status = 'withdraw'; k.calm = 40; sim.tick(DT);
+  ok('崩れた子は 枠より状態を出す', k.mark === 'down', k.mark);
 }
 
 console.log(ng ? `\n${ng}件 NG` : '\nぜんぶ OK');

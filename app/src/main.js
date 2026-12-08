@@ -1,8 +1,8 @@
 // 進行役：シミュレーション・3D・画面・音をつなぐ
-import { KIDS, SUPPORTS, EVENTS, TEACHER, DAY_MINUTES, COOL_MINS, CALL_COOL, AWAY_RECALL, AWAY_EVENT } from './data.js';
+import { KIDS, SUPPORTS, EVENTS, TEACHER, DAY_MINUTES, COOL_MINS, CALL_COOL, AWAY_RECALL, AWAY_EVENT, PREP_POINTS } from './data.js';
 import { createSim } from './sim.js';
 import { createWorld } from './world.js';
-import { createUI, preloadFaces } from './ui.js';
+import { createUI, preloadFaces, cardPic } from './ui.js';
 import { createAudio } from './audio.js';
 import { createTutorial } from './tutorial.js';
 
@@ -21,8 +21,17 @@ const DUTY_SPOT = [4.75, 6.1];
 let duty = null, dutyDone = false;   // 日直の子の id（朝の会に入ったときに1人決める）
 
 const ui = createUI({
-  onToggle: id => { sim.toggle(id); audio.se(sim.has(id) ? 'place' : 'off'); applyHomes(); dirty.panel = true; },
-  onStart:  () => { audio.se('click'); sim.start(); dirty.panel = true; talkTeacher(); },
+  onToggle: id => {
+    const had = sim.has(id);
+    sim.toggle(id);
+    if (!had && !sim.has(id)) {                 // pt が足りなくて置けなかった。黙っていると押せないように見える
+      audio.se('off');
+      ui.flash(`pt が たりない（のこり ${sim.pointsLeft()} pt）。置いた カードを はずすと 置ける。`);
+      return;
+    }
+    audio.se(sim.has(id) ? 'place' : 'off'); applyHomes(); dirty.panel = dirty.cards = true;
+  },
+  onStart:  () => { audio.se('click'); sim.start(); pickKid = null; dirty.panel = true; talkTeacher(); },
   onSpeed:  v  => { if (sim.s.phase === 'play') { audio.se('click'); sim.s.speed = v; dirty.top = true; } },
   onKid,
   onSound:  () => { audio.init(); audio.setEnabled(!audio.isEnabled()); ui.setSound(audio.isEnabled()); },
@@ -38,6 +47,8 @@ function onKid(id) {
     ui.flash(`いまは ${who}さんの対応中。下の選択肢から えらんでください。`);
     return;
   }
+  // 準備のあいだは、その子に合うカードを光らせる（もう一度押すと やめる）。プロフィールはいつもどおり出す
+  if (sim.s.phase === 'prep') { pickKid = pickKid === id ? null : id; dirty.cards = dirty.panel = true; }
   audio.se('click'); showProfile(id);
 }
 
@@ -45,9 +56,9 @@ function onKid(id) {
 // 取れるまで毎回 init を呼ぶ（取れたら何もしない）
 for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
   addEventListener(t, () => { if (!audio.unlocked()) audio.init(); }, { capture: true, passive: true });
-preloadFaces();
-
-const dirty = { panel:true, top:true };
+const dirty = { panel:true, top:true, cards:true };
+let pickKid = null;          // 準備のあいだに押した子（その子に合うカードを光らせる）
+preloadFaces(id => ui.cardLoaded(id));
 const pose = {};
 const wander = {};
 let lastPhase = null, lastEvent = null, lastSeg = null;
@@ -189,9 +200,11 @@ function syncWorld(dt) {
         world.walkTo(k.id, sp[0], sp[1]);
       }
     }
+    // 名前の札の枠は、右の一覧と同じ色（黄色＝安心感50未満／ピンク＝75以上）。足元にも同じ色の輪
     world.setMark(k.id, k.mark,
-      ['hard','panic','away'].includes(k.mark) ? '#E07A7A'
-      : k.mark === 'down' ? '#D7A8E0' : k.mark === 'focus' ? '#7FD6A8' : '#8FB7EE');
+      ['panic','away'].includes(k.mark) ? '#E07A7A'
+      : k.mark === 'down' ? '#D7A8E0' : k.mark === 'yellow' ? '#F2D53C' : k.mark === 'pink' ? '#F29BC4' : '#8FB7EE');
+    world.setRing(k.id, k.mark === 'yellow' || k.mark === 'pink' ? k.mark : null);
   }
   world.setHelper(!s.kids.some(k => k.status === 'out'));   // T2が付き添って出たら、教室からいなくなる
 }
@@ -224,7 +237,7 @@ function showProfile(id) {
   ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:!!st.status,
     text:`すきなこと：${k.profile.suki}\nにがてなこと：${k.profile.nigate}\n落ち着ける方法：${k.profile.ochitsuku}\n伝え方：${k.profile.tsutae}`,
     sub: sim.s.phase === 'prep'
-      ? `この子に合う支援は、いま ${sim.fitCount(st)} 個置いてある。`
+      ? `この子に合う支援は、いま ${sim.fitCount(st)} 個置いてある。${pickKid === id ? '合うカードを 光らせた。' : ''}`
       : `${where}安心感 ${Math.round(st.calm)} ／ 参加度 ${Math.round(st.engage)}（合う支援 ${sim.fitCount(st)} 個）` });
   // 待っているだけでは、1分ごとに落ちる安心感に追いつかない。こちらから行ける唯一の手。
   ui.setChoices(sim.callable(id)
@@ -259,7 +272,7 @@ function enterPrep() {
   world.setProps(sim.s.placed); applyHomes();
   ui.setTalk({ name:TEACHER.name, id:'teacher', look:TEACHER.look, teacher:true,
     text:'子どもたちが登校してくる前の時間。プロフィールを見て、教室に支援を用意しておこう。',
-    sub:'その場の声かけよりも、先に用意しておいた支援のほうが強く効き、先生の体力も減らない。6ポイントぶんしか置けない。' });
+    sub:`その場の声かけよりも、先に用意しておいた支援のほうが強く効き、先生の体力も減らない。${PREP_POINTS}ポイントぶんしか置けない。` });
   ui.setChoices([]);
 }
 
@@ -275,6 +288,7 @@ function enterEvent() {
     const ready = c.needs && !missing && !full;
     return {
       label: c.text, min: c.min,
+      pic: c.needs ? cardPic(c.needs, 'sm' + (missing ? ' gray' : '')) : '',
       tag: missing ? '用意していない' : full ? '満員' : ready ? '準備した支援' : null,
       tagGray: !!(missing || full),
       disabled: !sim.canPick(c),
@@ -395,7 +409,8 @@ function frame(now) {
   audio.setMode(audioMode());
 
   if ((accTop += dt) > .1) { accTop = 0; ui.renderTop(sim); }
-  if (dirty.panel || (accPanel += dt) > .25) { accPanel = 0; dirty.panel = false; ui.renderPanel(sim); }
+  if (dirty.panel || (accPanel += dt) > .25) { accPanel = 0; dirty.panel = false; ui.renderPanel(sim, pickKid); }
+  if (dirty.cards && s.phase === 'prep') { dirty.cards = false; ui.renderCards(sim, pickKid); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
