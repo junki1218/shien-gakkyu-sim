@@ -355,6 +355,7 @@ export const AWAY_RECALL  = 2;     // 離席している子のところへ、も
 // 早送り（〇分かかる対応）のあいだに時刻を過ぎた台本のできごとは、出すのが遅れている。
 // そこで選んだ対応で安心感が下がるときだけ、下がりをこの倍率で大きくする（上がるときはそのまま）
 export const LATE_MULT    = 1.3;
+export const LUNCH_HEAL   = 0.6;   // 給食の時間、席にいる子の安心感・参加度が1分に戻る量（仮。共通の下がり CALM_PER_MIN と差し引きで少し上向き）
 
 // 離席したときに出る対応。どの子でも同じ選択肢を使う（文中の {name} は名前に置きかわる）
 export const AWAY_EVENT = {
@@ -383,7 +384,107 @@ export const AWAY_EVENT = {
 // 子どもごとの「事前の話しかけ」（C-haruto など。docs/scenario/drafts/A_r2.md §3）。段4で流し込む。
 // 形：{ id, who, title, text, choices, gym:{ text, choices } }。5 たいいく の時間は gym の版を出す（無ければ ふつうの版）。
 // その子の分が無ければ CHECKIN_EVENT を使う。
-export const PRETALK_EVENTS = [];
+// ★ 下の6件は仮置き（placeholder:true、文言の頭に（仮））。書き手の C-* ができたら、この配列ごと置き換える。
+//   形だけ決めてある：その子の支援を置いていれば短い時間で大きく戻る（prevent）／置いていなければ、
+//   その場の手（onsite）は min 分かかって戻りも小さい（時計が進むので、そのあいだに次のできごとが来うる）。
+export const PRETALK_EVENTS = [
+  { id:'C-haruto', who:'haruto', placeholder:true, title:'ようすを見に行く（仮）',
+    text:'（仮）{name}さんのところへ行く。いまは大きく崩れてはいないが、少しずつ つらくなってきている。',
+    choices: [
+      { needs:'schedule', kind:'prevent', st:3,
+        text:'（仮）絵カードスケジュールで、次にすることを一緒に指さす', eff:{calm:16,engage:6}, cls:{calm:1,engage:1},
+        res:'（仮）次が見えると、{name}さんの肩から力が抜けた。' },
+      { needs:'promise', kind:'prevent', st:3,
+        text:'（仮）約束カードを見せて、「さっき決めたとおりだね」と確かめる', eff:{calm:16,engage:6}, cls:{calm:1,engage:1},
+        res:'（仮）約束を確かめると、{name}さんは うなずいて座り直した。' },
+      { needs:null, kind:'onsite', st:6, min:3,
+        text:'（仮）次の予定を紙に書いて渡す', eff:{calm:9,engage:3}, cls:{calm:0,engage:-2},
+        res:'（仮）{min}分かけて書いて渡すと、{name}さんは紙をにぎって少し落ち着いた。そのあいだ、ほかの子からは目が離れた。' },
+      { needs:null, kind:'bad', st:2,
+        text:'（仮）「さっき言ったでしょう」と言い聞かせる', eff:{calm:-8,engage:-3}, cls:{calm:0,engage:0},
+        res:'（仮）{name}さんは口をとがらせて、そっぽを向いた。' },
+    ] },
+  { id:'C-yui', who:'yui', placeholder:true, title:'ようすを見に行く（仮）',
+    text:'（仮）{name}さんのところへ行く。いまは大きく崩れてはいないが、少しずつ つらくなってきている。',
+    choices: [
+      { needs:'piccard', kind:'prevent', st:3,
+        text:'（仮）絵カードを差し出して、いまの気持ちを指さしてもらう', eff:{calm:16,engage:6}, cls:{calm:1,engage:1},
+        res:'（仮）{name}さんは「うるさい」のカードを指さした。伝わったことで、表情がゆるんだ。' },
+      { needs:'earmuff', kind:'prevent', st:3,
+        text:'（仮）イヤーマフをそっと渡す', eff:{calm:16,engage:6}, cls:{calm:1,engage:1},
+        res:'（仮）音が遠くなると、{name}さんは顔を上げた。' },
+      { needs:null, kind:'onsite', st:6, min:4,
+        text:'（仮）静かな場所で となりに座る', eff:{calm:9,engage:3}, cls:{calm:0,engage:-2},
+        res:'（仮）{min}分となりにいると、{name}さんの呼吸が落ち着いてきた。そのあいだ、ほかの子からは目が離れた。' },
+      { needs:null, kind:'bad', st:2,
+        text:'（仮）「どうしたの？ 言ってごらん」と言葉で聞き出そうとする', eff:{calm:-8,engage:-3}, cls:{calm:0,engage:0},
+        res:'（仮）{name}さんは うつむいたまま、何も言わなかった。' },
+    ] },
+  { id:'C-kei', who:'kei', placeholder:true, title:'ようすを見に行く（仮）',
+    text:'（仮）{name}さんのところへ行く。いまは大きく崩れてはいないが、少しずつ つらくなってきている。',
+    choices: [
+      { needs:'taskbox', kind:'prevent', st:3,
+        text:'（仮）個別課題ボックスから、いまできる課題を出す', eff:{calm:16,engage:6}, cls:{calm:1,engage:1},
+        res:'（仮）やることがはっきりすると、{name}さんの手が動き出した。' },
+      { needs:'bigbook', kind:'prevent', st:3,
+        text:'（仮）拡大教科書の同じページを開いて渡す', eff:{calm:16,engage:6}, cls:{calm:1,engage:1},
+        res:'（仮）字が読めると、{name}さんは自分で続きを読みはじめた。' },
+      { needs:null, kind:'onsite', st:6, min:4,
+        text:'（仮）となりで1問いっしょに解く', eff:{calm:9,engage:3}, cls:{calm:0,engage:-2},
+        res:'（仮）{min}分つきそうと、{name}さんは1問解けた。そのあいだ、ほかの子からは目が離れた。' },
+      { needs:null, kind:'bad', st:2,
+        text:'（仮）「みんなと同じところをやろうね」と促す', eff:{calm:-8,engage:-3}, cls:{calm:0,engage:0},
+        res:'（仮）{name}さんは鉛筆を置いて、机に伏せかけた。' },
+    ] },
+  { id:'C-sou', who:'sou', placeholder:true, title:'ようすを見に行く（仮）',
+    text:'（仮）{name}さんのところへ行く。いまは大きく崩れてはいないが、少しずつ つらくなってきている。',
+    choices: [
+      { needs:'timetimer', kind:'prevent', st:3,
+        text:'（仮）タイムタイマーを見せて、待つ時間がどれだけ残っているかを一緒に見る', eff:{calm:16,engage:6}, cls:{calm:1,engage:1},
+        res:'（仮）残りが見えると、{name}さんは待てる顔になった。' },
+      { needs:'earmuff', kind:'prevent', st:3,
+        text:'（仮）イヤーマフをそっと渡す', eff:{calm:16,engage:6}, cls:{calm:1,engage:1},
+        res:'（仮）音が遠くなると、{name}さんの肩が下がった。' },
+      { needs:null, kind:'onsite', st:6, min:3,
+        text:'（仮）次の大きな音が何時何分に鳴るかを、時計で一緒に確かめる', eff:{calm:9,engage:3}, cls:{calm:0,engage:-2},
+        res:'（仮）{min}分かけて確かめると、{name}さんは時計を見て うなずいた。そのあいだ、ほかの子からは目が離れた。' },
+      { needs:null, kind:'bad', st:2,
+        text:'（仮）「もうすぐだから待ってて」と言う', eff:{calm:-8,engage:-3}, cls:{calm:0,engage:0},
+        res:'（仮）「もうすぐ」が いつなのか分からず、{name}さんは足を揺らしはじめた。' },
+    ] },
+  { id:'C-mei', who:'mei', placeholder:true, title:'ようすを見に行く（仮）',
+    text:'（仮）{name}さんのところへ行く。いまは大きく崩れてはいないが、少しずつ つらくなってきている。',
+    choices: [
+      { needs:'blanket', kind:'prevent', st:3,
+        text:'（仮）ふわふわの毛布をひざにかける', eff:{calm:16,engage:6}, cls:{calm:1,engage:1},
+        res:'（仮）やわらかい手ざわりに、{name}さんの表情がゆるんだ。' },
+      { needs:'piccard', kind:'prevent', st:3,
+        text:'（仮）絵カードを差し出して、いまの気持ちを指さしてもらう', eff:{calm:16,engage:6}, cls:{calm:1,engage:1},
+        res:'（仮）{name}さんは「つかれた」のカードを指さした。伝わったことで、少し戻った。' },
+      { needs:null, kind:'onsite', st:6, min:3,
+        text:'（仮）静かな場所を指さして、行くかどうかは本人にまかせる', eff:{calm:9,engage:3}, cls:{calm:0,engage:-2},
+        res:'（仮）{min}分見守ると、{name}さんは自分で決めて座り直した。そのあいだ、ほかの子からは目が離れた。' },
+      { needs:null, kind:'bad', st:2,
+        text:'（仮）「がんばろうね」と肩をたたく', eff:{calm:-8,engage:-3}, cls:{calm:0,engage:0},
+        res:'（仮）急にさわられて、{name}さんは体を固くした。' },
+    ] },
+  { id:'C-rin', who:'rin', placeholder:true, title:'ようすを見に行く（仮）',
+    text:'（仮）{name}さんのところへ行く。いまは大きく崩れてはいないが、少しずつ つらくなってきている。',
+    choices: [
+      { needs:'timetimer', kind:'prevent', st:3,
+        text:'（仮）タイムタイマーを見せて、「ここまでやったら おわり」と区切る', eff:{calm:16,engage:6}, cls:{calm:1,engage:1},
+        res:'（仮）終わりが見えると、{name}さんは また手を動かしはじめた。' },
+      { needs:'sticker', kind:'prevent', st:3,
+        text:'（仮）好きなキャラクターのシールを見せて、「ここまでできたら1枚」と決める', eff:{calm:16,engage:6}, cls:{calm:1,engage:1},
+        res:'（仮）{name}さんの目が シールに向いた。もうひとがんばりできそうだ。' },
+      { needs:null, kind:'onsite', st:6, min:3,
+        text:'（仮）教室の中のものを使う用事を頼む', eff:{calm:9,engage:3}, cls:{calm:0,engage:-2},
+        res:'（仮）{min}分の用事をすませると、{name}さんは すっきりした顔で戻った。そのあいだ、ほかの子からは目が離れた。' },
+      { needs:null, kind:'bad', st:2,
+        text:'（仮）「まだ終わりじゃないよ」と言う', eff:{calm:-8,engage:-3}, cls:{calm:0,engage:0},
+        res:'（仮）{name}さんは「いつ終わるの」と声を荒げた。' },
+    ] },
+];
 
 // ふさぎ込んでいない子の名前を押したときに出る対応。こちらから動く唯一の手で、体力を使う。
 // 安心感は1分に CALM_PER_MIN ずつ落ちていくので、待っているだけでは間に合わない。

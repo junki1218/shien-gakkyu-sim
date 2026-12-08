@@ -1,5 +1,5 @@
 // 進行役：シミュレーション・3D・画面・音をつなぐ
-import { KIDS, SUPPORTS, EVENTS, TEACHER, DAY_MINUTES, COOL_MINS, CALL_COOL, AWAY_RECALL, AWAY_EVENT, PREP_POINTS } from './data.js';
+import { KIDS, SUPPORTS, EVENTS, TEACHER, DAY_MINUTES, COOL_MINS, CALL_COOL, AWAY_RECALL, AWAY_EVENT, PREP_POINTS, YELLOW_BELOW } from './data.js';
 import { createSim } from './sim.js';
 import { createWorld } from './world.js';
 import { createUI, preloadFaces, cardPic } from './ui.js';
@@ -7,6 +7,9 @@ import { createAudio } from './audio.js';
 import { createTutorial } from './tutorial.js';
 
 const sim = createSim();
+// できごとの当事者（2人のできごとは2人）。顔とスポットの中心は1人目
+const evWhos = () => sim.s.ev.event.whos ?? [sim.s.ev.event.who];
+const evNames = (sep = '・') => evWhos().map(id => sim.kid(id).name).join(sep);
 const world = createWorld(document.getElementById('canvas-wrap'), KIDS, SUPPORTS);
 const audio = createAudio();
 const COOLDOWN = SUPPORTS.find(s => s.id === 'cooldown').spot;
@@ -43,8 +46,7 @@ const ui = createUI({
 function onKid(id) {
   if (sim.s.phase === 'result') return;
   if (sim.s.phase === 'event') {
-    const who = sim.kid(sim.s.ev.event.who).name;
-    ui.flash(`いまは ${who}さんの対応中。下の選択肢から えらんでください。`);
+    ui.flash(`いまは ${evNames('さん・')}さんの対応中。下の選択肢から えらんでください。`);
     return;
   }
   // 準備のあいだは、その子に合うカードを光らせる（もう一度押すと やめる）。プロフィールはいつもどおり出す
@@ -145,7 +147,7 @@ function setPose(id, p) { if (pose[id] !== p) { pose[id] = p; world.setPose(id, 
 // いちばん落ち着いている子。できごとのある子を前に立たせると、席で起きるはずのことと食い違うため。
 function pickDuty() {
   const seg = sim.seg();
-  const busy = new Set(EVENTS.filter(e => e.at >= seg.from && e.at < seg.to).map(e => e.who));
+  const busy = new Set(EVENTS.filter(e => e.at >= seg.from && e.at < seg.to).flatMap(e => [].concat(e.who)));
   const c = sim.s.kids.filter(k => !k.status && !busy.has(k.id)).sort((a, b) => b.calm - a.calm)[0];
   return c ? c.id : null;
 }
@@ -159,7 +161,7 @@ function syncWorld(dt) {
   // 朝の会が終わったら席へ。とちゅうで崩れた子も、日直をおりる（崩れ方の動きを優先する）
   if (duty && (kind !== 'kai' || s.kids.find(k => k.id === duty).status)) { world.setFace(duty, null); duty = null; }
   world.setProps(s.placed);
-  const evWho = s.phase === 'event' ? s.ev.event.who : null;
+  const evWho = new Set(s.phase === 'event' ? evWhos() : []);
   const seated = s.phase === 'prep' || kind !== 'arrive';   // 動きまわるのは とうこうだけ（体育などの場面はまだ無い）
   for (const k of s.kids) {
     const kd = KIDS.find(x => x.id === k.id);
@@ -182,7 +184,7 @@ function syncWorld(dt) {
       const n = sim.s.kids.filter(o => o.status === 'cool' || o.status === 'parked')
                           .findIndex(o => o.id === k.id);     // 3人まで入るので ずらして置く
       world.walkTo(k.id, COOLDOWN[0] + .25, COOLDOWN[1] - .6 + n * .6);  // 仕切りの中に収まる3か所
-    } else if (k.id === evWho) {
+    } else if (evWho.has(k.id)) {
       setPose(k.id, kd.traits.includes('sound') ? 'ears' : 'idle');
     } else if (k.id === duty) {                        // 朝の会の日直：先生のとなりで、みんなのほうを向く
       setPose(k.id, 'idle');
@@ -267,6 +269,7 @@ function whyNot(st) {
   if (st.status === 'parked')             return '終わりまで休んでいる（もどる）';
   if (st.status === 'panic')              return 'パニックの対応を待っている（もどる）';
   if (sim.skipping())                     return 'いまは手がふさがっている（もどる）';
+  if (!st.status && st.calm >= YELLOW_BELOW) return 'いまは おちついている。黄色の枠の子に 話しかけられる（もどる）';
   if (st.status !== 'away' && s.stamina < 3) return '先生の体力が残っていない（もどる）';
   const wait = Math.max(1, Math.ceil((st.status === 'away' ? AWAY_RECALL : CALL_COOL) - (s.clock - st.calledAt)));
   return `さっき行ったばかり。あと ${wait}分 で行ける（もどる）`;
@@ -284,7 +287,7 @@ function enterEvent() {
   audio.se(e.kind === 'panic' ? 'bad' : e.title.includes('チャイム') ? 'chime' : 'event');
   // 崩れた瞬間だけ大ごまを出す。こちらから見に行った「まだ 席に戻れない」では出さない
   if (e.kind === 'panic' || (e.kind === 'away' && e.title === AWAY_EVENT.title)) ui.oogoma(e.kind, k.name);
-  ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:true, title:e.title, text:e.text, late:!!e.late });
+  ui.setTalk({ name:evNames(), id:k.id, look:k.look, worried:true, title:e.title, text:e.text, late:!!e.late });
   ui.setChoices(e.choices.map((c, i) => {
     const missing = c.needs && !sim.has(c.needs);
     const full = !missing && c.cool && sim.coolFree() <= 0;
@@ -343,15 +346,17 @@ function showChoiceResult() {
   const { event:e, choice:c } = sim.s.ev;
   const k = KIDS.find(x => x.id === e.who);
   audio.se(c.kind === 'bad' ? 'bad' : c.kind === 'prevent' ? 'good' : 'soso');
-  popChange(e.who, c);
+  // 2人のできごとは、動いた子それぞれの頭の上に出す（体力は1回だけ）
+  const ds = c.deltas?.length ? c.deltas : [{ id:e.who, name:k.name, dc:c.dc, de:c.de }];
+  ds.forEach((d, i) => popChange(d.id, { dc:d.dc, de:d.de, cost: i ? 0 : c.cost }));
   const sign = v => (v > 0 ? '+' : '') + Math.round(v);
   const extra = [
-    `${k.name}：安心感 ${sign(c.dc)} ／ 参加度 ${sign(c.de)}`,
+    ...ds.map(d => `${d.name}：安心感 ${sign(d.dc)} ／ 参加度 ${sign(d.de)}`),
     `先生の体力 -${c.cost}`,
     c.min ? `この対応に ${c.min}分 かかった` : null,
     c.cool ? `${c.mins}分 クールダウンスペースにいる` : null,
   ].filter(Boolean).join('　／　');
-  ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:c.kind === 'bad', text:c.res,
+  ui.setTalk({ name:evNames(), id:k.id, look:k.look, worried:c.kind === 'bad', text:c.res,
     sub:extra });
   ui.setChoices([{ label: sim.s.clock >= DAY_MINUTES ? 'ふりかえる' : 'つづける', next:true,
     onClick: () => {
@@ -403,7 +408,7 @@ function frame(now) {
   syncWorld(dt);
   world.step(dt);
   world.render();
-  ui.setSpot(s.phase === 'event' ? world.screenOf(s.ev.event.who) : null);
+  ui.setSpot(s.phase === 'event' ? evWhos().map(id => world.screenOf(id)) : null);
   if (s.notice) {
     ui.flash(s.notice.text);
     if (s.notice.kind === 'withdraw') ui.oogoma('withdraw', KIDS.find(x => x.id === s.notice.who)?.name);

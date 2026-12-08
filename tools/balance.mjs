@@ -9,6 +9,9 @@ const DT = 0.05 / 1.4;   // 1回で ゲーム内0.05分（ふつうの速さ 1.4
 
 const ids = SUPPORTS.map(s => s.id);
 const cost = id => SUPPORTS.find(s => s.id === id).cost;
+// 2人のできごとの eff は子ごと（{ sou:{calm,engage}, … }）のことがあるので、足し合わせて比べる
+const gain = e => e.calm !== undefined || e.engage !== undefined ? (e.calm ?? 0) + (e.engage ?? 0)
+                : Object.values(e).reduce((a, x) => a + (x.calm ?? 0) + (x.engage ?? 0), 0);
 const FULL = process.argv[2] === 'full';
 const SETS = [];
 for (let m = 0; m < (1 << ids.length); m++) {
@@ -27,7 +30,7 @@ function play(set, mode, coolMin = 10) {
   const pick = () => {
     const cs = sim.s.ev.event.choices.map(c => ({ ...c, ok: sim.canPick(c), h: !c.needs || sim.has(c.needs) }));
     if (mode === 'worst') { const i = cs.findIndex(c => c.kind === 'bad' && c.ok); return i < 0 ? cs.findIndex(c => c.ok) : i; }
-    const sc = c => !c.ok ? -1e9 : (c.eff.calm + c.eff.engage) * (c.h ? 1 : 0.5) + (c.means ? 50 : 0) + (c.cool ? 10 : 0);
+    const sc = c => !c.ok ? -1e9 : gain(c.eff) * (c.h ? 1 : 0.5) + (c.means ? 50 : 0) + (c.cool ? 10 : 0);
     let bi = 0; cs.forEach((c, i) => { if (sc(c) > sc(cs[bi])) bi = i; }); return bi;
   };
   while (sim.s.phase !== 'result' && g++ < 400000) {

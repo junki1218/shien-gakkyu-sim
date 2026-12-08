@@ -364,9 +364,9 @@ export function createUI(handlers) {
       p.appendChild(foot);
     } else {
       p.appendChild(el('div','ph','<span>子どもたち</span><small>安心感 / 参加度</small>'));
-      const spotId = s.ev?.event.who;
+      const spotIds = s.ev ? s.ev.event.whos ?? [s.ev.event.who] : [];
       s.kids.forEach(k => {
-        const row = el('div','kid' + (k.id === spotId ? ' spot' : ''));
+        const row = el('div','kid' + (spotIds.includes(k.id) ? ' spot' : ''));
         const st = k.kouryu ? 'こうりゅう' : STATE[k.status] || '';
         // 崩れていない子は、安心感で札を枠で囲む（黄色＝ようすを見て／ピンク＝おちついている）。崩れた子は状態を出す
         const word = st ? '' : RING_WORD[k.mark] || '';
@@ -413,10 +413,14 @@ export function createUI(handlers) {
     });
   }
 
+  // pos は1点でも、2人のできごとの点の並びでもよい。2人なら真ん中を中心に、2人とも入る大きさにする
   function setSpot(pos) {
-    if (!pos) { spot.style.display = 'none'; return; }
+    const ps = [].concat(pos ?? []).filter(Boolean);
+    if (!ps.length) { spot.style.display = 'none'; return; }
+    const x = ps.reduce((a, p) => a + p.x, 0) / ps.length, y = ps.reduce((a, p) => a + p.y, 0) / ps.length;
+    const r = Math.max(140, ...ps.map(p => Math.hypot(p.x - x, p.y - y) + 90));
     spot.style.display = 'block';
-    spot.style.background = `radial-gradient(circle 140px at ${pos.x}px ${pos.y}px, rgba(255,226,160,.12) 0 38%, rgba(10,14,24,.72) 100%)`;
+    spot.style.background = `radial-gradient(circle ${Math.round(r)}px at ${x}px ${y}px, rgba(255,226,160,.12) 0 38%, rgba(10,14,24,.72) 100%)`;
   }
 
   // そっと出る知らせ（ふさぎ込みなど、手を止めさせないもの）
