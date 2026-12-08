@@ -1,6 +1,6 @@
 import { createSim } from '../app/src/sim.js';
-import { EVENTS, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN, AWAY_RECALL } from '../app/src/data.js';
-const DT = 0.05 / 0.7;
+import { EVENTS, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN, AWAY_RECALL, LATE_MULT } from '../app/src/data.js';
+const DT = 0.05 / 1.4;   // 1回で ゲーム内0.05分（ふつうの速さ 1.4分/秒）
 let ng = 0;
 const ok = (n,c,x='') => { console.log((c?'  OK  ':'  NG  ')+n+(x?'   '+x:'')); if(!c) ng++; };
 
@@ -272,6 +272,71 @@ console.log('\n⑪ 置いていない支援の選択肢は、出るが押せな�
   sim.choose(cs.findIndex(c => sim.canPick(c)));
   ok('置いていなかった支援が数えられる', Object.values(sim.s.missed).reduce((a, n) => a + n, 0) >= 1,
      JSON.stringify(sim.s.missed));
+}
+
+console.log('\n⑫ 他の子に対応していた間に（早送りのあいだに時刻を過ぎたできごと）');
+{
+  // ソウ（52分）とケイ（70分）のできごとだけを残した1日
+  const only = (...ats) => {
+    const sim = createSim();
+    sim.start();
+    EVENTS.forEach(e => { if (!ats.includes(e.at)) sim.s.fired.push(e.at); });
+    sim.s.kids.forEach(k => { k.calm = 80; });
+    sim.s.clock = 50;
+    return sim;
+  };
+  const untilEvent = sim => { let g = 0; while (sim.s.phase === 'play' && g++ < 20000) sim.tick(DT); return sim.s.ev?.event; };
+  // 50分にケイのところへ行き、3分かかる対応をえらぶ → 53分まで早送り。そのあいだに52分を過ぎる
+  const lateSou = () => {
+    const sim = only(52, 70);
+    sim.callOn('kei');
+    sim.choose(sim.s.ev.event.choices.findIndex(c => c.min && sim.canPick(c)));
+    sim.resume();
+    ok('3分かかる対応で 早送りになった', sim.skipping(), `skipTo ${sim.s.skipTo}`);
+    return { sim, ev: untilEvent(sim) };
+  };
+  {
+    const { sim, ev } = lateSou();
+    ok('早送りのあいだに時刻を過ぎたできごとに 印が付く', ev?.who === 'sou' && ev.late === true,
+       `${ev?.who} late=${ev?.late}`);
+    ok('出るのは 早送りが終わってから', sim.s.clock >= sim.s.skipTo, sim.s.clock.toFixed(2));
+    const bi = ev.choices.findIndex(c => c.kind === 'bad');
+    const c = ev.choices[bi], before = sim.kid('sou').calm;
+    const yuiBefore = sim.kid('yui').calm;
+    sim.choose(bi);
+    const r = sim.s.ev.choice;
+    ok(`下がる安心感は ${LATE_MULT}倍`, Math.abs(r.dc - c.eff.calm * LATE_MULT) < 1e-9 &&
+       Math.abs((before - sim.kid('sou').calm) - (-c.eff.calm * LATE_MULT)) < 1e-6,
+       `${c.eff.calm} → ${r.dc.toFixed(1)}`);
+    ok('参加度には掛けない', r.de === c.eff.engage, `${c.eff.engage} → ${r.de}`);
+    ok('まわりの子への波及には掛けない', Math.abs((yuiBefore - sim.kid('yui').calm) - (-c.cls.calm * 0.6)) < 1e-6,
+       (yuiBefore - sim.kid('yui').calm).toFixed(2));
+    ok('結果の文に 遅れたぶんの一言が出る', r.res.includes('対応が遅れた'), r.res.split('\n').pop());
+    sim.resume();
+    sim.s.kids.forEach(k => { if (!k.status) k.calm = 80; });
+    const next = untilEvent(sim);
+    ok('早送りのあとに時刻が来たできごとには 印が付かない', next?.who === 'kei' && !next.late,
+       `${next?.who} late=${next?.late}`);
+  }
+  {
+    const { sim, ev } = lateSou();
+    const gi = ev.choices.findIndex(c => c.eff.calm > 0 && sim.canPick(c));
+    const c = ev.choices[gi];
+    sim.choose(gi);
+    if (sim.s.ev.stage === 'mins') sim.chooseMins(5);
+    const r = sim.s.ev.choice;
+    ok('上がるときは そのまま', Math.abs(r.dc - c.eff.calm) < 1e-9, `${c.eff.calm} → ${r.dc}`);
+    ok('上がるときは 一言を出さない', !r.res.includes('対応が遅れた'));
+  }
+  {
+    const sim = only(52);                            // 早送りしない
+    const ev = untilEvent(sim);
+    ok('早送りしていなければ 印は付かない', ev?.who === 'sou' && !ev.late, `${ev?.who} late=${ev?.late}`);
+    const bi = ev.choices.findIndex(c => c.kind === 'bad');
+    sim.choose(bi);
+    ok('印が無ければ 下がりはそのまま', sim.s.ev.choice.dc === ev.choices[bi].eff.calm,
+       String(sim.s.ev.choice.dc));
+  }
 }
 
 console.log(ng ? `\n${ng}件 NG` : '\nぜんぶ OK');

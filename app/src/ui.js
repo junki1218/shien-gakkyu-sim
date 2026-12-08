@@ -89,6 +89,8 @@ export function createUI(handlers) {
 
   const ttWrap = $('timetable');
   TIMETABLE.forEach(t => ttWrap.appendChild(el('div','tt', t.label)));
+  // 1日ぶん（10コマ）は狭い帯に並びきらないので、入る数だけ、いまのコマのまわりを出す
+  const TT_MIN_W = 72;
 
   $('speed').addEventListener('click', e => {
     const b = e.target.closest('button'); if (b) handlers.onSpeed(+b.dataset.speed);
@@ -99,9 +101,15 @@ export function createUI(handlers) {
     const s = sim.s;
     $('clock').textContent = sim.timeLabel();
     const cur = sim.seg();
+    const fit = Math.max(1, Math.min(TIMETABLE.length, Math.floor((ttWrap.clientWidth + 4) / TT_MIN_W)));
+    const ci = TIMETABLE.indexOf(cur);
+    const from = Math.max(0, Math.min(TIMETABLE.length - fit, ci - Math.floor((fit - 1) / 2)));
     [...ttWrap.children].forEach((n,i) => {
       const t = TIMETABLE[i];
-      n.className = 'tt' + (t === cur && s.phase !== 'prep' ? ' now' : s.clock >= t.to ? ' done' : '');
+      n.className = 'tt' + (t === cur && s.phase !== 'prep' ? ' now' : s.clock >= t.to ? ' done' : '')
+                  + (i < from || i >= from + fit ? ' out' : '')
+                  + (i === from && from > 0 ? ' more-l' : '')
+                  + (i === from + fit - 1 && from + fit < TIMETABLE.length ? ' more-r' : '');
     });
     const c = sim.avg('calm'), e = sim.avg('engage'), st = Math.round(s.stamina);
     $('gauge-calm').style.width = c + '%';   $('gnum-calm').textContent = c;
@@ -118,7 +126,7 @@ export function createUI(handlers) {
       badge.classList.toggle('hidden', !(s.phase === 'event' || (s.phase === 'play' && s.speed === 0)));
     }
     $('phase-badge').textContent =
-      s.phase === 'prep' ? '準備フェーズ' : s.phase === 'result' ? '1時間目のおわり' : cur.label;
+      s.phase === 'prep' ? '準備フェーズ' : s.phase === 'result' ? '1日のおわり' : cur.label;
     // スマホでは時間割の帯を出さないので、いまの時間だけを時計の横に出す
     $('now-seg').textContent = s.phase === 'prep' ? '準備' : s.phase === 'result' ? 'おわり' : cur.label;
     // CSS がスマホで並べ方を変えるための印（prep / play / event / result）
@@ -126,7 +134,7 @@ export function createUI(handlers) {
   }
 
   // ---- 時間割のカットイン ----
-  // 「とうこう」「朝の会」「1 こくご」に切り替わった瞬間を、文字の動きで知らせる。
+  // 「とうこう」「朝の会」「1 こくご」…「帰りの会」に切り替わった瞬間を、文字の動きで知らせる。
   // 飾りではなく、場面が変わった（＝負担のかかり方が変わった）ことを伝えるためのもの。
   // 押す操作のじゃまをしないよう、ここは見るだけ（pointer-events:none）。
   let cutT = 0;
@@ -244,10 +252,13 @@ export function createUI(handlers) {
     }
   }
 
-  function setTalk({ name, id, look, text, sub, teacher, worried }) {
+  // late：他の子に対応していたあいだに起きたできごと。本文の頭に赤字で添える（読み上げにも入る）
+  function setTalk({ name, id, look, title, text, sub, teacher, worried, late }) {
     $('speaker-name').textContent = name || '　';
     paintFace($('face'), id, look, teacher, worried);
-    $('talk').innerHTML = text + (sub ? `<span class="sub">${sub}</span>` : '');
+    $('talk').innerHTML = (title ? `【${title}】\n` : '')
+                        + (late ? '<b class="late">他の子に対応していた間に、</b>' : '')
+                        + text + (sub ? `<span class="sub">${sub}</span>` : '');
   }
 
   function setChoices(list) {
@@ -302,7 +313,7 @@ export function createUI(handlers) {
       : '';
     $('overlay-box').innerHTML = `
       ${r.over ? `<img class="og-over" src="${OOGOMA.over}" alt="打つ手が尽きて、立ちつくす先生">` : ''}
-      <h2 class="${r.over ? 'over' : ''}">${r.over ? 'ゲームオーバー' : r.cleared ? 'クリア' : '1時間目おわり'}：安心感 ${r.calm} ／ 参加度 ${r.engage} ／ 先生の体力 ${r.stamina}</h2>
+      <h2 class="${r.over ? 'over' : ''}">${r.over ? 'ゲームオーバー' : r.cleared ? 'クリア' : '1日のおわり'}：安心感 ${r.calm} ／ 参加度 ${r.engage} ／ 先生の体力 ${r.stamina}</h2>
       <div class="rank">${r.over ? '' : r.rank + `（クリアは安心感・参加度の両方が ${r.line} 以上）<br>`}${r.note}</div>
       <div class="tally">
         <div>予防が効いた<b>${r.tally.prevent}</b>回</div>

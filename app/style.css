@@ -24,6 +24,9 @@ button{font-family:inherit;cursor:pointer}
   background:#1B2234;color:var(--ink2);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tt.now{background:#3A5FA0;color:#fff;border-color:#8FB7EE;font-weight:700}
 .tt.done{opacity:.45}
+.tt.out{display:none}
+.tt.more-l::before{content:'‹ ';color:var(--ink2)}
+.tt.more-r::after{content:' ›';color:var(--ink2)}
 .gauges{display:flex;flex-direction:column;gap:3px}
 .gauge{display:flex;align-items:center;gap:7px;font-size:12px}
 .glabel{width:62px;color:var(--ink2)}
@@ -107,6 +110,7 @@ button{font-family:inherit;cursor:pointer}
 #speaker-name{font-size:13px;font-weight:700;margin-top:4px}
 #talk{flex:1;font-size:16px;line-height:1.75;white-space:pre-wrap;padding-top:2px}
 #talk .sub{display:block;font-size:12px;color:#BFD6F7;margin-top:6px;line-height:1.6}
+#talk .late{color:var(--bad);font-weight:700}
 #choices{width:420px;flex:none;display:flex;flex-direction:column;gap:5px;
   overflow-y:auto;max-height:46vh;overscroll-behavior:contain;
   /* 下に続きがあるとき、ふちが暗くなって合図になる */

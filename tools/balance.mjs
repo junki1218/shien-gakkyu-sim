@@ -4,7 +4,7 @@
 //   node tools/balance.mjs
 import { createSim } from '../app/src/sim.js';
 import { SUPPORTS, PREP_POINTS } from '../app/src/data.js';
-const DT = 0.05 / 0.7;
+const DT = 0.05 / 1.4;   // 1回で ゲーム内0.05分（ふつうの速さ 1.4分/秒）
 
 const ids = SUPPORTS.map(s => s.id);
 const cost = id => SUPPORTS.find(s => s.id === id).cost;

@@ -26,7 +26,7 @@ const FIGS = {
 
   layout: `
     <div class="fg-layout">
-      <div class="fg-l-top"><b>①</b> 8:40 ／ とうこう・朝の会・1こくご ／ 安心感・参加度・先生の体力</div>
+      <div class="fg-l-top"><b>①</b> 8:40 ／ とうこう・朝の会・1こくご… ／ 安心感・参加度・先生の体力</div>
       <div class="fg-l-mid">
         <div class="fg-l-stage"><b>②</b> 教室のようす</div>
         <div class="fg-l-panel"><b>③</b> 支援カード<br>子ども一覧</div>

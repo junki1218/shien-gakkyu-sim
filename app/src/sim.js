@@ -2,7 +2,7 @@
 import { KIDS, SUPPORTS, EVENTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, CLEAR_LINE,
          STAMINA_MAX, STAMINA_COST_RATE, START_HOUR, START_MIN,
          CALM_PER_MIN, BREAK_LINE, START_SPREAD, PANIC_LINE, AWAY_SHOCK, PANIC_SHOCK, BACK_LINE, BREAK_COOL, CALL_COOL, AWAY_RECALL,
-         COOL_SEATS, COOL_MINS, COOL_SELF, COOL_SELF_MAX, COOL_LINE, COOL_CALM, COOL_ENGAGE,
+         COOL_SEATS, COOL_MINS, COOL_SELF, COOL_SELF_MAX, COOL_LINE, COOL_CALM, COOL_ENGAGE, LATE_MULT,
          AWAY_EVENT, WITHDRAW_EVENT, PANIC_EVENT, CHECKIN_EVENT, COOL_EVENT } from './data.js';
 
 const clamp = v => Math.max(0, Math.min(100, v));
@@ -30,6 +30,7 @@ export function createSim() {
     notice: null,                         // 画面にそっと出す知らせ（ふさぎ込みなど）
     over: null,                           // ゲームオーバーになった子の名前
     fired: [],
+    late: [],            // 早送りのあいだに時刻を過ぎた台本のできごと（at の値）
     log: [],
     missed: {},          // 置いていなかったために押せなかった支援の回数（ふりかえりで使う）
     ev: null,
@@ -248,12 +249,17 @@ export function createSim() {
   function tick(realDt) {
     if (s.phase !== 'play') return;
     if (s.speed === 0 && !skipping()) return;
-    const rate = skipping() ? 1.8 : s.speed === 2 ? 1.4 : 0.7;   // ふつう＝85分を約2分
+    const rate = skipping() ? 3.6 : s.speed === 2 ? 2.8 : 1.4;   // ふつう＝370分を約4分半
+    const wasSkipping = skipping();
     let dt = realDt * rate;
-    if (skipping()) dt = Math.min(dt, s.skipTo - s.clock);
+    if (wasSkipping) dt = Math.min(dt, s.skipTo - s.clock);
     const before = s.clock;
     s.clock = Math.min(DAY_MINUTES, s.clock + dt);
-    drift(s.clock - before);                                      // 85分で止めたぶんは進めない
+    // 他の子に対応していたあいだに時刻を過ぎたできごとは、出すときに「遅れた」印を付ける
+    if (wasSkipping)
+      for (const e of EVENTS)
+        if (!s.fired.includes(e.at) && !s.late.includes(e.at) && e.at < s.clock) s.late.push(e.at);
+    drift(s.clock - before);                                      // 1日の終わりで止めたぶんは進めない
     if (s.phase !== 'play') return;                               // escalate でゲームオーバーになった
     if (skipping()) return;                                       // 早送り中はイベントを出さない
     while (s.queue.length) {                                      // 離席・パニックが先
@@ -274,7 +280,7 @@ export function createSim() {
       if (fire(e)) return;
     }
     const due = EVENTS.find(e => !s.fired.includes(e.at) && s.clock >= e.at);
-    if (due) { s.fired.push(due.at); if (fire(due)) return; }
+    if (due) { s.fired.push(due.at); if (fire(s.late.includes(due.at) ? { ...due, late:true } : due)) return; }
     if (s.clock >= DAY_MINUTES) finish();
   }
 
@@ -310,7 +316,8 @@ export function createSim() {
     for (const id of new Set(e.choices.filter(x => x.needs && !has(x.needs)).map(x => x.needs)))
       s.missed[id] = (s.missed[id] ?? 0) + 1;
     const target = kid(e.who);
-    const dc = c.eff.calm   * (c.eff.calm   > 0 ? f : 1);
+    let dc = c.eff.calm   * (c.eff.calm   > 0 ? f : 1);
+    if (e.late && dc < 0) dc *= LATE_MULT;     // 対応が遅れたぶん、下がりが大きい
     const de = c.eff.engage * (c.eff.engage > 0 ? f : 1);
     target.calm = clamp(target.calm + dc);
     target.engage = clamp(target.engage + de);
@@ -341,7 +348,8 @@ export function createSim() {
     for (const k of s.kids) k.mark = markOf(k);
     const cost = ((c.st ?? 5) + (c.min ?? 0) * 0.8) * STAMINA_COST_RATE;
     s.stamina = Math.max(0, s.stamina - cost);
-    const res = c.res.replace(/\{min\}/g, String(min));
+    const res = c.res.replace(/\{min\}/g, String(min))
+              + (e.late && dc < 0 ? '\n（対応が遅れたぶん、下がりが大きかった）' : '');
     s.log.push({ at:timeLabel(), title:e.title, who:target.name,
                  text: c.cool ? `${c.text}（${min}分）` : c.text,
                  kind:c.kind, min:c.min ?? 0,
@@ -376,7 +384,7 @@ export function createSim() {
     const note = s.over
                  ? `${s.over}さんのパニックに、打つ手が残っていなかった。授業はここで止まった。`
                : st < 20 ? '先生の体力が残っていない。この日のやり方は明日は続かない。'
-               : st < 40 ? '先生の体力がかなり減った。あと半日もつかどうか。'
+               : st < 40 ? '先生の体力がかなり減った。帰りの会まで、なんとかもった。'
                : '先生の体力にも余裕が残った。';
     const t = { prevent:0, onsite:0, bad:0 };
     for (const l of s.log) t[l.kind]++;
@@ -409,7 +417,7 @@ export function createSim() {
              `参加度が伸びないのはここが大きい。`);
     if (calm < CLEAR_LINE && t.prevent + t.onsite <= 3)
       h.push(`できごとに対応した回数が少ない。安心感は1分に${CALM_PER_MIN}ずつ下がるので、` +
-             `何もしなければ85分で−${Math.round(CALM_PER_MIN * DAY_MINUTES)}になる。`);
+             `何もしなければ1日（${DAY_MINUTES}分）で−${Math.round(CALM_PER_MIN * DAY_MINUTES)}になる。`);
     if (!h.length && cleared)
       h.push(`準備と、その場の対応と、先生の体力の3つが釣り合っていた。`);
     return h;

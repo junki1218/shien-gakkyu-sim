@@ -149,7 +149,7 @@ function syncWorld(dt) {
   if (duty && (kind !== 'kai' || s.kids.find(k => k.id === duty).status)) { world.setFace(duty, null); duty = null; }
   world.setProps(s.placed);
   const evWho = s.phase === 'event' ? s.ev.event.who : null;
-  const seated = s.phase === 'prep' || kind === 'kai' || kind === 'study';
+  const seated = s.phase === 'prep' || kind !== 'arrive';   // 動きまわるのは とうこうだけ（体育などの場面はまだ無い）
   for (const k of s.kids) {
     const kd = KIDS.find(x => x.id === k.id);
     world.setVisible(k.id, k.status !== 'out');        // 別室へ行った子は、もう教室にいない
@@ -268,7 +268,7 @@ function enterEvent() {
   audio.se(e.kind === 'panic' ? 'bad' : e.title.includes('チャイム') ? 'chime' : 'event');
   // 崩れた瞬間だけ大ごまを出す。こちらから見に行った「まだ 席に戻れない」では出さない
   if (e.kind === 'panic' || (e.kind === 'away' && e.title === AWAY_EVENT.title)) ui.oogoma(e.kind, k.name);
-  ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:true, text:`【${e.title}】\n${e.text}` });
+  ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:true, title:e.title, text:e.text, late:!!e.late });
   ui.setChoices(e.choices.map((c, i) => {
     const missing = c.needs && !sim.has(c.needs);
     const full = !missing && c.cool && sim.coolFree() <= 0;
