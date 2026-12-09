@@ -365,7 +365,8 @@ export function createUI(handlers) {
     } else {
       p.appendChild(el('div','ph','<span>子どもたち</span><small>安心感 / 参加度</small>'));
       const spotIds = s.ev ? s.ev.event.whos ?? [s.ev.event.who] : [];
-      s.kids.forEach(k => {
+      // 交流学級に行っている子は教室にいないので、札も出さない（3D の体も world.setVisible で消している）
+      s.kids.filter(k => !k.kouryu).forEach(k => {
         const row = el('div','kid' + (spotIds.includes(k.id) ? ' spot' : ''));
         const st = k.kouryu ? 'こうりゅう' : STATE[k.status] || '';
         // 崩れていない子は、安心感で札を枠で囲む（黄色＝ようすを見て／ピンク＝おちついている）。崩れた子は状態を出す

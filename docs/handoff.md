@@ -20,17 +20,22 @@
 | --- | --- | --- |
 | TASK-008 | できごとの本文を「子どもの様子＋セリフ」の1文（40字以内）に。かわりに `#talk` の文字を大きく（PC 22px・スマホ18px 目安）。前後の対照表を `.agent_flow/artifacts/TASK-008_text.md` に | `app/src/data.js`（できごとの `text:` だけ）・`app/style.css`（`#talk` だけ） |
 | TASK-009 | 支援員が棒立ち → 机をまわる・のぞき込む・指さす・見わたす | `app/src/world.js` だけ |
+| TASK-010 | 上の帯の時計を大きく（PC 40px・スマホ 28px 以上目安）。そのぶん帯の配置を組み替える。id は変えない | `app/style.css`・`app/index.html` の `<header id="topbar">` の中だけ |
+
+**TASK-008 と TASK-010 はどちらも `style.css` をさわる。** 受け入れは1本ずつ（片方を受け入れてコミットしてから、もう片方を verify）。
 
 **AGY が「終わった」と言ったら**（ワークスペース直下で）：
 
 ```
 python .claude/agent-flow-kit/agent_flow.py verify TASK-008
 python .claude/agent-flow-kit/agent_flow.py verify TASK-009
+python .claude/agent-flow-kit/agent_flow.py verify TASK-010
 ```
 
 合格したら目で見る：
 - TASK-008 は**対照表の文面を検品する**。選択肢と意味が通るか、ことばで伝えにくい子にセリフを作っていないか、`{name}` や選択肢・数値が変わっていないか。その後 `spec-test` を回す
 - TASK-009 はコマ撮りを見る
+- TASK-010 は4サイズの前後の写真を見る。時計が一目で読めるか、3D の教室を隠しすぎていないか
 
 よければ次のコマンドで受け入れて、コミットする。
 ```
@@ -39,9 +44,13 @@ board set TASK-00x VERIFIED
 
 **文を短くしても釣り合いは変わらない**（数値は触らない約束）。念のため `node tools/balance.mjs full` を1回回す。
 
+## 2026-12-09 の最後に直したこと
+
+- 交流学級に行っている子は、子どもの一覧の札も出さない（3D の体はもともと消えていた）。`app/src/ui.js`
+
 ## 残っていること（優先順の目安）
 
-1. AGY の TASK-008・009 の受け入れ（上）
+1. AGY の TASK-008・009・010 の受け入れ（上）
 2. 人が遊んでの手ごたえ確認。シール・絵カードスケジュールは平均でまだ少し弱い（devlog §5）
 3. 体育館（5たいいく）で、パニックの選択肢「クールダウンで終わりまで」が出てしまう件をどうするか決める
 4. チュートリアルを短くする
