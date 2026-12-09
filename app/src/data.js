@@ -133,7 +133,7 @@ export const TRAIT_LABEL = {
 
 // ===== 支援カード（準備フェーズ・12種で合計19ポイント分／予算 PREP_POINTS）=====
 // tags: その支援が効く「苦手」。子どもの traits と重なった子に効く
-// heal: 置いてあるだけで、合った子の安心感を1分あたりこれだけ戻す。
+// heal: 置いてあるだけで、合った子の安心感を1分あたりこれだけ戻す。（段4で1日370分に合わせて半分に。schedule・sticker・timer はほかより少し強め。数字は tools/balance.mjs で決めた）
 //       先に備えておけば、声をかけ続けなくても持ちこたえられる——という設計の中心。
 // harm: 置いてあると、逆につらくなる子（1分に HARM_PER_MIN 下がる）。同じ苦手でも子によって違う
 // img:  カードの絵（assets/cards/）。short: カードに出す短い説明。desc: くわしく見たときの全文
@@ -145,37 +145,37 @@ export const SUPPORTS = [
   { id:'schedule', name:'絵カードスケジュール', cost:2, tags:['change','transition'], heal:0.13, spot:[1.3,1.0], where:'any',
     img:'card_schedule.png', short:'次の予定が絵で見える',
     desc:'1日の流れを絵で貼る。次に何があるか自分で確かめられる。持ち歩き版もある' },
-  { id:'earmuff', name:'イヤーマフ', cost:1, tags:['sound'], heal:0.115, spot:[2.2,3.0], where:'any',
+  { id:'earmuff', name:'イヤーマフ', cost:1, tags:['sound'], heal:0.0575, spot:[2.2,3.0], where:'any',
     img:'card_earmuff.png', short:'苦手な音を自分で遮る',
     desc:'机のそばに置く。苦手な音を自分で遮れる' },
-  { id:'cooldown', name:'クールダウンスペース', cost:2, tags:['sound','crowd'], heal:0.085, spot:[8.6,4.9], where:'class',
+  { id:'cooldown', name:'クールダウンスペース', cost:2, tags:['sound','crowd'], heal:0.0425, spot:[8.6,4.9], where:'class',
     img:'card_cooldown.png', short:'つらいときに休める場所',
     desc:'仕切りとクッションの休憩場所。3人まで入れる。つらくなったら自分で避難できる' },
-  { id:'timer', name:'タイマー', cost:1, tags:['transition'], heal:0.115, spot:[2.3,6.4], harm:['mei'], where:'class',
+  { id:'timer', name:'タイマー', cost:1, tags:['transition'], heal:0.08, spot:[2.3,6.4], harm:['mei'], where:'class',
     img:'card_timer.png', short:'終わりを音で知らせる',
     desc:'決めた時刻になると、音で終わりを知らせる。終わりが分かると切り替えやすい' },
-  { id:'seat', name:'座席の変更', cost:1, tags:['crowd','sound'], heal:0.115, spot:[8.5,3.0], where:'class',
+  { id:'seat', name:'座席の変更', cost:1, tags:['crowd','sound'], heal:0.0575, spot:[8.5,3.0], where:'class',
     img:'card_seat.png', short:'刺激の少ない席に移す',
     desc:'刺激の少ない位置へ移す。人の動きが目に入りにくくなる' },
-  { id:'taskbox', name:'個別課題ボックス', cost:2, tags:['difficult'], heal:0.13, spot:[1.5,2.2], where:'study',
+  { id:'taskbox', name:'個別課題ボックス', cost:1, tags:['difficult'], heal:0.065, spot:[1.5,2.2], where:'study',
     img:'card_taskbox.png', short:'その子に合う量の課題',
     desc:'その子の量と難しさに合わせた課題を用意しておく' },
-  { id:'timetimer', name:'タイムタイマー', cost:2, tags:['transition','wait'], heal:0.13, spot:[2.0,4.3], where:'class',
+  { id:'timetimer', name:'タイムタイマー', cost:2, tags:['transition','wait'], heal:0.065, spot:[2.0,4.3], where:'class',
     img:'card_timetimer.png', short:'残り時間が色の面で見える',
     desc:'時間の残りが、色の面で見えるタイマー。あとどれくらいかが目で分かると、待つことや切り替えに見通しが持てる' },
-  { id:'blanket', name:'ふわふわの毛布', cost:1, tags:['sensory'], heal:0.115, spot:[8.7,6.45], where:'class',
+  { id:'blanket', name:'ふわふわの毛布', cost:1, tags:['sensory'], heal:0.0575, spot:[8.7,6.45], where:'class',
     img:'card_blanket.png', short:'ふれると落ち着く',
     desc:'やわらかい小さな毛布。手の届くところに置いておき、使うかどうかは本人にまかせる' },
-  { id:'piccard', name:'絵カード', cost:2, tags:['express'], heal:0.13, spot:[1.5,6.4], where:'any',
+  { id:'piccard', name:'絵カード', cost:2, tags:['express'], heal:0.065, spot:[1.5,6.4], where:'any',
     img:'card_piccard.png', short:'指さしで気持ちを伝える',
     desc:'やすみたい・てつだって・いや などを、指さしで伝えるカード。先生が首から下げる持ち歩き版もある。1日の流れを貼る絵カードスケジュールとは別のもの' },
-  { id:'sticker', name:'好きなキャラクターのシール', cost:1, tags:['motivation'], heal:0.115, spot:[6.0,1.3], where:'class',
+  { id:'sticker', name:'好きなキャラクターのシール', cost:1, tags:['motivation'], heal:0.11, spot:[6.0,1.3], where:'class',
     img:'card_sticker.png', short:'がんばりが目に見える',
     desc:'子どもごとの好きなキャラクターのシール。朝に本人と決めた「ここまでやったら1まい」の台紙' },
-  { id:'promise', name:'約束カード', cost:2, tags:['rule'], heal:0.13, spot:[2.9,1.4], where:'any',
+  { id:'promise', name:'約束カード', cost:1, tags:['rule'], heal:0.065, spot:[2.9,1.4], where:'any',
     img:'card_promise.png', short:'決まりと順番を確かめる',
     desc:'クラスの約束（3つ）を絵と短い文で貼ったカード。持ち歩き版もある。朝にみんなで確かめておき、困ったときに一緒に見直す' },
-  { id:'bigbook', name:'拡大教科書', cost:2, tags:['read'], heal:0.13, spot:[7.2,6.6], where:'study',
+  { id:'bigbook', name:'拡大教科書', cost:1, tags:['read'], heal:0.065, spot:[7.2,6.6], where:'study',
     img:'card_bigbook.png', short:'字が大きく、行の間が広い',
     desc:'字を大きく、行の間を広げた教科書（年度はじめに用意しておいたもの）。字の多いページでも、どこを読むか追いやすい' },
 ];
@@ -900,7 +900,7 @@ export const LATER_EVENTS = [
 
 // ===== 崩れの段階（2026-12-07）=====
 // 安心感は、だれでも 1分に CALM_PER_MIN ずつ下がる。支援は下がり方をゆるめるだけ。
-export const CALM_PER_MIN = 0.5;   // 1分あたりの、全員共通の下がり
+export const CALM_PER_MIN = 0.45;   // 1分あたりの、全員共通の下がり（2026-12-09 段4で 0.5→0.45。1日370分・できごと28件・話しかけで釣り合わせた）
 export const HARM_PER_MIN = 0.04;  // 合わない支援（SUPPORTS の harm）が置いてあるとき、その子が1分に余分に下がる量
 // 名前の札の枠。安心感がこれ未満で黄色（ようすを見て）、これ以上でピンク（おちついている）。崩れた子は状態の表示を優先する
 export const YELLOW_BELOW = 50;
@@ -915,9 +915,9 @@ export const START_SPREAD = 5;
 export const COOL_SEATS  = 3;          // 同時に入れる人数
 export const COOL_MINS   = [5, 10, 15]; // 送るときに選べる時間（分）
 export const COOL_SELF   = 5;          // 自分で避難したときにいる時間（分）
-export const COOL_SELF_MAX = 2;        // 自力で避難できる回数。これを超えたら先生が気づくしかない
+export const COOL_SELF_MAX = 1;        // 自力で避難できる回数。これを超えたら先生が気づくしかない（段4で 2→1。置くだけで自動で立て直す力が強すぎた）
 export const COOL_LINE   = 34;         // これを切ると、自分でクールダウンへ行く
-export const COOL_CALM   = 2.6;        // 中にいるあいだ、1分あたり安心感が上がる量
+export const COOL_CALM   = 1.8;        // 中にいるあいだ、1分あたり安心感が上がる量（段4で 2.6→1.8）
 export const COOL_ENGAGE = 2.2;        // 中にいるあいだ、1分あたり参加度が下がる量
 export const PANIC_LINE   = 10;    // 離席している子がここを切るとパニック
 export const AWAY_SHOCK   = 5;     // 離席が起きた瞬間、全員の安心感が下がる量（連鎖する）
@@ -1310,9 +1310,11 @@ export const PANIC_EVENT = {
 
 export const CLEAR_LINE = 60;   // 安心感・参加度の両方がこの値以上でクリア
 export const STAMINA_MAX = 100; // 先生の体力
-// 対応1回あたりの体力の減りにかける倍率。安心感が1分ごとに落ちていく教室では、
-// 体験版（85分）のときに「先生は30回くらい動かないと間に合わない」で合わせた値。1日370分では釣り合い直しが要る（plan-v1 段4）。
-export const STAMINA_COST_RATE = 1.0;
+// 対応1回あたりの体力の減りにかける倍率。体験版（85分・できごと6件）は 1.0。
+// 1日370分・できごと28件では 1.0 だと昼すぎに尽きるので 0.35（2026-12-09 段4）。ふつうに遊ぶと帰りの会で体力1けた
+export const STAMINA_COST_RATE = 0.35;
+// 時間だけで減る体力（1分あたり）。体験版（85分）は 0.12 で1日−10。1日370分でも−11 になるよう 0.03（2026-12-09 段4）
+export const STAMINA_PER_MIN = 0.03;
 
 // ===== チュートリアル（最初に出る説明。文面を直すのはここだけでよい）=====
 // fig は src/tutorial.js が描く図の名前。points は箇条書き（<b> が使える）。

@@ -4,7 +4,7 @@ import { KIDS, SUPPORTS, EVENTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, CLEAR_LINE
          CALM_PER_MIN, BREAK_LINE, START_SPREAD, PANIC_LINE, AWAY_SHOCK, PANIC_SHOCK, BACK_LINE, BREAK_COOL, CALL_COOL, AWAY_RECALL,
          COOL_SEATS, COOL_MINS, COOL_SELF, COOL_SELF_MAX, COOL_LINE, COOL_CALM, COOL_ENGAGE, LATE_MULT,
          HARM_PER_MIN, YELLOW_BELOW, PINK_FROM, KOURYU, KOURYU_MIN_LEFT, PRETALK_EVENTS, LUNCH_HEAL,
-         AWAY_EVENT, WITHDRAW_EVENT, PANIC_EVENT, CHECKIN_EVENT, COOL_EVENT } from './data.js';
+         AWAY_EVENT, WITHDRAW_EVENT, PANIC_EVENT, CHECKIN_EVENT, COOL_EVENT, STAMINA_PER_MIN } from './data.js';
 
 const clamp = v => Math.max(0, Math.min(100, v));
 
@@ -101,7 +101,7 @@ export function createSim() {
   // ---- 毎フレームの変化（dt = ゲーム内の分）----
   function drift(dt) {
     const k2 = seg().kind;
-    s.stamina = Math.max(0, s.stamina - 0.12 * dt);
+    s.stamina = Math.max(0, s.stamina - STAMINA_PER_MIN * dt);
     for (const k of s.kids) {
       // 教室の外（別室）と、終わりまでクールダウンにいる子は、授業の流れの外にいる
       if (k.status === 'out') { k.calm = clamp(k.calm + 0.6 * dt); k.engage = 0; k.mark = markOf(k); continue; }
@@ -506,9 +506,14 @@ export function createSim() {
              `支援カードは「その子の苦手」と重なったときだけ効く。`);
     if (t.bad >= 2)
       h.push(`その子に届かない対応を${t.bad}回えらんだ。安心感はそこで大きく落ちている。`);
-    if (st < 40)
-      h.push(`見に行く回数が多く、体力が${st}まで減った。` +
+    if (st < 40) {
+      // 体力は時間だけでも減る（STAMINA_PER_MIN）。どこで減ったかを分けて書く（「見に行きすぎ」と決めつけない）
+      const byTime = Math.round(STAMINA_PER_MIN * Math.min(s.clock, DAY_MINUTES));
+      const byAct  = Math.max(0, STAMINA_MAX - st - byTime);
+      h.push(`体力が${st}まで減った（時間で−${byTime}、対応で−${byAct}）。` +
+             (byAct > byTime ? `見に行く・その場で対応する回数が多かった。` : ``) +
              `体力が35を切ると、同じ対応でも効きが落ちる。先に備えるほうが体力は減らない。`);
+    }
     if (engage < CLEAR_LINE && coolMin >= 25)
       h.push(`休ませた時間の合計が${coolMin}分あった。安心はするが、そのあいだ授業からは離れている。` +
              `参加度が伸びないのはここが大きい。`);
