@@ -282,12 +282,20 @@ function enterPrep() {
   ui.setChoices([]);
 }
 
+function evKidsList(worriedFn) {
+  return evWhos().map(id => {
+    const k = KIDS.find(x => x.id === id);
+    return { id: k.id, name: k.name, look: k.look, worried: worriedFn(k) };
+  });
+}
+
 function enterEvent() {
   const e = sim.s.ev.event, k = KIDS.find(x => x.id === e.who);
   audio.se(e.kind === 'panic' ? 'bad' : e.title.includes('チャイム') ? 'chime' : 'event');
   // 崩れた瞬間だけ大ごまを出す。こちらから見に行った「まだ 席に戻れない」では出さない
   if (e.kind === 'panic' || (e.kind === 'away' && e.title === AWAY_EVENT.title)) ui.oogoma(e.kind, k.name);
-  ui.setTalk({ name:evNames(), id:k.id, look:k.look, worried:true, title:e.title, text:e.text, late:!!e.late });
+  ui.setTalk({ name:evNames(), id:k.id, look:k.look, worried:true, title:e.title, text:e.text, late:!!e.late,
+    whos:evKidsList(() => true), teacherSurprised:true });
   ui.setChoices(e.choices.map((c, i) => {
     const missing = c.needs && !sim.has(c.needs);
     const full = !missing && c.cool && sim.coolFree() <= 0;
@@ -316,6 +324,7 @@ function enterEvent() {
 function showMins() {
   const e = sim.s.ev.event, k = KIDS.find(x => x.id === e.who);
   ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:true,
+    whos:evKidsList(() => true), teacherSurprised:true,
     text:`${k.name}さんを クールダウンスペースで 休ませる。\n何分 いてもらいますか。`,
     sub:'決めた時間は、そこにいてもらう。長いほど落ち着くが、そのあいだ参加度は落ちつづける。<br>早く戻したくなったら、一覧の名前を押して声をかける（本人の安心感は少し下がる）。' });
   ui.setChoices(COOL_MINS.map(min => ({
@@ -357,7 +366,12 @@ function showChoiceResult() {
     c.cool ? `${c.mins}分 クールダウンスペースにいる` : null,
   ].filter(Boolean).join('　／　');
   ui.setTalk({ name:evNames(), id:k.id, look:k.look, worried:c.kind === 'bad', text:c.res,
-    sub:extra });
+    sub:extra,
+    whos:evKidsList(kid => {
+      const d = ds.find(x => x.id === kid.id) || ds[0];
+      return !(d && d.dc > 0);
+    }),
+    teacherSurprised: c.kind === 'bad' });
   ui.setChoices([{ label: sim.s.clock >= DAY_MINUTES ? 'ふりかえる' : 'つづける', next:true,
     onClick: () => {
       if (sim.s.phase !== 'event' || sim.s.ev?.stage !== 'res') { resync(); return; }
@@ -395,7 +409,13 @@ function frame(now) {
       audio.se(sim.result().over ? 'bad' : sim.result().stamina < 20 ? 'tired' : 'result');
       ui.showResult(sim, () => location.reload());
     }
+    const wasEvent = lastPhase === 'event';
     lastPhase = s.phase; lastEvent = evNow; dirty.panel = dirty.top = true;
+    if (s.phase === 'event' || wasEvent) {
+      ui.renderTop(sim);
+      requestAnimationFrame(() => world.resize());
+      setTimeout(() => world.resize(), 280);
+    }
   }
 
   // 時間割が切り替わった瞬間（始めた直後の「とうこう」も含む）にカットインを出す

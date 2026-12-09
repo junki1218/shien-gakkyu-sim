@@ -44,7 +44,9 @@ board set TASK-00x VERIFIED
 
 **文を短くしても釣り合いは変わらない**（数値は触らない約束）。念のため `node tools/balance.mjs full` を1回回す。
 
-## Antigravity に出している作業（**未着手**）
+## Antigravity に出していた作業（TASK-011 → 2026-12-09 **受け入れ済み**）
+
+受け入れ時のメモ：AGY の完了報告の書式（`status` と `verification_artifact`）だけクロコが直した。中身は AGY のまま。
 
 | ID | 中身 | 変えてよいファイル |
 | --- | --- | --- |
@@ -70,6 +72,10 @@ board set TASK-00x VERIFIED
 5. TASK-007 の軽い所見②：スマホ縦の準備画面で、子のプロフィールの下が続くと気づきにくい
 6. 実機でのフォーカスの引き戻し確認（devlog §8）
 7. 計画の段5「仕上げ」
+
+## まだ push していないコミット
+
+2026-12-09 の最後のほうのコミット（AGY TASK-008〜011 の受け入れと引き継ぎの追記）は、**ユーザーの指示で「あとでまとめて」push する**。次のセッションで `git log --oneline origin/main..HEAD` を見て、了承を取ってから push する。
 
 ## 約束ごと（必ず守る）
 

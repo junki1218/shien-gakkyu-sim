@@ -14,7 +14,9 @@ const STATE = { away:'離席中', withdraw:'ふさぎ込み', panic:'パニッ�
 // assets/faces/face_{id}.png があればそれを使い、無ければコードで描く。
 // （画像は docs/画像生成指示書_顔アイコン.md のとおりに作って置く）
 const faceImg = {};
-const faceKey = (id, worried) => worried && FACES_WORRIED.includes(id) ? `${id}_worried` : id;
+const faceKey = (id, worried, surprised = false) =>
+  id === 'teacher' && surprised ? 'teacher_surprised'
+  : worried && FACES_WORRIED.includes(id) ? `${id}_worried` : id;
 function loadFace(key, cb) {
   if (!key || !FACES_READY) return;
   if (faceImg[key] !== undefined) { if (faceImg[key]) cb(faceImg[key]); return; }
@@ -71,6 +73,7 @@ export function preloadFaces(onCard) {
     q.push(id);
     if (FACES_WORRIED.includes(id)) q.push(`${id}_worried`);
   });
+  q.push('teacher_surprised');
   (function next() {
     const key = q.shift();
     if (!key) { loadCards(nextOg, onCard); return; }
@@ -83,8 +86,8 @@ export function preloadFaces(onCard) {
   })();
 }
 
-export function paintFace(cv, id, lk, teacher = false, worried = false) {
-  const key = faceKey(id, worried);
+export function paintFace(cv, id, lk, teacher = false, worried = false, surprised = false) {
+  const key = faceKey(id, worried, surprised);
   const c = cv.getContext('2d'), W = cv.width, H = cv.height;
   const draw = im => { c.clearRect(0,0,W,H); c.fillStyle = '#D9E6F5'; c.fillRect(0,0,W,H); c.drawImage(im, 0, 0, W, H); };
   c.clearRect(0,0,W,H);
@@ -270,6 +273,8 @@ export function createUI(handlers) {
     $('now-seg').textContent = s.phase === 'prep' ? '準備' : s.phase === 'result' ? 'おわり' : cur.label;
     // CSS がスマホで並べ方を変えるための印（prep / play / event / result）
     if ($('app').dataset.phase !== s.phase) $('app').dataset.phase = s.phase;
+    const isCrisis = s.phase === 'event' && (s.ev?.event?.kind === 'away' || s.ev?.event?.kind === 'panic');
+    if (isCrisis) $('app').dataset.crisis = '1'; else delete $('app').dataset.crisis;
   }
 
   // ---- 時間割のカットイン ----
@@ -392,9 +397,25 @@ export function createUI(handlers) {
   }
 
   // late：他の子に対応していたあいだに起きたできごと。本文の頭に赤字で添える（読み上げにも入る）
-  function setTalk({ name, id, look, title, text, sub, teacher, worried, late }) {
+  // whos：できごと画面で右側に並べる子どもたち（1人または2人）。teacherSurprised：左側の先生の表情
+  function setTalk({ name, id, look, title, text, sub, teacher, worried, late, whos, teacherSurprised }) {
     $('speaker-name').textContent = name || '　';
     paintFace($('face'), id, look, teacher, worried);
+    const evT = $('ev-face-teacher'), evKids = $('ev-kids');
+    if (evT && evKids && whos?.length) {
+      paintFace(evT, 'teacher', TEACHER, true, false, !!teacherSurprised);
+      evKids.classList.toggle('two', whos.length > 1);
+      evKids.replaceChildren();
+      whos.forEach(w => {
+        const box = el('div', 'ev-person ev-kid');
+        const cv = document.createElement('canvas');
+        cv.width = 256; cv.height = 256;
+        paintFace(cv, w.id, w.look, false, !!w.worried);
+        box.appendChild(cv);
+        box.appendChild(el('div', 'ev-name', w.name));
+        evKids.appendChild(box);
+      });
+    }
     $('talk').innerHTML = (title ? `【${title}】\n` : '')
                         + (late ? '<b class="late">他の子に対応していた間に、</b>' : '')
                         + text + (sub ? `<span class="sub">${sub}</span>` : '');
@@ -419,7 +440,8 @@ export function createUI(handlers) {
     const ps = [].concat(pos ?? []).filter(Boolean);
     if (!ps.length) { spot.style.display = 'none'; return; }
     const x = ps.reduce((a, p) => a + p.x, 0) / ps.length, y = ps.reduce((a, p) => a + p.y, 0) / ps.length;
-    const r = Math.max(140, ...ps.map(p => Math.hypot(p.x - x, p.y - y) + 90));
+    const scale = Math.min(1, (stage.clientWidth || 800) / 800);
+    const r = Math.max(Math.round(140 * scale), ...ps.map(p => Math.hypot(p.x - x, p.y - y) + Math.round(90 * scale)));
     spot.style.display = 'block';
     spot.style.background = `radial-gradient(circle ${Math.round(r)}px at ${x}px ${y}px, rgba(255,226,160,.12) 0 38%, rgba(10,14,24,.72) 100%)`;
   }

@@ -751,3 +751,171 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
 .fg-sc.glow{box-shadow:0 0 0 3px #FFE38A}
 .fg-sc.glow u{color:#FFE38A}
 @media (max-width: 600px) { .fg-cards{grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+/* =====================================================================
+   できごと画面：セリフ全画面モード＋教室PiP（TASK-011）
+   できごとの最中は上部バーを残したまま、セリフと選択肢を画面いっぱいに広げ、
+   3D教室を左上の小さな角丸ワイプ（PiP）へ寄せる。
+   ===================================================================== */
+#ev-faces{display:none}
+
+@keyframes ev-pip-in{from{opacity:.72;transform:scale(1.08)}to{opacity:1;transform:none}}
+@keyframes ev-dlg-in{from{opacity:.7;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+#app[data-phase=event]{
+  grid-template-columns:100%;
+  grid-template-rows:76px minmax(0,1fr);
+  grid-template-areas:"top" "dlg";
+}
+#app[data-phase=event] #panel{display:none}
+#app[data-phase=event] #stage{
+  grid-area:dlg;align-self:start;justify-self:start;
+  margin:14px 0 0 18px;width:344px;height:204px;z-index:10;
+  border-radius:14px;border:2px solid var(--winline);
+  box-shadow:0 10px 28px rgba(0,0,0,.5);
+  transition:width .25s ease,height .25s ease,border-radius .25s ease,box-shadow .25s ease;
+  animation:ev-pip-in .25s ease-out;
+}
+#app[data-phase=event] #phase-badge,
+#app[data-phase=event] #paused-badge{display:none}
+#app[data-phase=event] .pop{font-size:clamp(13px,1.6vw,17px)}
+
+#app[data-phase=event] #dialogue{
+  grid-area:dlg;z-index:1;
+  display:flex;flex-direction:column;flex-wrap:nowrap;gap:16px;
+  padding:14px 28px 20px;max-height:none;overflow:hidden;
+  border-left:0;border-top:3px solid var(--winline);
+  animation:ev-dlg-in .25s ease-out;
+}
+#app[data-phase=event][data-crisis="1"] #dialogue{
+  background:linear-gradient(#5A1E2B,#2A1018);
+  border-top-color:#FF9D9D;
+}
+#app[data-phase=event][data-crisis="1"] #stage{
+  border-color:#FF9D9D;
+  box-shadow:0 10px 28px rgba(120,20,30,.55);
+}
+
+#app[data-phase=event] #speaker{display:none}
+#app[data-phase=event] #ev-faces{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:20px;
+  min-height:204px;padding-left:364px;flex:none;
+}
+.ev-person{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+.ev-person canvas{
+  width:180px;height:180px;background:#D9E6F5;
+  border:3px solid var(--winline);border-radius:18px;
+  box-shadow:0 6px 18px rgba(0,0,0,.32);
+}
+.ev-name{
+  font-size:16px;font-weight:700;color:#fff;line-height:1.25;
+  background:rgba(12,24,48,.68);border:1px solid rgba(207,227,255,.45);
+  border-radius:999px;padding:2px 14px;white-space:nowrap;
+}
+.ev-kids{display:flex;align-items:flex-end;gap:14px}
+.ev-kids.two canvas{width:152px;height:152px}
+
+#app[data-phase=event] #talk{
+  flex:none;width:100%;max-width:1120px;margin:0 auto;padding:0 4px;
+  font-size:28px;line-height:1.5;font-weight:700;
+}
+#app[data-phase=event] #talk .sub{
+  font-size:16px;font-weight:400;margin-top:8px;line-height:1.5;
+}
+#app[data-phase=event] #choices{
+  width:100%;max-width:1120px;margin:0 auto;
+  flex:1 1 0;min-height:0;max-height:none;
+  overflow-y:auto;overscroll-behavior:contain;
+  gap:10px;padding:2px 4px 4px;background:none;
+}
+#app[data-phase=event] #choices button{
+  flex:none;min-height:54px;font-size:22px;line-height:1.4;
+  padding:11px 18px;border-radius:12px;border-width:2px;
+}
+#app[data-phase=event] #choices button .tag{font-size:13px;padding:2px 8px;vertical-align:2px}
+#app[data-phase=event] #choices button .cpic.sm{width:26px;height:26px;vertical-align:-6px}
+
+@media (prefers-reduced-motion: reduce){
+  #app[data-phase=event] #stage,#app[data-phase=event] #dialogue{animation:none;transition:none}
+}
+
+/* タブレット縦（768x1024） */
+@media (min-width: 601px) and (orientation: portrait){
+  #app[data-phase=event]{
+    grid-template-columns:100%;
+    grid-template-rows:76px minmax(0,1fr);
+    grid-template-areas:"top" "dlg";
+  }
+  #app[data-phase=event] #stage{margin:12px 0 0 14px;width:244px;height:154px}
+  #app[data-phase=event] #dialogue{padding:14px 20px 20px;gap:14px}
+  #app[data-phase=event] #ev-faces{min-height:158px;padding-left:260px;gap:12px}
+  #app[data-phase=event] .ev-person canvas{width:132px;height:132px;border-radius:14px}
+  #app[data-phase=event] .ev-kids.two canvas{width:108px;height:108px}
+  #app[data-phase=event] .ev-name{font-size:14px;padding:2px 10px}
+  #app[data-phase=event] #talk{font-size:24px;line-height:1.5}
+  #app[data-phase=event] #talk .sub{font-size:15px}
+  #app[data-phase=event] #choices button{min-height:52px;font-size:20px;padding:10px 16px}
+}
+
+/* スマホ縦（390x844） */
+@media (max-width: 600px){
+  #app[data-phase=event]{
+    grid-template-columns:100%;
+    grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"top" "dlg";
+  }
+  #app[data-phase=event] #stage{margin:8px 0 0 10px;width:40vw;height:94px;border-radius:10px}
+  #app[data-phase=event] #dialogue{
+    padding:8px 12px max(12px,env(safe-area-inset-bottom));gap:10px;
+    max-height:none;overflow:hidden;
+  }
+  #app[data-phase=event] #ev-faces{
+    padding-left:0;margin-top:98px;min-height:0;gap:10px;
+    justify-content:space-between;align-items:flex-end;
+  }
+  #app[data-phase=event] .ev-person canvas{width:96px;height:96px;border-radius:12px;border-width:2px}
+  #app[data-phase=event] .ev-kids{gap:8px}
+  #app[data-phase=event] .ev-kids.two canvas{width:82px;height:82px}
+  #app[data-phase=event] .ev-name{font-size:13px;padding:1px 10px}
+  #app[data-phase=event] #talk{font-size:20px;line-height:1.45;padding:0}
+  #app[data-phase=event] #talk .sub{font-size:13px;margin-top:6px}
+  #app[data-phase=event] #choices{gap:8px;padding:0 0 4px}
+  #app[data-phase=event] #choices button{min-height:48px;font-size:17px;padding:10px 12px;line-height:1.35}
+  #app[data-phase=event] #choices button .tag{font-size:11px;padding:1px 6px}
+  #app[data-phase=event] #choices button .cpic.sm{width:22px;height:22px;vertical-align:-5px}
+}
+
+/* スマホ横（844x390） */
+@media (max-height: 520px) and (orientation: landscape){
+  #app[data-phase=event]{
+    grid-template-columns:100%;
+    grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"top" "dlg";
+  }
+  #app[data-phase=event] #panel{display:none}
+  #app[data-phase=event] #stage{margin:8px 0 0 10px;width:236px;height:130px;border-radius:10px}
+  #app[data-phase=event] #dialogue{
+    display:grid;
+    grid-template-columns:244px minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"faces talk" "faces choices";
+    column-gap:14px;row-gap:8px;
+    padding:8px max(12px,env(safe-area-inset-right)) 10px max(10px,env(safe-area-inset-left));
+    border-left:0;border-top:3px solid var(--winline);
+    overflow:hidden;
+  }
+  #app[data-phase=event] #ev-faces{
+    grid-area:faces;padding-left:0;margin-top:0;padding-top:138px;min-height:0;
+    align-items:flex-end;justify-content:space-between;gap:6px;
+  }
+  #app[data-phase=event] .ev-person canvas{width:88px;height:88px;border-radius:11px;border-width:2px}
+  #app[data-phase=event] .ev-kids{gap:6px}
+  #app[data-phase=event] .ev-kids.two canvas{width:64px;height:64px}
+  #app[data-phase=event] .ev-name{font-size:12px;padding:1px 8px}
+  #app[data-phase=event] #talk{grid-area:talk;font-size:18px;line-height:1.4;margin:0;padding:0}
+  #app[data-phase=event] #talk .sub{font-size:12px;margin-top:4px}
+  #app[data-phase=event] #choices{grid-area:choices;margin:0;gap:6px;overflow-y:auto;padding:0 2px 4px}
+  #app[data-phase=event] #choices button{min-height:48px;font-size:17px;padding:8px 12px;line-height:1.3}
+  #app[data-phase=event] #choices button .tag{font-size:11px;padding:1px 6px}
+  #app[data-phase=event] #choices button .cpic.sm{width:20px;height:20px;vertical-align:-4px}
+}
