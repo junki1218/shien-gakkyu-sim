@@ -35,26 +35,32 @@
 
   <header id="topbar">
     <div class="clock"><span id="clock">8:40</span><span id="now-seg" class="now-seg"></span></div>
-    <div id="timetable" class="timetable"></div>
-    <div class="gauges">
-      <div class="gauge"><span class="glabel">安心感</span>
-        <div class="gbar"><i id="gauge-calm" class="calm"></i></div><span id="gnum-calm" class="gnum">0</span></div>
-      <div class="gauge"><span class="glabel">参加度</span>
-        <div class="gbar"><i id="gauge-engage" class="engage"></i></div><span id="gnum-engage" class="gnum">0</span></div>
-      <div class="gauge"><span class="glabel">先生の体力</span>
-        <div class="gbar"><i id="gauge-stamina" class="stamina"></i></div><span id="gnum-stamina" class="gnum">0</span></div>
+    <div class="tb-main">
+      <div class="tb-row">
+        <div class="gauges">
+          <div class="gauge"><span class="glabel">安心感</span>
+            <div class="gbar"><i id="gauge-calm" class="calm"></i></div><span id="gnum-calm" class="gnum">0</span></div>
+          <div class="gauge"><span class="glabel">参加度</span>
+            <div class="gbar"><i id="gauge-engage" class="engage"></i></div><span id="gnum-engage" class="gnum">0</span></div>
+          <div class="gauge"><span class="glabel">先生の体力</span>
+            <div class="gbar"><i id="gauge-stamina" class="stamina"></i></div><span id="gnum-stamina" class="gnum">0</span></div>
+        </div>
+        <div class="tb-ctrl">
+          <div id="speed" class="speed">
+            <button data-speed="0" title="一時停止">&#10073;&#10073;</button>
+            <button data-speed="1" class="on" title="ふつう">&#9654;</button>
+            <button data-speed="2" title="2倍速">&#9654;&#9654;</button>
+          </div>
+          <button id="sound" class="sound on" title="音のオン・オフ">&#9834;</button>
+          <button id="help" class="sound" title="あそびかた">&#65311;</button>
+          <!-- スマホでだけ出る。音・あそびかた・時間割・置いた支援をここへ入れる。
+               毎回使う「一時停止」とゲージは外に出したまま（中に隠すと気づかれないため）。 -->
+          <button id="menu-btn" class="sound menu-btn" title="メニュー" aria-label="メニュー"
+                  aria-expanded="false" aria-controls="menu">&#9776;</button>
+        </div>
+      </div>
+      <div id="timetable" class="timetable"></div>
     </div>
-    <div id="speed" class="speed">
-      <button data-speed="0" title="一時停止">&#10073;&#10073;</button>
-      <button data-speed="1" class="on" title="ふつう">&#9654;</button>
-      <button data-speed="2" title="2倍速">&#9654;&#9654;</button>
-    </div>
-    <button id="sound" class="sound on" title="音のオン・オフ">&#9834;</button>
-    <button id="help" class="sound" title="あそびかた">&#65311;</button>
-    <!-- スマホでだけ出る。音・あそびかた・時間割・置いた支援をここへ入れる。
-         毎回使う「一時停止」とゲージは外に出したまま（中に隠すと気づかれないため）。 -->
-    <button id="menu-btn" class="sound menu-btn" title="メニュー" aria-label="メニュー"
-            aria-expanded="false" aria-controls="menu">&#9776;</button>
   </header>
 
   <main id="stage">

@@ -308,11 +308,130 @@ export function createWorld(container, kidsData, supportsData) {
   const teacher = makePerson({ skin:'#F2C9A0', hair:'#2E2A28', style:'bob', shirt:'#4C7A93' }, true);
   teacher.g.position.set(2.9,0,5.9); teacher.g.rotation.y = Math.PI; scene.add(teacher.g);
   const helper = makePerson({ skin:'#EFC79C', hair:'#3A3330', style:'short', shirt:'#9AA8B8' }, true);
-  helper.g.position.set(8.4,0,1.3); scene.add(helper.g);
+  helper.g.position.set(8.35,0,1.35); scene.add(helper.g);
   const adults = [
     { ...teacher, base:[2.9,5.9], span:1.25, rate:.42, face:Math.PI, t:0 },
-    { ...helper,  base:[8.4,1.3], span:.75, rate:.26, face:0,       t:3 },
   ];
+
+  // 支援員の巡回AI（机のあいだを歩き、子の横で少しかがんでのぞき込み・うなずき・指さし、ときどき前で教室を見わたす）
+  // 家具・子ども・12種の小物すべてにめり込まない安全な通路レーン（z=1.72, z=3.66, x=4.20, x=6.00）のみを通る
+  const HELPER_SPOTS = {
+    haruto: { x:4.20, z:2.55, lx:3.3, lz:3.0, laneZ:1.72 },
+    yui:    { x:4.20, z:2.55, lx:5.1, lz:3.0, laneZ:1.72 },
+    kei:    { x:6.00, z:2.55, lx:6.9, lz:3.0, laneZ:1.72 },
+    sou:    { x:4.20, z:4.55, lx:3.3, lz:5.0, laneZ:3.66 },
+    mei:    { x:6.00, z:4.55, lx:5.1, lz:5.0, laneZ:3.66 },
+    rin:    { x:6.00, z:4.55, lx:6.9, lz:5.0, laneZ:3.66 },
+  };
+  const HELPER_HOME = { x:8.35, z:1.35 };
+  const hAi = {
+    x: HELPER_HOME.x, z: HELPER_HOME.z, yaw: 0,
+    state: 'scan', timer: 2.2, animT: 0, visits: 0, lastKid: null, kidId: null,
+    goalFace: 0, action: 'nod',
+    wpX: [0,0,0,0], wpZ: [0,0,0,0], wpLen: 0, wpIdx: 0,
+  };
+  function kidPresent(id) {
+    const p = people[id];
+    if (!p || !p.g.visible) return false;
+    return Math.hypot(p.pos[0]-p.home[0], p.pos[1]-p.home[1]) < .35;
+  }
+  function helperRouteTo(tx, tz, targetLaneZ) {
+    // 毎フレーム new しないため固定バッファ wpX / wpZ に経路を積む
+    let n = 0;
+    const curLaneZ = hAi.z > 3.1 ? 3.66 : 1.72;
+    const push = (px, pz) => {
+      if (n > 0 && Math.hypot(hAi.wpX[n-1]-px, hAi.wpZ[n-1]-pz) < .08) return;
+      hAi.wpX[n] = px; hAi.wpZ[n] = pz; n++;
+    };
+    if (Math.abs(hAi.z - curLaneZ) > .15) push(hAi.x, curLaneZ);
+    if (Math.abs(curLaneZ - targetLaneZ) > .2) {
+      const bridgeX = Math.abs(tx - 4.20) < Math.abs(tx - 6.00) ? 4.20 : 6.00;
+      push(bridgeX, curLaneZ);
+      push(bridgeX, targetLaneZ);
+    }
+    push(tx, targetLaneZ);
+    push(tx, tz);
+    hAi.wpLen = n; hAi.wpIdx = 0;
+  }
+  function helperPickNext() {
+    const avail = [];
+    for (const id in HELPER_SPOTS) if (kidPresent(id)) avail.push(id);
+    // 2〜3人まわったら一度前方へ戻って教室を見わたす
+    const goScan = !avail.length || (hAi.visits >= 2 && (hAi.visits >= 3 || Math.random() < .5));
+    if (goScan) {
+      hAi.visits = 0; hAi.kidId = null; hAi.state = 'walk_scan';
+      helperRouteTo(HELPER_HOME.x, HELPER_HOME.z, 1.72);
+      return;
+    }
+    const pool = avail.length > 1 ? avail.filter(id => id !== hAi.lastKid) : avail;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const sp = HELPER_SPOTS[pick];
+    hAi.kidId = pick; hAi.lastKid = pick; hAi.visits++;
+    hAi.goalFace = Math.atan2(sp.lx - sp.x, sp.lz - sp.z);
+    hAi.action = Math.random() < .5 ? 'point' : 'nod';
+    hAi.state = 'walk_kid';
+    helperRouteTo(sp.x, sp.z, sp.laneZ);
+  }
+  function stepHelper(dt) {
+    if (!helper.g.visible) return;
+    hAi.animT += dt;
+    const lerpAngle = (a, b, f) => {
+      let d = (b - a + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+      return a + d * Math.min(1, f);
+    };
+    if (hAi.state === 'walk_kid' || hAi.state === 'walk_scan') {
+      if (hAi.state === 'walk_kid' && hAi.kidId && !kidPresent(hAi.kidId)) { helperPickNext(); return; }
+      const tx = hAi.wpX[hAi.wpIdx], tz = hAi.wpZ[hAi.wpIdx];
+      const dx = tx - hAi.x, dz = tz - hAi.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > .06) {
+        const v = Math.min(.92 * dt, dist);
+        hAi.x += dx / dist * v; hAi.z += dz / dist * v;
+        hAi.yaw = lerpAngle(hAi.yaw, Math.atan2(dx, dz), dt * 6);
+        helper.g.position.set(hAi.x, Math.abs(Math.sin(hAi.animT * 5.2)) * .03, hAi.z);
+        helper.g.rotation.set(0, hAi.yaw, 0);
+        helper.lL.rotation.x =  Math.sin(hAi.animT * 5.2) * .45;
+        helper.lR.rotation.x = -Math.sin(hAi.animT * 5.2) * .45;
+        helper.aL.rotation.x = -Math.sin(hAi.animT * 5.2) * .36;
+        helper.aR.rotation.x =  Math.sin(hAi.animT * 5.2) * .36;
+        helper.hgrp.rotation.set(0, 0, Math.sin(hAi.animT * 1.1) * .04);
+      } else {
+        hAi.wpIdx++;
+        if (hAi.wpIdx >= hAi.wpLen) {
+          if (hAi.state === 'walk_kid') { hAi.state = 'lean'; hAi.timer = 2.6 + Math.random() * 1.4; hAi.animT = 0; }
+          else { hAi.state = 'scan'; hAi.timer = 2.8 + Math.random() * 1.2; hAi.animT = 0; }
+        }
+      }
+    } else if (hAi.state === 'lean') {
+      if (hAi.kidId && !kidPresent(hAi.kidId)) { helperPickNext(); return; }
+      hAi.timer -= dt;
+      hAi.yaw = lerpAngle(hAi.yaw, hAi.goalFace, dt * 6);
+      helper.g.position.set(hAi.x, 0, hAi.z);
+      // 少しかがんでのぞき込む（前傾）＋うなずき／机を指さす
+      helper.g.rotation.set(.18, hAi.yaw, 0);
+      helper.lL.rotation.x = helper.lR.rotation.x = 0;
+      const nod = Math.sin(hAi.animT * 3.6) * .12;
+      helper.hgrp.rotation.set(.26 + (hAi.action === 'nod' ? nod : nod * .45), 0, 0);
+      if (hAi.action === 'point') {
+        helper.aR.rotation.x = -.95 + Math.sin(hAi.animT * 2.8) * .12;  // 机を指さす
+        helper.aL.rotation.x = -.25;
+      } else {
+        helper.aL.rotation.x = -.35;
+        helper.aR.rotation.x = -.35;
+      }
+      if (hAi.timer <= 0) helperPickNext();
+    } else {                                                          // scan: 元の位置で教室を見わたす
+      hAi.timer -= dt;
+      hAi.yaw = lerpAngle(hAi.yaw, -.25, dt * 4);
+      helper.g.position.set(hAi.x, Math.sin(hAi.animT * 1.4) * .008, hAi.z);
+      helper.g.rotation.set(0, hAi.yaw, 0);
+      helper.lL.rotation.x = helper.lR.rotation.x = 0;
+      helper.aL.rotation.x = Math.sin(hAi.animT * 1.2) * .08;
+      helper.aR.rotation.x = -Math.sin(hAi.animT * 1.2) * .08;
+      helper.hgrp.rotation.set(.04, Math.sin(hAi.animT * 1.25) * .48, 0); // 頭を左右に向けて見わたす
+      if (hAi.timer <= 0) helperPickNext();
+    }
+  }
 
   function setPose(id, pose) {
     const p = people[id]; if (!p) return; p.pose = pose;
@@ -413,6 +532,7 @@ export function createWorld(container, kidsData, supportsData) {
       a.g.position.y = Math.abs(Math.sin(a.t*3.2))*.03*w + Math.sin(a.t*1.5)*.012*(1-w);
       a.hgrp.rotation.z = Math.sin(a.t*.8)*.05;
     }
+    stepHelper(dt);
   }
 
   function render() { renderer.render(scene, cam); }

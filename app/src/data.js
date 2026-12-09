@@ -206,7 +206,7 @@ export const KOURYU = [
 export const EVENTS = [
   {
     id:'E1', at:5, who:'rin', title:'教室に入らず廊下を走る',
-    text:'登校してきた{name}さんが、ランドセルを背負ったまま廊下を走っている。「きょう、たいいく？ たいいく？」と聞きながら、教室の前を何度も往復している。',
+    text:'{name}さん、ランドセルのまま廊下を走っている。「きょう、たいいく？」',
     choices:[
       { needs:'schedule', kind:'prevent', st:3,
         text:'スケジュールの前まで一緒に行き、今日の順番を指でたどる',
@@ -232,7 +232,7 @@ export const EVENTS = [
   },
   {
     id:'E2', at: 13, who:'mei', title:'くつ箱の前で動けない',
-    text:'くつ箱の前が登校してきた子で混み合っている。メイさんは少し離れたところで立ち止まり、上ばきを持ったまま顔をふせている。',
+    text:'混み合うくつ箱の前で、メイさんが上ばきを持ち 顔をふせている。',
     choices:[
       { needs:'cooldown', kind:'prevent', st:3, cool:true,
         text:'クールダウンスペースで待ってから、空いたころへ行ってもらう',
@@ -251,7 +251,7 @@ export const EVENTS = [
   },
   {
     id:'E3', at:24, who:'haruto', title:'予定の変更を聞いて固まる',
-    text:'朝の会。「今日の3・4時間目の図工は、図工室が使えないので教室でやります」と伝えたところ、{name}さんが「ずこうしつ、いく。きょう、いく」と早口になった。',
+    text:'図工が教室に変わり、{name}さんが早口に。「ずこうしつ、きょう いく！」',
     choices:[
       { needs:'schedule', kind:'prevent', st:3,
         text:'スケジュールのカードを一緒に貼り替え、変わったことを目で見せる',
@@ -273,7 +273,7 @@ export const EVENTS = [
   },
   {
     id:'E4', at:33, who:'yui', title:'みんなの前で話せない',
-    text:'朝の会の当番で、{name}さんが前に出て今日のめあてを言う番。席から立ち上がったものの、下を向いたまま黙ってしまった。教室が静まり返る。',
+    text:'朝の会の当番、{name}さんは前に出て下を向いたまま黙っている。',
     choices:[
       { needs:'piccard', kind:'prevent', st:3,
         text:'絵カードをそっと見せ、「せきから いう／せんせいが よむ／あとで いう」を先生にだけ指さしてもらう',
@@ -299,7 +299,7 @@ export const EVENTS = [
   },
   {
     id:'E5', at: 52, who:'sou', title:'予告なしのチャイムが鳴る',
-    text:'1時間目のとちゅう、予告なく校内放送のチャイムが鳴る。ソウさんが耳をふさいで立ち上がり、「うるさい！」と叫ぶ。',
+    text:'1時間目のチャイムに、ソウさんが耳をふさいで立ち上がる。「うるさい！」',
     choices:[
       { needs:'earmuff', kind:'prevent', st:3, text:'「イヤーマフ、使う？」と静かに差し出す',
         eff:{calm:15,engage:8}, cls:{calm:2,engage:1},
@@ -318,7 +318,7 @@ export const EVENTS = [
   },
   {
     id:'E6', at:70, who:'kei', title:'プリントの前で手が止まる',
-    text:'教科書の文を読んで答えるプリントで、{name}さんの手が1問目のまま5分ほど止まっている。こちらを見ようともしない。',
+    text:'教科書のプリント1問目で、{name}さんの手が5分ほど止まっている。',
     choices:[
       { needs:'taskbox', kind:'prevent', st:3,
         text:'個別課題ボックスから、量を減らしたプリントに替える',
@@ -344,7 +344,7 @@ export const EVENTS = [
   },
   {
     id:'N1', at:90, who:'haruto', title:'お迎えが5分おくれる',
-    text:'{name}さんは、ざわつく授業の始めを避けて、導入が終わる9時50分に交流学級へ行くと決めてある。その9時50分、「お迎え係の子が5分おくれます」と連絡が入った。{name}さんが「9じ50ぷんに いく」と時計を見上げた。',
+    text:'交流のお迎えが5分おくれ、{name}さんが時計を見る。「9じ50ぷんに いく」',
     choices:[
       { needs:'schedule', kind:'prevent', st:3,
         text:'スケジュールの「こうりゅう」のカードに、「9:55」と書いた付せんを貼る',
@@ -370,7 +370,7 @@ export const EVENTS = [
   },
   {
     id:'N2', at:98, who:'kei', title:'字がぎっしりの文章題',
-    text:'算数の文章題のページ。{name}さんは指で行をなぞっては、また最初の行に戻っている。',
+    text:'算数の文章題、{name}さんが指で行をなぞっては最初に戻っている。',
     choices:[
       { needs:'bigbook', kind:'prevent', st:3,
         text:'拡大教科書の同じページを開いて渡す',
@@ -396,7 +396,7 @@ export const EVENTS = [
   },
   {
     id:'N3', at:112, who:'rin', title:'早く終わって、待つ時間',
-    text:'{name}さんは計算プリントを早々に終えた。ほかの子はまだ半分で、{name}さんはいすを前後にゆらしはじめた。',
+    text:'{name}さん、計算プリントを終えて いすをガタガタ。「まだー？」',
     choices:[
       { needs:'taskbox', kind:'prevent', st:3,
         text:'個別課題ボックスの「おわったら やること」の箱を指さす',
@@ -422,7 +422,7 @@ export const EVENTS = [
   },
   {
     id:'N22', at:120, who:'kei', star:true, title:'「シールで かぞえたい」',
-    text:'{name}さんがプリントを持って先生のところへ来て、「できたの、シールで かぞえたい」と小さな声で言った。自分から何かを頼みに来るのは、めずらしい。',
+    text:'{name}さんがプリントを持って小声で言う。「できたの、シールで かぞえたい」',
     choices:[
       { needs:'sticker', kind:'prevent', st:3,
         text:'カクタロウのシールと白い台紙を出し、「1もん できたら 1まい」を{name}さんと決める',
@@ -448,7 +448,7 @@ export const EVENTS = [
   },
   {
     id:'N4', at:126, who:'haruto', title:'交流学級から、怒って戻る',
-    text:'交流学級から戻ってきた{name}さんが、席につかずに「ぬかされた。ならぶ じゅんばん、ぬかされた」と早口でくり返している。',
+    text:'交流学級から戻った{name}さんが早口でくり返す。「じゅんばん、ぬかされた」',
     choices:[
       { needs:'promise', kind:'prevent', st:3,
         text:'約束カードを一緒に見て、「いやなこと・こまったことは せんせいに いう」が、いまできていると伝える',
@@ -474,7 +474,7 @@ export const EVENTS = [
   },
   {
     id:'N5', at:135, who:'yui', title:'道具を取りに、みんなが動く',
-    text:'図工の始まり。「道具を取りにきてください」の声で、みんなが一度に棚の前へ集まり、{name}さんは席に座ったまま画用紙のはしを見ている。',
+    text:'図工の道具棚にみんなが集まり、{name}さんは席で画用紙を見ている。',
     choices:[
       { needs:'seat', kind:'prevent', st:3,
         text:'変えておいた棚から遠い席のまま、「人が引いてから行こう」と声をかける',
@@ -500,7 +500,7 @@ export const EVENTS = [
   },
   {
     id:'N6', at:152, who:'sou', title:'釘を打つ音が続く',
-    text:'近くの席の子が、木に釘を打ちはじめた。カン、カンと音が続き、{name}さんが両手で耳をおさえて「うるさい」と言った。',
+    text:'近くの釘を打つ音に、{name}さんが両手で耳をおさえる。「うるさい」',
     choices:[
       { needs:'earmuff', kind:'prevent', st:3,
         text:'「イヤーマフ、使う？」と、机のそばのイヤーマフを指さす',
@@ -526,7 +526,7 @@ export const EVENTS = [
   },
   {
     id:'N7', at:182, who:'mei', title:'「のりがほしい」が言えない',
-    text:'{name}さんの手が止まっている。切った紙を木の板の上に並べたまま、のりの入った箱のほうを、ちらちら見ている。',
+    text:'切った紙を並べたまま、{name}さんがのりの箱をちらちら見ている。',
     choices:[
       { needs:'piccard', kind:'prevent', st:3,
         text:'絵カードを机に置き、「ほしいもの、ある？」と聞く',
@@ -552,7 +552,7 @@ export const EVENTS = [
   },
   {
     id:'N8', at:205, who:'rin', title:'あと5分で片づけ',
-    text:'「あと5分で片づけです」と伝えると、{name}さんが「まだ つくる。まだ おわってない」と、木の板をかかえこんだ。',
+    text:'片づけ5分前、{name}さんが木の板をかかえる。「まだ つくる、おわってない」',
     choices:[
       { needs:'timer', kind:'prevent', st:3,
         text:'タイマーを5分に合わせ、「なったら かたづけ」と決める',
@@ -578,7 +578,7 @@ export const EVENTS = [
   },
   {
     id:'N9', at:212, who:'kei', title:'完成なのか、分からない',
-    text:'片づけの声がかかったが、{name}さんは木の板に部品を3つ貼ったところで手を止めている。まわりの作品と自分のを、何度も見くらべている。',
+    text:'片づけの声の中、{name}さんが部品3つの板と周りを何度も見くらべる。',
     choices:[
       { needs:'taskbox', kind:'prevent', st:3,
         text:'個別課題ボックスから、完成の見本の写真と手順カードを出す',
@@ -604,7 +604,7 @@ export const EVENTS = [
   },
   {
     id:'N11', at:240, who:['sou', 'haruto'], title:'好ききらいで言い合いになる',
-    text:'給食で、{name1}さんがおかずを見て「それ まずい」と言った。それは{name2}さんの好物だった。{name2}さんが「まずくない！」と早口で言い返し、2人の声が大きくなっていく。',
+    text:'給食で{name1}さんが「それ まずい」、{name2}さんが「まずくない！」と大声に。',
     choices:[
       { needs:'promise', kind:'prevent', st:3,
         text:'約束カードの「たべものの ことは『ぼくは にがて』と いう」を、2人のあいだに置いて一緒に読む',
@@ -630,7 +630,7 @@ export const EVENTS = [
   },
   {
     id:'N12', at:258, who:['rin', 'sou'], star:true, title:'「あと 7ふんで ごちそうさま」',
-    text:'先に食べおわった{name1}さんが、立ったり座ったりしている。まだ食べている{name2}さんが時計を見上げて、「あと 7ふんで ごちそうさま だよ」と教えた。',
+    text:'食べ終え動く{name1}さんに、{name2}さんが「あと7ふんで ごちそうさま」。',
     choices:[
       { needs:'timetimer', kind:'prevent', st:3,
         text:'{name2}さんの言った「7分」をタイムタイマーに合わせ、{name1}さんの机に置く',
@@ -652,7 +652,7 @@ export const EVENTS = [
   },
   {
     id:'N13', at:270, who:'sou', title:'笛とボールの音が響く',
-    text:'体育館でボールを使ったゲーム。笛の合図とボールのはねる音が、高い天井に響く。{name}さんは順番を待つ列で、両手で耳をおさえはじめた。',
+    text:'体育館に笛とボールの音が響き、{name}さんが列で両耳をおさえている。',
     choices:[
       { needs:'earmuff', kind:'prevent', st:3,
         text:'持ってきておいたイヤーマフを、「順番を待つあいだだけ、つける？」と差し出す',
@@ -674,7 +674,7 @@ export const EVENTS = [
   },
   {
     id:'N14', at:285, who:'haruto', title:'ゲームのとちゅうでルールが変わる',
-    text:'ゲームのとちゅうで、先生が「ここからは、2回当たったら交代にします」とルールを変えた。{name}さんは「さっきは 1かいって いった！」と早口で言い、コートの中で立ち止まった。',
+    text:'ルール変更に{name}さんが立ち止まる。「さっきは 1かいって いった！」',
     choices:[
       { needs:'promise', kind:'prevent', st:3,
         text:'約束カードの「かわる ときは、せんせいが さきに いう・かく」を指さし、新しいルールをホワイトボードに書いて見せる',
@@ -696,7 +696,7 @@ export const EVENTS = [
   },
   {
     id:'N15', at:302, who:'mei', title:'走ったあと、床に座り込む',
-    text:'かけっこのあと、{name}さんが体育館の床に座り込んだ。ほおが赤く、汗をかいて息が上がっている。名前を呼ぶと、目だけこちらに向けて、また顔をふせた。',
+    text:'かけっこのあと、{name}さんが汗だくで体育館の床に座り込み顔をふせる。',
     choices:[
       { needs:'piccard', kind:'prevent', st:3,
         text:'首から下げている持ち歩き用の絵カードを見せて、「やすみたい」を指させるようにする',
@@ -719,7 +719,7 @@ export const EVENTS = [
   // ===== 6 こくご（13:30〜14:15）。ユイは N16 を閉じたあと〜14:10 交流学級（D-02・I-03） =====
   {
     id:'N16', at:313, who:'yui', title:'交流学級へ行く時間、席を立たない',
-    text:'交流学級へ行く時間。お迎え係の子が戸口で待っているが、{name}さんは席を立たず、筆箱のふたを開けたり閉めたりしている。',
+    text:'交流学級のお迎えが来ても、{name}さんは席で筆箱を開け閉めしている。',
     choices:[
       { needs:'piccard', kind:'prevent', st:3, leave:5,
         text:'「いかない／あとで いく／せんせいと いく」の絵カードを、先生にだけ見える向きで机に置く',
@@ -741,7 +741,7 @@ export const EVENTS = [
   },
   {
     id:'N23', at:320, who:'mei', title:'体育のあと、机に伏せたまま',
-    text:'6時間目が始まって10分。{name}さんは体育から戻ったあとも机に伏せたままで、教科書も出していない。汗はひいたが、ぐったりしている。',
+    text:'6時間目の体育あと、{name}さんが教科書も出さず机にぐったり伏せている。',
     choices:[
       { needs:'blanket', kind:'prevent', st:3,
         text:'毛布を{name}さんの手の届く机の端に置き、使うかどうかはまかせる',
@@ -767,7 +767,7 @@ export const EVENTS = [
   },
   {
     id:'N17', at:330, who:'kei', star:true, requires:'bigbook', title:'「いらない。みんなと おなじが いい」',
-    text:'みんなで同じページを開いて、声をそろえる音読の時間。拡大教科書を渡すと、{name}さんは小さな声で「いらない。みんなと おなじが いい」と言い、本をそっと押し返した。',
+    text:'音読で拡大教科書を押し返し、{name}さんが小声で「みんなと おなじが いい」。',
     choices:[
       { needs:null, kind:'onsite', st:5,
         text:'「そう思うんだね」と受けとめて、理由を聞く',
@@ -793,7 +793,7 @@ export const EVENTS = [
   },
   {
     id:'N18', at:340, who:'rin', title:'午後、座っていられなくなる',
-    text:'6時間目の後半。体育のあとで、{name}さんの体はまだはずんでいる。何度も立ち上がっては座りなおし、プリントは半分で止まっている。',
+    text:'6時間目の後半、{name}さんは何度も立ち座りしてプリントが半分で止まる。',
     choices:[
       { needs:null, kind:'onsite', st:5,
         text:'「これ、みんなに くばって くれる？」と、次のプリント配りを頼む',
@@ -819,7 +819,7 @@ export const EVENTS = [
   },
   {
     id:'N19', at:351, who:'yui', title:'交流学級から、手紙を持って戻る',
-    text:'交流学級から{name}さんが戻ってきた。手には、交流学級の子にもらった小さな手紙。目はうれしそうだが、肩はぐったり下がっている。',
+    text:'交流学級から手紙を持って戻った{name}さん、目はうれしそうだが肩がぐったり。',
     choices:[
       { needs:'seat', kind:'prevent', st:3,
         text:'変えておいた、人の通り道から離れた席へ戻ってもらい、手紙を机に置いてひと息ついてもらう',
@@ -841,7 +841,7 @@ export const EVENTS = [
   },
   {
     id:'N20', at:362, who:'sou', title:'連絡が、書いた時刻を過ぎても続く',
-    text:'黒板には「れんらくは 2じ20ぷんまで」と書いてあるが、明日の連絡がまだ続いている。{name}さんが時計を見上げて「20ぷん すぎた！」と声を大きくした。',
+    text:'2時20分を過ぎても続く連絡に、{name}さんが時計を見て「20ぷん すぎた！」。',
     choices:[
       { needs:'promise', kind:'prevent', st:3,
         text:'約束カードの「かわる ときは、せんせいが さきに いう・かく」を指さし、「ごめん、言わずに のばしたね」と伝える',
@@ -863,7 +863,7 @@ export const EVENTS = [
   },
   {
     id:'N21', at:365, who:'mei', title:'「たのしかったこと」を言う番',
-    text:'帰りの会のふりかえり。「きょう たのしかったこと」を1人ずつ言う番が、{name}さんに回ってきた。{name}さんは疲れた顔で、いすの上で小さくなっている。',
+    text:'帰りの会のふりかえりの番、{name}さんは疲れた顔でいすの上で小さくなる。',
     choices:[
       { needs:'piccard', kind:'prevent', st:3,
         text:'絵カードの中から、きょうの活動の絵（ずこう・きゅうしょく・たいいく）を机に並べ、指さして選べるようにする',
@@ -934,7 +934,7 @@ export const LUNCH_HEAL   = 0.6;   // 給食の時間、席にいる子の安心
 // 離席したときに出る対応。どの子でも同じ選択肢を使う（文中の {name} は名前に置きかわる）
 export const AWAY_EVENT = {
   title: '席を立って出ていこうとする',
-  text: '{name}さんが いすを押して立ち上がり、ドアのほうへ歩き出した。\nほかの子の手も止まり、教室がざわついている。',
+  text: '{name}さんがいすを押して立ち上がり、ドアのほうへ歩き出した。',
   choices: [
     { needs:'cooldown', kind:'prevent', st:3, cool:true,
       text:'クールダウンスペースを指さして、「ここで休もう」と伝える',
@@ -961,7 +961,7 @@ export const AWAY_EVENT = {
 export const PRETALK_EVENTS = [
   {
     id:'C-haruto', who:'haruto', title:'ようすを見に行く',
-    text:'{name}さんが、黒板の予定のほうを何度もふり返り、「つぎ、なに？」と早口で聞いてくる。',
+    text:'{name}さん、黒板の予定を何度もふり返る。「つぎ、なに？」',
     choices:[
       { needs:'schedule', kind:'prevent', st:3,
         text:'スケジュールの前で、次の予定を一緒に指でたどる',
@@ -981,7 +981,7 @@ export const PRETALK_EVENTS = [
         res:'「あとで」は、{name}さんにはいちばん分からないことばだった。黒板をふり返る回数が増えた。' },
     ],
     gym:{
-      text:'{name}さんが列から何度もこちらをふり返り、「つぎ、なに？」と早口で聞いてくる。',
+      text:'{name}さん、列から何度もこちらをふり返る。「つぎ、なに？」',
       choices:[
         { needs:'schedule', kind:'prevent', st:3,
           text:'持ち歩き用の体育の流れのカードを見せ、いまのところを指でおさえる',
@@ -1020,7 +1020,7 @@ export const PRETALK_EVENTS = [
         res:'{name}さんは首を小さく横に振った。みんなのいるところで聞かれると、答えられなくなる。' },
     ],
     gym:{
-      text:'{name}さんが、体育館のかべぎわで肩をすくめ、足元だけを見ている。',
+      text:'{name}さんが体育館のかべぎわで肩をすくめ、足元を見ている。',
       choices:[
         { needs:'piccard', kind:'prevent', st:3,
           text:'首から下げた絵カードを見せ、「やすむ／つづける／せんせいと いっしょ」から選んでもらう',
@@ -1063,7 +1063,7 @@ export const PRETALK_EVENTS = [
         res:'{name}さんはうなずいたが、聞きには来なかった。困ると手が止まる子は、自分からは言わない。' },
     ],
     gym:{
-      text:'{name}さんが、自分の番になっても動かず、まわりの子の動きを見くらべている。',
+      text:'{name}さんが自分の番でも動かず、周りの子を見くらべている。',
       choices:[
         { needs:null, kind:'onsite', st:5,
           text:'{name}さんの前で、1回やって見せる',
@@ -1102,7 +1102,7 @@ export const PRETALK_EVENTS = [
         res:'{name}さんは「きになる」と声を大きくした。気にしないように言われるほど、音のことを考える。' },
     ],
     gym:{
-      text:'{name}さんが、笛を持った先生の手と時計を、交互に見ている。',
+      text:'{name}さんが、笛を持つ先生の手と時計を交互に見ている。',
       choices:[
         { needs:'earmuff', kind:'prevent', st:3,
           text:'持ってきておいたイヤーマフを、「列で まつ あいだ、つかう？」と見せる',
@@ -1121,7 +1121,7 @@ export const PRETALK_EVENTS = [
   },
   {
     id:'C-mei', who:'mei', title:'ようすを見に行く',
-    text:'{name}さんが、机の上で手をぎゅっと組んで、顔を少しふせている。',
+    text:'{name}さんが、机の上で手をぎゅっと組み 顔をふせている。',
     choices:[
       { needs:'blanket', kind:'prevent', st:3,
         text:'ふわふわの毛布を、{name}さんの手の届くところに置く',
@@ -1145,7 +1145,7 @@ export const PRETALK_EVENTS = [
         res:'{name}さんは肩をすくめて、さらに顔をふせた。人にさわられるのは、やさしい手でもつらい。' },
     ],
     gym:{
-      text:'{name}さんが、体育館のすみで、ひざをかかえて顔をふせている。',
+      text:'{name}さんが、体育館のすみでひざをかかえ顔をふせている。',
       choices:[
         { needs:'piccard', kind:'prevent', st:3,
           text:'首から下げた絵カードを、{name}さんの見えるところに出す',
@@ -1164,7 +1164,7 @@ export const PRETALK_EVENTS = [
   },
   {
     id:'C-rin', who:'rin', title:'ようすを見に行く',
-    text:'{name}さんが、いすを前後にゆらしながら、ドアのほうを見ている。',
+    text:'{name}さんが、いすを前後にゆらしながらドアを見ている。',
     choices:[
       { needs:'timetimer', kind:'prevent', st:3,
         text:'タイムタイマーで、この活動の残りを見せる',
@@ -1188,7 +1188,7 @@ export const PRETALK_EVENTS = [
         res:'{name}さんはいったん座ったが、すぐにまた体がゆれはじめた。「もう少し」は、目に見えない。' },
     ],
     gym:{
-      text:'{name}さんが、順番の列から何度もはみ出して、ゴールのほうを見ている。',
+      text:'{name}さんが、順番の列からはみ出してゴールを見ている。',
       choices:[
         { needs:'schedule', kind:'prevent', st:3,
           text:'持ち歩き用の体育の流れのカードで、いまのところを指でおさえ、列の前に何人いるかを一緒に数える',
@@ -1211,7 +1211,7 @@ export const PRETALK_EVENTS = [
 // 安心感は1分に CALM_PER_MIN ずつ落ちていくので、待っているだけでは間に合わない。
 export const CHECKIN_EVENT = {
   title: 'ようすを見に行く',
-  text: '{name}さんのところへ行く。いまは大きく崩れてはいないが、肩に力が入っている。',
+  text: '{name}さんのところへ行くと、肩にぎゅっと力が入っている。',
   choices: [
     { needs:'timetimer', kind:'prevent', st:3,
       text:'タイムタイマーを見せて、「ここまでやったら おわり」と区切る',
@@ -1240,7 +1240,7 @@ export const CHECKIN_EVENT = {
 // 離席とちがって、むこうからは呼んでくれない。気づいて声をかけた人だけが出会える。
 export const WITHDRAW_EVENT = {
   title: 'ふさぎ込んでいる',
-  text: '{name}さんは机に伏せたまま、鉛筆も持たずにじっとしている。\n声を上げないので、見ていなければ そのまま1時間が過ぎてしまう。',
+  text: '{name}さんは鉛筆も持たず、机に伏せたままじっとしている。',
   choices: [
     { needs:'taskbox', kind:'prevent', st:4,
       text:'個別課題ボックスから、いまできる量のものを出して そっと置く',
@@ -1270,7 +1270,7 @@ export const WITHDRAW_EVENT = {
 // 決めた時間より早く戻すこともできるが、切り上げたぶん本人の安心感は下がる。
 export const COOL_EVENT = {
   title: 'クールダウンスペースにいる',
-  text: '{name}さんは仕切りの中にいる。息は落ち着いてきた。\nその間も授業は進んでいて、{name}さんの手は止まったままだ。',
+  text: '{name}さんは仕切りの中で息が落ち着いてきたが、手は止まったまま。',
   choices: [
     { needs:null, kind:'onsite', st:4, back:true,
       text:'「そろそろ もどろうか」と声をかけて、席へさそう',
@@ -1290,7 +1290,7 @@ export const COOL_EVENT = {
 // パニックのときに出る対応。means はその手段の名前で、一度使うと二度目は選べない
 export const PANIC_EVENT = {
   title: 'パニック',
-  text: '{name}さんが床にうずくまり、耳をふさいで大きな声を上げている。\nことばは もう届かない。この場から離すしかない。',
+  text: '{name}さんが床にうずくまり、耳をふさいで大きな声を上げている。',
   choices: [
     { means:'t2', kind:'onsite', st:12,
       text:'支援員（T2）に頼んで、別室へ連れて行ってもらう',
