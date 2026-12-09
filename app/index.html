@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&text=%E5%8F%82%E5%8A%A0%E5%BA%A6%E5%AE%89%E5%BF%83%E6%84%9F%E4%BD%93%E5%8A%9B%2B%E2%88%920123456789TAPOSR%E3%82%BF%E3%83%83%E3%83%97%E3%81%97%E3%81%A6%E3%81%AF%E3%81%98%E3%82%81%E3%82%8B&display=swap">
-<link rel="stylesheet" href="style.css?v=202612100448">
+<link rel="stylesheet" href="style.css?v=202612100652">
 <!-- three.js は CDN から読む。オフラインで使う場合は game/ で `npm install three` して
      下の2行を "./node_modules/three/build/three.module.js" と
      "./node_modules/three/examples/jsm/" に書き換える。 -->
@@ -18,13 +18,13 @@
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
-  "./src/audio.js":"./src/audio.js?v=202612100448",
-  "./src/data.js":"./src/data.js?v=202612100448",
-  "./src/main.js":"./src/main.js?v=202612100448",
-  "./src/sim.js":"./src/sim.js?v=202612100448",
-  "./src/tutorial.js":"./src/tutorial.js?v=202612100448",
-  "./src/ui.js":"./src/ui.js?v=202612100448",
-  "./src/world.js":"./src/world.js?v=202612100448"
+  "./src/audio.js":"./src/audio.js?v=202612100652",
+  "./src/data.js":"./src/data.js?v=202612100652",
+  "./src/main.js":"./src/main.js?v=202612100652",
+  "./src/sim.js":"./src/sim.js?v=202612100652",
+  "./src/tutorial.js":"./src/tutorial.js?v=202612100652",
+  "./src/ui.js":"./src/ui.js?v=202612100652",
+  "./src/world.js":"./src/world.js?v=202612100652"
 }}
 </script>
 </head>
@@ -75,7 +75,15 @@
     <!-- 準備のあいだ、教室の場所に支援カードの一覧を出す。「教室で見る」で引っこめると、置いた小物が並んだ教室が見える -->
     <section id="cards" class="cards" aria-label="支援カードの一覧">
       <div class="cards-head"><b>支援カードを えらぶ</b><span id="cards-pts" class="pts"></span><small id="cards-cap"></small></div>
-      <div id="card-grid" class="card-grid"></div>
+      <div class="cards-stage">
+        <button id="card-prev" class="card-nav prev" type="button" aria-label="前のカード">&#8249;</button>
+        <div id="card-grid" class="card-grid"></div>
+        <button id="card-next" class="card-nav next" type="button" aria-label="次のカード">&#8250;</button>
+      </div>
+      <div id="card-pager" class="card-pager" aria-label="カードのいち">
+        <div id="card-dots" class="card-dots"></div>
+        <span id="card-pos" class="card-pos">1 / 12</span>
+      </div>
     </section>
     <button id="view-toggle" class="view-toggle" type="button" aria-pressed="false">教室で見る</button>
     <div id="paused-badge" class="hidden">一時停止中</div>
@@ -128,6 +136,6 @@
   </div>
 </div>
 
-<script type="module" src="src/main.js?v=202612100448"></script>
+<script type="module" src="src/main.js?v=202612100652"></script>
 </body>
 </html>

@@ -138,8 +138,45 @@ export function createUI(handlers) {
 
   // ---- 支援カードの一覧（準備のあいだ、教室の場所に出す）----
   // 一度だけ組み立てて、あとは印だけ付け替える（描き直すと、キーボードの位置と絵の読み込みが毎回とぶ）
-  const cardsBox = $('cards'), viewBtn = $('view-toggle'), cells = {}, unsuppress = [];
-  SUPPORTS.forEach(sp => {
+  const cardsBox = $('cards'), viewBtn = $('view-toggle'), grid = $('card-grid');
+  const prevBtn = $('card-prev'), nextBtn = $('card-next'), dotsBox = $('card-dots'), posEl = $('card-pos');
+  const cells = {}, dots = {}, unsuppress = [];
+  let activeIdx = 0, lastPick = null;
+
+  const isCarousel = () => matchMedia('(orientation: portrait)').matches;
+  function goCard(idx, smooth = true) {
+    const i = Math.max(0, Math.min(SUPPORTS.length - 1, idx));
+    const cell = cells[SUPPORTS[i].id]?.cell;
+    if (!cell) return;
+    activeIdx = i;
+    const target = cell.offsetLeft - (grid.clientWidth - cell.offsetWidth) / 2;
+    grid.scrollTo({ left: Math.max(0, target), behavior: smooth ? 'smooth' : 'auto' });
+    updatePager();
+  }
+  function syncActiveFromScroll() {
+    if (!isCarousel() || !grid.clientWidth) return;
+    const center = grid.scrollLeft + grid.clientWidth / 2;
+    let best = 0, bestDist = Infinity;
+    SUPPORTS.forEach((sp, i) => {
+      const c = cells[sp.id].cell;
+      const d = Math.abs((c.offsetLeft + c.offsetWidth / 2) - center);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    if (best !== activeIdx) { activeIdx = best; updatePager(); }
+  }
+  function updatePager() {
+    if (posEl) posEl.textContent = `${activeIdx + 1} / ${SUPPORTS.length}`;
+    if (prevBtn) prevBtn.disabled = activeIdx <= 0;
+    if (nextBtn) nextBtn.disabled = activeIdx >= SUPPORTS.length - 1;
+    SUPPORTS.forEach((sp, i) => {
+      const d = dots[sp.id];
+      if (!d) return;
+      d.classList.toggle('cur', i === activeIdx);
+      d.setAttribute('aria-current', i === activeIdx ? 'true' : 'false');
+    });
+  }
+
+  SUPPORTS.forEach((sp, idx) => {
     const cell = el('div', 'scell');
     const btn = el('button', 'scard');
     btn.type = 'button';
@@ -153,23 +190,44 @@ export function createUI(handlers) {
     const info = el('button', 'sc-info', '\u24d8');
     info.type = 'button'; info.setAttribute('aria-label', `${sp.name}の くわしい説明`);
     info.onclick = () => openInfo(sp.id, info);
-    // 長押しでも くわしい説明を出す（指で使う人向け）。長押しのあとの「押した」は置く／外すにしない
-    let lpT = 0, suppress = false;
+    // 長押しでも くわしい説明を出す（指で使う人向け）。スワイプ中や長押しのあとの「押した」は置く／外すにしない
+    let lpT = 0, suppress = false, sx = 0, sy = 0;
     btn.addEventListener('pointerdown', e => {
       suppress = false; clearTimeout(lpT);
       if (!e.isPrimary || e.button !== 0) return;
+      sx = e.clientX; sy = e.clientY;
       lpT = setTimeout(() => { suppress = true; openInfo(sp.id, btn); }, 550);
     });
-    for (const t of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(t, () => clearTimeout(lpT));
+    btn.addEventListener('pointermove', e => {
+      if (lpT && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { clearTimeout(lpT); lpT = 0; }
+    });
+    for (const t of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(t, () => { clearTimeout(lpT); lpT = 0; });
     btn.addEventListener('contextmenu', e => e.preventDefault());
     btn.addEventListener('keydown', () => { suppress = false; });    // キーで押したときは長押しの名残を持ち越さない
     unsuppress.push(() => { suppress = false; });
     btn.onclick = () => { if (suppress) { suppress = false; return; } handlers.onToggle(sp.id); };
     cell.append(btn, check, info);
-    $('card-grid').appendChild(cell);
+    grid.appendChild(cell);
     cells[sp.id] = { cell, btn, pic: btn.querySelector('.sc-pic'),
                      state: btn.querySelector('.sc-state'), fit: btn.querySelector('.sc-fit') };
+    if (dotsBox) {
+      const dot = el('button', 'cdot');
+      dot.type = 'button';
+      dot.setAttribute('aria-label', `${idx + 1}枚目 ${sp.name}`);
+      dot.onclick = () => goCard(idx, true);
+      dotsBox.appendChild(dot);
+      dots[sp.id] = dot;
+    }
   });
+  if (prevBtn) prevBtn.onclick = () => goCard(activeIdx - 1, true);
+  if (nextBtn) nextBtn.onclick = () => goCard(activeIdx + 1, true);
+  let scrollRaf = 0;
+  grid.addEventListener('scroll', () => {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; syncActiveFromScroll(); });
+  }, { passive: true });
+  addEventListener('resize', () => { if (isCarousel()) syncActiveFromScroll(); });
+  updatePager();
   // 絵が後から読めたら、頭文字の丸を絵に替える
   function cardLoaded(id) { if (cells[id]) cells[id].pic.innerHTML = cardPic(id); }
 
@@ -190,15 +248,26 @@ export function createUI(handlers) {
     $('cards-pts').textContent = `のこり ${left} / ${PREP_POINTS} pt`;
     $('cards-cap').textContent = kid ? `${kid.name}さんに 合うカードが 光っています（もう一度 押すと やめる）`
                                      : '6人の名前を押すと、その子に合うカードが光ります。ⓘ（長押し）で くわしく';
-    SUPPORTS.forEach(sp => {
+    let firstFit = -1;
+    SUPPORTS.forEach((sp, i) => {
       const c = cells[sp.id], on = sim.has(sp.id), poor = !on && sp.cost > left;
       const harm = !!kid && !!sp.harm?.includes(kid.id);
       const fit = !!kid && !harm && sp.tags.some(t => kid.traits.includes(t));
+      if (fit && firstFit < 0) firstFit = i;
       c.cell.className = 'scell' + (on ? ' on' : '') + (poor ? ' poor' : '') + (fit ? ' glow' : '') + (harm ? ' harm' : '');
       c.btn.setAttribute('aria-pressed', String(on));
       c.state.textContent = on ? '置いた' : poor ? 'pt が たりない' : '';
       c.fit.textContent = harm ? `${kid.name}さんには 合わないことがある` : fit ? `${kid.name}さんに 合う` : '';
+      if (dots[sp.id]) {
+        dots[sp.id].classList.toggle('on', on);
+        dots[sp.id].classList.toggle('glow', fit);
+      }
     });
+    if (pick && pick !== lastPick && firstFit >= 0 && isCarousel()) {
+      goCard(firstFit, true);
+    }
+    lastPick = pick || null;
+    updatePager();
   }
 
   // ⓘ：説明文の全文と、この支援が効く子・合わないことがある子
