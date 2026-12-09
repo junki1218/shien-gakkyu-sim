@@ -79,6 +79,8 @@ board set TASK-00x VERIFIED
 
 ## 約束ごと（必ず守る）
 
+- **`app/` を変えて push する前に `python tools/stamp-version.py` を走らせる**（ファイルの読み込みに版の印を付け直す。忘れると、push 直後のスマホで新旧のファイルが混ざって画面が崩れることがある。2026-12-09 に起きた）。`python tools/stamp-version.py check` で確かめられる
+
 - **push はユーザーの了承を取ってから**
 - コミットの末尾に `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
 - **サブエージェントは使いすぎない**（トークンを気にしている）。検品・調整はメイン会話で

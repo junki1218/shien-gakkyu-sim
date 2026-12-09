@@ -337,6 +337,8 @@ prototype/          企画段階の画面イメージ用コード（ゲーム本
 
 ---
 
+- **push 直後のスマホで、できごとの画面が崩れた**（2026-12-09）。GitHub Pages はファイルごとに10分ずつキャッシュさせるので、新しい `style.css` と古い `index.html` が混ざった。→ `tools/stamp-version.py` で `style.css`・`main.js` と importmap に `?v=日時` を付ける。**JS ファイルの import 文には付けない**（付けると `tools/*.mjs` のテストが `data.js` を2つ別々に読み、spec-test が10件落ちた）。ただし `index.html` 自体は10分残るので、push 直後の数分は古い画面が出ることはある（混ざらなくなるだけ）
+
 ## 8. 残っていること
 
 **画像（AGY 担当）**
