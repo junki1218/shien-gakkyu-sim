@@ -123,9 +123,12 @@ export function createTutorial({ onOpen, onClose } = {}) {
         <button class="tt-x" id="tt-x" title="閉じる">&times;</button>
       </div>
       <div class="tt-scroll" id="tt-scroll">
-        <div class="tt-fig" id="tt-fig"></div>
         <p class="tt-lead" id="tt-lead"></p>
-        <ul class="tt-points" id="tt-points"></ul>
+        <div class="tt-fig" id="tt-fig"></div>
+        <div class="tt-more-wrap">
+          <button class="tt-more" id="tt-more" type="button" aria-expanded="false" aria-controls="tt-points">くわしく見る</button>
+        </div>
+        <ul class="tt-points hidden" id="tt-points"></ul>
       </div>
       <div class="tt-foot">
         <div class="tt-dots" id="tt-dots"></div>
@@ -143,6 +146,14 @@ export function createTutorial({ onOpen, onClose } = {}) {
     dots.appendChild(d);
   });
 
+  function setMore(show) {
+    $('tt-points').classList.toggle('hidden', !show);
+    const btn = $('tt-more');
+    btn.setAttribute('aria-expanded', String(show));
+    btn.textContent = show ? 'とじる' : 'くわしく見る';
+  }
+  $('tt-more').onclick = () => setMore($('tt-points').classList.contains('hidden'));
+
   function go(n) {
     i = Math.max(0, Math.min(last, n));
     const p = TUTORIAL[i];
@@ -151,6 +162,8 @@ export function createTutorial({ onOpen, onClose } = {}) {
     $('tt-fig').innerHTML = FIGS[p.fig] || '';
     $('tt-lead').textContent = p.lead;
     $('tt-points').innerHTML = p.points.map(t => `<li>${t}</li>`).join('');
+    $('tt-more').classList.toggle('hidden', !p.points.length);
+    setMore(false);
     $('tt-prev').disabled = i === 0;
     $('tt-next').textContent = i === last ? '準備をはじめる' : '次へ';
     [...dots.children].forEach((d, n) => d.classList.toggle('on', n === i));

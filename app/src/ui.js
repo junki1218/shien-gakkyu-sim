@@ -1,6 +1,6 @@
 // 画面（上部バー・右パネル・セリフ欄・結果）
 import { KIDS, SUPPORTS, TIMETABLE, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED,
-         START_HOUR, START_MIN, OOGOMA, CARDS_READY, TRAIT_LABEL } from './data.js';
+         START_HOUR, START_MIN, OOGOMA, CARDS_READY, TRAIT_LABEL, GRADES } from './data.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const o = document.createElement(tag); if (cls) o.className = cls; if (html != null) o.innerHTML = html; return o; };
@@ -550,29 +550,63 @@ export function createUI(handlers) {
     const hints = r.hints.length
       ? `<h3>この結果になった理由</h3><ul class="hints">${r.hints.map(t => `<li>${t}</li>`).join('')}</ul>`
       : '';
-    $('overlay-box').innerHTML = `
-      ${r.over ? `<img class="og-over" src="${OOGOMA.over}" alt="打つ手が尽きて、立ちつくす先生">` : ''}
-      <h2 class="${r.over ? 'over' : ''}">${r.over ? 'ゲームオーバー' : r.cleared ? 'クリア' : '1日のおわり'}：安心感 ${r.calm} ／ 参加度 ${r.engage} ／ 先生の体力 ${r.stamina}</h2>
-      <div class="rank">${r.over ? '' : r.rank + `（クリアは安心感・参加度の両方が ${r.line} 以上）<br>`}${r.note}</div>
-      <div class="tally">
-        <div>予防が効いた<b>${r.tally.prevent}</b>回</div>
-        <div>その場でしのいだ<b>${r.tally.onsite}</b>回</div>
-        <div>つらくさせた<b>${r.tally.bad}</b>回</div>
+    const gradeRule = GRADES.map(x => `${x.g} ${x.line}`).join(' ／ ') + ' 以上（安心感・参加度の両方とも）';
+    const box = $('overlay-box');
+    box.className = 'res-mode-simple';
+    box.innerHTML = `
+      <div class="res-simple" id="res-simple">
+        ${r.over ? `<img class="og-over" src="${OOGOMA.over}" alt="打つ手が尽きて、立ちつくす先生">` : ''}
+        <div class="res-grade-cap">1日の結果</div>
+        <div class="res-grade g-${r.grade}" aria-label="ランク ${r.grade}">${r.grade}</div>
+        <div class="res-rank${r.over ? ' over' : ''}">${r.rank}</div>
+        <p class="res-note">${r.note}</p>
+        <div class="res-acts">
+          <button class="go" id="again" type="button">もう一度あそぶ</button>
+          <button class="res-btn" id="res-detail-btn" type="button">くわしく見る</button>
+        </div>
       </div>
-      ${hints}
-      <h3>置いた支援</h3>
-      <div class="placed">${s.placed.length ? chips(s.placed) : '<span class="chip none">なし</span>'}</div>
-      ${missed.length ? `<h3>あれば選べた支援（その対応が出た回数）</h3><div class="placed">${chips(missed, 'miss')}</div>` : ''}
-      <h3>一人ひとりの終わりの状態</h3>
-      <table class="rt"><tr><th>名前</th><th>安心感</th><th>参加度</th></tr>${kidRows}</table>
-      <p class="rnote">${outside.length
-        ? `教室の平均には、${outside.map(k => `${k.name}さん（${whereOf(k).replace(/（.*$/, '')}）`).join('・')}を入れていません。教室にいなかったためです。`
-        : '教室の平均には、別室・クールダウン（終わりまで）・交流学級にいる子は入れません。'}</p>
-      <h3>選んだ対応（${s.log.length}件）</h3>
-      <table class="rt"><tr><th>時刻</th><th>対象</th><th>できごと</th><th>選んだ対応</th><th>結果</th><th>体力</th></tr>${rows}</table>
-      <div class="hr"></div>
-      <button class="go" id="again">もう一度、準備からやる</button>`;
+      <div class="res-detail hidden" id="res-detail">
+        <div class="res-dhead">
+          <h2>くわしい結果（ランク ${r.grade}）</h2>
+          <button class="res-close" id="res-detail-close" type="button">とじる</button>
+        </div>
+        <div class="res-nums">
+          <div><span>安心感</span><b>${r.calm}</b></div>
+          <div><span>参加度</span><b>${r.engage}</b></div>
+          <div><span>先生の体力</span><b>${r.stamina}</b></div>
+        </div>
+        <p class="res-rule">ランクの基準：${gradeRule}</p>
+        <div class="tally">
+          <div>予防が効いた<b>${r.tally.prevent}</b>回</div>
+          <div>その場でしのいだ<b>${r.tally.onsite}</b>回</div>
+          <div>つらくさせた<b>${r.tally.bad}</b>回</div>
+        </div>
+        ${hints}
+        <h3>置いた支援</h3>
+        <div class="placed">${s.placed.length ? chips(s.placed) : '<span class="chip none">なし</span>'}</div>
+        ${missed.length ? `<h3>あれば選べた支援（その対応が出た回数）</h3><div class="placed">${chips(missed, 'miss')}</div>` : ''}
+        <h3>一人ひとりの終わりの状態</h3>
+        <table class="rt"><tr><th>名前</th><th>安心感</th><th>参加度</th></tr>${kidRows}</table>
+        <p class="rnote">${outside.length
+          ? `教室の平均には、${outside.map(k => `${k.name}さん（${whereOf(k).replace(/（.*$/, '')}）`).join('・')}を入れていません。教室にいなかったためです。`
+          : '教室の平均には、別室・クールダウン（終わりまで）・交流学級にいる子は入れません。'}</p>
+        <h3>選んだ対応（${s.log.length}件）</h3>
+        <table class="rt"><tr><th>時刻</th><th>対象</th><th>できごと</th><th>選んだ対応</th><th>結果</th><th>体力</th></tr>${rows}</table>
+        <div class="hr"></div>
+        <button class="res-btn wide" id="res-detail-close-b" type="button">とじる</button>
+      </div>`;
     $('overlay').classList.remove('hidden');
+    box.scrollTop = 0;
+    const setDetail = show => {
+      $('res-simple').classList.toggle('hidden', show);
+      $('res-detail').classList.toggle('hidden', !show);
+      box.className = show ? 'res-mode-detail' : 'res-mode-simple';
+      box.scrollTop = 0;
+      (show ? $('res-detail-close') : $('res-detail-btn'))?.focus();
+    };
+    $('res-detail-btn').onclick = () => setDetail(true);
+    $('res-detail-close').onclick = () => setDetail(false);
+    $('res-detail-close-b').onclick = () => setDetail(false);
     $('again').onclick = () => { $('overlay').classList.add('hidden'); onRestart(); };
   }
 
