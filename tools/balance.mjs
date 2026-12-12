@@ -66,6 +66,8 @@ for (const [wn, mode] of WAYS) {
     + `参${String(es[0]).padStart(3)}〜${String(es[es.length-1]).padStart(3)}  `
     + `体${String(Math.round(rs.reduce((a,x)=>a+x.r.stamina,0)/rs.length)).padStart(3)}  `
     + `見${String(Math.round(rs.reduce((a,x)=>a+x.r.calls,0)/rs.length)).padStart(2)}  GO${go}`);
+  const gd = ['S','A','B','C','D'].map(g => `${g}${rs.filter(x => x.r.grade === g).length}`).join(' ');
+  console.log(`${''.padEnd(12)} ランク ${gd}`);
   out[wn] = rs;
 }
 

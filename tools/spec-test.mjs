@@ -142,6 +142,18 @@ console.log('⑤ 同じ手段は二度とれない／尽きたらゲームオー
   ok('4人目は 打つ手がなくゲームオーバー',
      sim.s.phase === 'result' && sim.result().over === 'ハルト', String(sim.result().over));
   ok('ゲームオーバーはクリアにならない', sim.result().cleared === false);
+  ok('ゲームオーバーは D ランク', sim.result().grade === 'D' && sim.result().rank === 'ゲームオーバー', sim.result().grade);
+}
+
+console.log('⑤b ランク S〜D（安心感・参加度の両方が 70／60／50／40 以上）');
+{
+  const cases = [[72,71,'S'],[70,90,'S'],[69,90,'A'],[60,60,'A'],[59,80,'B'],[50,50,'B'],[49,99,'C'],[40,40,'C'],[39,90,'D'],[10,10,'D']];
+  for (const [c, e, want] of cases) {
+    const sim = fresh(); sim.start();
+    sim.s.kids.forEach(k => { k.calm = c; k.engage = e; });
+    const r = sim.result();
+    ok(`安心${c}・参加${e} → ${want}`, r.grade === want, r.grade);
+  }
 }
 
 console.log('⑥ 同時に2人がパニックになっても 手段は増えない');

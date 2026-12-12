@@ -4,7 +4,7 @@ import { KIDS, SUPPORTS, EVENTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, CLEAR_LINE
          CALM_PER_MIN, BREAK_LINE, START_SPREAD, PANIC_LINE, AWAY_SHOCK, PANIC_SHOCK, BACK_LINE, BREAK_COOL, CALL_COOL, AWAY_RECALL,
          COOL_SEATS, COOL_MINS, COOL_SELF, COOL_SELF_MAX, COOL_LINE, COOL_CALM, COOL_ENGAGE, LATE_MULT,
          HARM_PER_MIN, YELLOW_BELOW, PINK_FROM, KOURYU, KOURYU_MIN_LEFT, PRETALK_EVENTS, LUNCH_HEAL,
-         AWAY_EVENT, WITHDRAW_EVENT, PANIC_EVENT, CHECKIN_EVENT, COOL_EVENT, STAMINA_PER_MIN } from './data.js';
+         AWAY_EVENT, WITHDRAW_EVENT, PANIC_EVENT, CHECKIN_EVENT, COOL_EVENT, STAMINA_PER_MIN, GRADES, GRADE_D } from './data.js';
 
 const clamp = v => Math.max(0, Math.min(100, v));
 
@@ -472,12 +472,10 @@ export function createSim() {
   function result() {
     const calm = avg('calm'), engage = avg('engage'), st = Math.round(s.stamina);
     const cleared = !s.over && calm >= CLEAR_LINE && engage >= CLEAR_LINE;
-    let score = (calm + engage) / 2;
-    if (st < 20) score -= 8; else if (st < 40) score -= 4;      // 先生が持たない日は良い日ではない
-    const rank = s.over ? 'ゲームオーバー'
-               : !cleared ? '立て直しが必要'
-               : score >= 78 ? 'よく整った教室'
-               : score >= 64 ? 'おおむね安心して過ごせた' : 'ところどころ立て直しが必要';
+    // ランク：安心感・参加度の両方が線以上の、いちばん上のもの。届かない日とゲームオーバーは D
+    const hit = s.over ? null : GRADES.find(x => calm >= x.line && engage >= x.line);
+    const grade = hit ? hit.g : GRADE_D.g;
+    const rank = hit ? hit.label : s.over ? GRADE_D.over : GRADE_D.label;
     const note = s.over
                  ? `${s.over}さんのパニックに、打つ手が残っていなかった。授業はここで止まった。`
                : st < 20 ? '先生の体力が残っていない。この日のやり方は明日は続かない。'
@@ -485,7 +483,7 @@ export function createSim() {
                : '先生の体力にも余裕が残った。';
     const t = { prevent:0, onsite:0, bad:0 };
     for (const l of s.log) t[l.kind]++;
-    return { calm, engage, stamina:st, cleared, rank, note, tally:t,
+    return { calm, engage, stamina:st, cleared, grade, rank, note, tally:t,
              line:CLEAR_LINE, over:s.over, hints:hints(calm, engage, st, t, cleared) };
   }
 
