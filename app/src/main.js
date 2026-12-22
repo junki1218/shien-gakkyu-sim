@@ -386,6 +386,7 @@ function showMins() {
   dirty.panel = true;
 }
 
+let lastPopEv = null;
 function showChoiceResult() {
   const { event:e, choice:c } = sim.s.ev;
   const k = KIDS.find(x => x.id === e.who);
@@ -407,16 +408,19 @@ function showChoiceResult() {
     c.min ? `この対応に ${c.min}分 かかった` : null,
     c.cool ? `${c.mins}分 クールダウンスペースにいる` : null,
   ].filter(Boolean);
+  const resData = { kids: resKids, stamina: { prev: clamp(stNow + stCost), now: stNow, cost: stCost }, tags };
   ui.setTalk({ name:evNames(), id:k.id, look:k.look, worried:c.kind === 'bad', text:c.res,
-    resData: { kids: resKids, stamina: { prev: clamp(stNow + stCost), now: stNow, cost: stCost }, tags },
+    resData,
     whos:evKidsList(kid => {
       const d = ds.find(x => x.id === kid.id) || ds[0];
       return !(d && d.dc > 0);
     }),
     teacherSurprised: c.kind === 'bad' });
+  if (lastPopEv !== sim.s.ev) { lastPopEv = sim.s.ev; ui.bigPop(resData); }
   ui.setChoices([{ label: sim.s.clock >= DAY_MINUTES ? 'ふりかえる' : 'つづける', next:true,
     onClick: () => {
       if (sim.s.phase !== 'event' || sim.s.ev?.stage !== 'res') { resync(); return; }
+      ui.clearBigPop();
       audio.se('click'); sim.resume(); dirty.panel = true; if (sim.s.phase === 'play') talkTeacher();
     } }]);
   dirty.panel = true;
