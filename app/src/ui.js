@@ -342,6 +342,8 @@ export function createUI(handlers) {
     $('now-seg').textContent = s.phase === 'prep' ? '準備' : s.phase === 'result' ? 'おわり' : cur.label;
     // CSS がスマホで並べ方を変えるための印（prep / play / event / result）
     if ($('app').dataset.phase !== s.phase) $('app').dataset.phase = s.phase;
+    const evStage = s.phase === 'event' ? (s.ev?.stage || '') : '';
+    if (evStage) $('app').dataset.evstage = evStage; else delete $('app').dataset.evstage;
     const isCrisis = s.phase === 'event' && (s.ev?.event?.kind === 'away' || s.ev?.event?.kind === 'panic');
     if (isCrisis) $('app').dataset.crisis = '1'; else delete $('app').dataset.crisis;
   }
@@ -465,9 +467,66 @@ export function createUI(handlers) {
     }
   }
 
+  function renderResPanel(resData) {
+    const box = $('ev-res');
+    if (!box) return;
+    if (!resData) { box.classList.add('hidden'); box.replaceChildren(); return; }
+    const fmt = v => v > 0 ? `+${v}` : v < 0 ? `\u2212${Math.abs(v)}` : '\u00b10';
+    const ticks = [40, 50, 60, 70].map(t => `<i class="er-tick${t === 60 ? ' main' : ''}" style="left:${t}%"></i>`).join('');
+    const barRow = (label, type, m) => {
+      const dir = m.diff > 0 ? 'up' : m.diff < 0 ? 'down' : 'flat';
+      const lo = Math.min(m.prev, m.now), hi = Math.max(m.prev, m.now), span = hi - lo;
+      return `
+        <div class="er-row ${type} ${dir}">
+          <div class="er-left">
+            <div class="er-lhead">
+              <span class="er-label">${label}</span>
+              <span class="er-vals">${m.prev} <em>\u2192</em> <b>${m.now}</b></span>
+            </div>
+            <div class="er-bar" role="img" aria-label="${label} ${m.prev}から${m.now}（${fmt(m.diff)}）">
+              <span class="er-base" style="--p:${m.prev}%;--n:${m.now}%;--lo:${lo}%"></span>
+              ${span > 0 ? `<span class="er-delta" style="--lo:${lo}%;--w:${span}%"></span>` : ''}
+              ${ticks}
+            </div>
+          </div>
+          <div class="er-num ${dir}">${fmt(m.diff)}</div>
+        </div>`;
+    };
+    const kidsHtml = resData.kids.map(k => `
+      <div class="er-card">
+        <div class="er-kname">${k.name}</div>
+        ${barRow('安心感', 'calm', k.calm)}
+        ${barRow('参加度', 'engage', k.engage)}
+      </div>`).join('');
+    const st = resData.stamina;
+    const stDiff = -st.cost;
+    const stSpan = Math.max(0, st.prev - st.now);
+    const stamHtml = `
+      <div class="er-stam">
+        <div class="er-sleft">
+          <div class="er-lhead">
+            <span class="er-label">先生の体力</span>
+            <span class="er-vals">${st.prev} <em>\u2192</em> <b>${st.now}</b></span>
+          </div>
+          <div class="er-bar sm">
+            <span class="er-base" style="--p:${st.prev}%;--n:${st.now}%;--lo:${st.now}%"></span>
+            ${stSpan > 0 ? `<span class="er-delta" style="--lo:${st.now}%;--w:${stSpan}%"></span>` : ''}
+          </div>
+        </div>
+        <div class="er-snum${st.cost > 0 ? ' down' : ''}">${st.cost > 0 ? `\u2212${st.cost}` : '\u00b10'}</div>
+      </div>`;
+    const tagsHtml = resData.tags?.length
+      ? `<div class="er-tags">${resData.tags.map(t => `<span class="er-tag">${t}</span>`).join('')}</div>`
+      : '';
+    box.innerHTML = `<div class="er-kids${resData.kids.length > 1 ? ' two' : ''}">${kidsHtml}</div><div class="er-meta">${stamHtml}${tagsHtml}</div>`;
+    box.classList.remove('hidden', 'er-anim');
+    // 前の値 → 今の値 へ 0.5 秒で伸び縮みさせる
+    requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('er-anim')));
+  }
+
   // late：他の子に対応していたあいだに起きたできごと。本文の頭に赤字で添える（読み上げにも入る）
   // whos：できごと画面で右側に並べる子どもたち（1人または2人）。teacherSurprised：左側の先生の表情
-  function setTalk({ name, id, look, title, text, sub, teacher, worried, late, whos, teacherSurprised }) {
+  function setTalk({ name, id, look, title, text, sub, teacher, worried, late, whos, teacherSurprised, resData }) {
     $('speaker-name').textContent = name || '　';
     paintFace($('face'), id, look, teacher, worried);
     const evT = $('ev-face-teacher'), evKids = $('ev-kids');
@@ -485,6 +544,7 @@ export function createUI(handlers) {
         evKids.appendChild(box);
       });
     }
+    renderResPanel(resData);
     $('talk').innerHTML = (title ? `【${title}】\n` : '')
                         + (late ? '<b class="late">他の子に対応していた間に、</b>' : '')
                         + text + (sub ? `<span class="sub">${sub}</span>` : '');

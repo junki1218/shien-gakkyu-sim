@@ -358,15 +358,24 @@ function showChoiceResult() {
   // 2人のできごとは、動いた子それぞれの頭の上に出す（体力は1回だけ）
   const ds = c.deltas?.length ? c.deltas : [{ id:e.who, name:k.name, dc:c.dc, de:c.de }];
   ds.forEach((d, i) => popChange(d.id, { dc:d.dc, de:d.de, cost: i ? 0 : c.cost }));
-  const sign = v => (v > 0 ? '+' : '') + Math.round(v);
-  const extra = [
-    ...ds.map(d => `${d.name}：安心感 ${sign(d.dc)} ／ 参加度 ${sign(d.de)}`),
-    `先生の体力 -${c.cost}`,
+  const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
+  const resKids = ds.map(d => {
+    const kid = sim.kid(d.id);
+    const dc = Math.round(d.dc), de = Math.round(d.de);
+    const cNow = Math.round(kid.calm), eNow = Math.round(kid.engage);
+    return {
+      id: d.id, name: d.name,
+      calm:   { prev: clamp(cNow - dc), now: cNow, diff: dc },
+      engage: { prev: clamp(eNow - de), now: eNow, diff: de },
+    };
+  });
+  const stNow = Math.round(sim.s.stamina), stCost = Math.round(c.cost);
+  const tags = [
     c.min ? `この対応に ${c.min}分 かかった` : null,
     c.cool ? `${c.mins}分 クールダウンスペースにいる` : null,
-  ].filter(Boolean).join('　／　');
+  ].filter(Boolean);
   ui.setTalk({ name:evNames(), id:k.id, look:k.look, worried:c.kind === 'bad', text:c.res,
-    sub:extra,
+    resData: { kids: resKids, stamina: { prev: clamp(stNow + stCost), now: stNow, cost: stCost }, tags },
     whos:evKidsList(kid => {
       const d = ds.find(x => x.id === kid.id) || ds[0];
       return !(d && d.dc > 0);

@@ -1188,3 +1188,191 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   .tt-more-wrap{margin-top:8px}
   .tt-more{min-height:40px;font-size:14px;padding:6px 18px}
 }
+
+/* =====================================================================
+   対応の結果（res）：安心感・参加度の変化を下の空きに大きく出す（TASK-015）
+   ===================================================================== */
+.ev-res{display:none}
+#app[data-phase=event][data-evstage=res] #ev-res:not(.hidden){
+  display:flex;flex-direction:column;gap:14px;
+  width:100%;max-width:1120px;margin:0 auto;
+  flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:2px 4px 4px;
+}
+#app[data-phase=event][data-evstage=res] #choices{
+  flex:none;overflow:visible;padding:0 4px 2px;background:none;
+}
+
+.er-kids{display:grid;grid-template-columns:1fr;gap:12px}
+.er-kids.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.er-card{
+  background:rgba(12,24,50,.68);border:2px solid rgba(207,227,255,.38);
+  border-radius:16px;padding:14px 18px 16px;
+  display:flex;flex-direction:column;gap:12px;
+}
+.er-kname{
+  font-size:21px;font-weight:800;color:#fff;letter-spacing:.04em;
+  display:flex;align-items:center;gap:8px;
+}
+.er-row{display:flex;align-items:center;gap:16px}
+.er-left{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.er-lhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.er-label{font-size:19px;font-weight:700;color:#DCE9FB}
+.er-vals{font-size:16px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.er-vals em{font-style:normal;opacity:.7;margin:0 2px}
+.er-vals b{color:#fff;font-size:19px}
+
+.er-bar{
+  position:relative;height:20px;border-radius:999px;overflow:hidden;
+  background:#11192B;border:1.5px solid rgba(143,183,238,.35);
+}
+.er-bar.sm{height:12px}
+.er-base,.er-delta{
+  position:absolute;top:0;bottom:0;display:block;
+}
+.er-base{left:0;width:var(--p);transition:width .5s cubic-bezier(.22,.8,.3,1)}
+.er-row.calm .er-base{background:var(--calm)}
+.er-row.engage .er-base{background:var(--engage)}
+.er-stam .er-base{background:var(--stam)}
+
+.er-row.up .er-delta{
+  left:var(--lo);width:0;
+  transition:width .5s cubic-bezier(.22,.8,.3,1);
+}
+.er-row.calm.up .er-delta{background:#B8F7D6;box-shadow:0 0 12px rgba(127,214,168,.65)}
+.er-row.engage.up .er-delta{background:#FFE699;box-shadow:0 0 12px rgba(242,193,78,.6)}
+
+.er-row.down .er-delta,
+.er-stam .er-delta{
+  left:var(--lo);width:var(--w);opacity:0;
+  transition:opacity .45s ease;
+}
+.er-row.calm.down .er-delta{background:rgba(77,140,240,.85)}
+.er-row.engage.down .er-delta{background:rgba(224,108,108,.85)}
+.er-stam .er-delta{background:rgba(240,85,154,.8)}
+
+.ev-res.er-anim .er-row.up .er-base{width:var(--lo)}
+.ev-res.er-anim .er-row.up .er-delta{width:var(--w)}
+.ev-res.er-anim .er-row.down .er-base,
+.ev-res.er-anim .er-stam .er-base{width:var(--n)}
+.ev-res.er-anim .er-row.down .er-delta,
+.ev-res.er-anim .er-stam .er-delta{opacity:1}
+
+.er-tick{
+  position:absolute;top:0;bottom:0;width:1px;
+  background:rgba(255,255,255,.28);pointer-events:none;
+}
+.er-tick.main{width:2px;background:rgba(255,224,130,.65)}
+
+.er-num{
+  flex:none;min-width:86px;text-align:right;
+  font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",var(--font);
+  font-size:36px;font-weight:800;line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+.er-row.calm .er-num.up{color:#9AF0C2}
+.er-row.engage .er-num.up{color:#FFE07A}
+.er-row.calm .er-num.down{color:#7FB4FF}
+.er-row.engage .er-num.down{color:#FF9A9A}
+.er-num.flat{color:var(--ink2);font-size:26px}
+
+.er-meta{
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+}
+.er-stam{
+  flex:1 1 260px;display:flex;align-items:center;gap:14px;
+  background:rgba(12,24,50,.58);border:1.5px solid rgba(143,183,238,.32);
+  border-radius:14px;padding:10px 16px;
+}
+.er-sleft{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.er-stam .er-label{font-size:15px}
+.er-stam .er-vals{font-size:14px}
+.er-stam .er-vals b{font-size:16px}
+.er-snum{
+  flex:none;min-width:58px;text-align:right;
+  font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",var(--font);
+  font-size:28px;font-weight:800;line-height:1;color:var(--ink2);
+  font-variant-numeric:tabular-nums;
+}
+.er-snum.down{color:#FF8DC0}
+
+.er-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.er-tag{
+  display:inline-flex;align-items:center;
+  background:rgba(255,217,138,.16);border:1.5px solid rgba(255,217,138,.7);
+  color:#FFE8AE;font-size:17px;font-weight:700;
+  border-radius:999px;padding:7px 16px;line-height:1.3;
+}
+
+@media (prefers-reduced-motion: reduce){
+  .er-base,.er-delta{transition:none}
+}
+
+/* タブレット縦・縦長スマホ（640x1280・768x1024） */
+@media (min-width: 601px) and (orientation: portrait){
+  #app[data-phase=event][data-evstage=res] #ev-res:not(.hidden){gap:16px}
+  .er-kids.two{grid-template-columns:1fr}
+  .er-card{padding:18px 20px 20px;gap:16px;border-radius:18px}
+  .er-kname{font-size:24px}
+  .er-label{font-size:21px}
+  .er-vals{font-size:18px}
+  .er-vals b{font-size:22px}
+  .er-bar{height:24px}
+  .er-num{font-size:44px;min-width:100px}
+  .er-num.flat{font-size:30px}
+  .er-stam{padding:12px 18px}
+  .er-stam .er-label{font-size:18px}
+  .er-stam .er-vals{font-size:16px}
+  .er-stam .er-vals b{font-size:19px}
+  .er-snum{font-size:32px}
+  .er-tag{font-size:19px;padding:9px 18px}
+}
+
+/* スマホ縦（390x844 など） */
+@media (max-width: 600px){
+  #app[data-phase=event][data-evstage=res] #ev-res:not(.hidden){gap:10px;padding:0 0 2px}
+  .er-kids.two{grid-template-columns:1fr;gap:8px}
+  .er-card{padding:12px 14px 14px;gap:10px;border-radius:14px}
+  .er-kname{font-size:19px}
+  .er-row{gap:10px}
+  .er-label{font-size:17px}
+  .er-vals{font-size:14px}
+  .er-vals b{font-size:17px}
+  .er-bar{height:18px}
+  .er-num{font-size:36px;min-width:74px}
+  .er-num.flat{font-size:24px}
+  .er-stam{padding:9px 12px;border-radius:12px}
+  .er-stam .er-label{font-size:15px}
+  .er-snum{font-size:26px;min-width:48px}
+  .er-tag{font-size:15px;padding:6px 13px}
+}
+
+/* スマホ横（844x390）：高さが無いので右列にコンパクト配置 */
+@media (max-height: 520px) and (orientation: landscape){
+  #app[data-phase=event][data-evstage=res] #dialogue{
+    grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"faces talk" "faces res" "faces choices";
+  }
+  #app[data-phase=event][data-evstage=res] #ev-res:not(.hidden){
+    grid-area:res;gap:8px;padding:0 2px;
+  }
+  .er-kids.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .er-card{padding:8px 12px 10px;gap:6px;border-radius:12px}
+  .er-kname{font-size:15px}
+  .er-row{gap:10px}
+  .er-left{gap:3px}
+  .er-label{font-size:14px}
+  .er-vals{font-size:12px}
+  .er-vals b{font-size:14px}
+  .er-bar{height:13px}
+  .er-bar.sm{height:9px}
+  .er-num{font-size:24px;min-width:54px}
+  .er-num.flat{font-size:18px}
+  .er-meta{gap:8px}
+  .er-stam{padding:6px 10px;border-radius:10px;flex:1 1 180px}
+  .er-stam .er-label{font-size:13px}
+  .er-stam .er-vals{font-size:12px}
+  .er-stam .er-vals b{font-size:13px}
+  .er-snum{font-size:20px;min-width:40px}
+  .er-tag{font-size:13px;padding:4px 11px}
+}
