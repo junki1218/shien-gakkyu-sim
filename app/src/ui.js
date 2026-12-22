@@ -1,5 +1,5 @@
 // 画面（上部バー・右パネル・セリフ欄・結果）
-import { KIDS, SUPPORTS, TIMETABLE, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED,
+import { KIDS, SUPPORTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED,
          START_HOUR, START_MIN, OOGOMA, CARDS_READY, TRAIT_LABEL, GRADES } from './data.js';
 
 const $ = id => document.getElementById(id);
@@ -183,8 +183,7 @@ export function createUI(handlers) {
     btn.innerHTML = `<span class="sc-pic">${cardPic(sp.id)}</span>`
       + `<span class="sc-name">${sp.name}</span>`
       + `<span class="sc-short">${sp.short}</span>`
-      + `<span class="sc-meta"><span class="sc-pt">${sp.cost} pt</span>`
-      + sp.tags.map(t => `<span class="sc-tag">${TRAIT_LABEL[t] ?? t}</span>`).join('') + `</span>`
+      + `<span class="sc-meta"><span class="sc-pt">${sp.cost} pt</span></span>`
       + `<span class="sc-state"></span><span class="sc-fit"></span>`;
     const check = el('span', 'sc-check', '\u2713'); check.setAttribute('aria-hidden', 'true');
     const info = el('button', 'sc-info', '\u24d8');
@@ -245,9 +244,6 @@ export function createUI(handlers) {
   // 押した子（pick）に合うカードを光らせる。合わないことがある子なら、そう書く（色だけに頼らない）
   function renderCards(sim, pick) {
     const left = sim.pointsLeft(), kid = pick ? KIDS.find(k => k.id === pick) : null;
-    $('cards-pts').textContent = `のこり ${left} / ${PREP_POINTS} pt`;
-    $('cards-cap').textContent = kid ? `${kid.name}さんに 合うカードが 光っています（もう一度 押すと やめる）`
-                                     : '6人の名前を押すと、その子に合うカードが光ります。ⓘ（長押し）で くわしく';
     let firstFit = -1;
     SUPPORTS.forEach((sp, i) => {
       const c = cells[sp.id], on = sim.has(sp.id), poor = !on && sp.cost > left;
@@ -298,49 +294,46 @@ export function createUI(handlers) {
   infoBox.onclick = e => { if (e.target === infoBox) closeInfo(); };     // 外側を押しても閉じる
   addEventListener('keydown', e => { if (e.key === 'Escape' && !infoBox.classList.contains('hidden')) { closeInfo(); e.preventDefault(); } });
 
-  const ttWrap = $('timetable');
-  TIMETABLE.forEach(t => ttWrap.appendChild(el('div','tt', t.label)));
-  // 1日ぶん（10コマ）は狭い帯に並びきらないので、入る数だけ、いまのコマのまわりを出す
-  const TT_MIN_W = 72;
-
-  $('speed').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (b) handlers.onSpeed(+b.dataset.speed);
-  });
+  $('btn-pause')?.addEventListener('click', () => handlers.onPause());
+  $('btn-fast')?.addEventListener('click', () => handlers.onFast());
   $('sound').addEventListener('click', handlers.onSound);
 
   function renderTop(sim) {
     const s = sim.s;
     $('clock').textContent = sim.timeLabel();
     const cur = sim.seg();
-    const fit = Math.max(1, Math.min(TIMETABLE.length, Math.floor((ttWrap.clientWidth + 4) / TT_MIN_W)));
-    const ci = TIMETABLE.indexOf(cur);
-    const from = Math.max(0, Math.min(TIMETABLE.length - fit, ci - Math.floor((fit - 1) / 2)));
-    [...ttWrap.children].forEach((n,i) => {
-      const t = TIMETABLE[i];
-      n.className = 'tt' + (t === cur && s.phase !== 'prep' ? ' now' : s.clock >= t.to ? ' done' : '')
-                  + (i < from || i >= from + fit ? ' out' : '')
-                  + (i === from && from > 0 ? ' more-l' : '')
-                  + (i === from + fit - 1 && from + fit < TIMETABLE.length ? ' more-r' : '');
-    });
+    const prog = $('day-progress-bar');
+    if (prog) {
+      const pct = s.phase === 'prep' ? 0 : Math.max(0, Math.min(100, (s.clock / DAY_MINUTES) * 100));
+      prog.style.width = pct.toFixed(1) + '%';
+    }
     const c = sim.avg('calm'), e = sim.avg('engage'), st = Math.round(s.stamina);
     $('gauge-calm').style.width = c + '%';   $('gnum-calm').textContent = c;
     $('gauge-engage').style.width = e + '%'; $('gnum-engage').textContent = e;
     const g = $('gauge-stamina');
     g.style.width = st + '%'; g.className = st < 35 ? 'low' : 'stamina';
     $('gnum-stamina').textContent = st;
-    [...$('speed').children].forEach(b => b.classList.toggle('on', +b.dataset.speed === s.speed));
-    $('speed').style.opacity = s.phase === 'play' ? 1 : .45;
+    const bp = $('btn-pause'), bf = $('btn-fast');
+    if (bp) {
+      const paused = s.speed === 0;
+      bp.innerHTML = paused ? '&#9654;' : '&#10073;&#10073;';
+      bp.title = paused ? '再生' : '一時停止';
+      bp.setAttribute('aria-label', paused ? '再生' : '一時停止');
+      bp.classList.toggle('on', paused);
+    }
+    if (bf) {
+      const fast = s.speed === 2;
+      bf.classList.toggle('on', fast);
+      bf.setAttribute('aria-pressed', String(fast));
+    }
     const badge = $('paused-badge');
     if (sim.skipping()) { badge.classList.remove('hidden'); badge.classList.add('skip'); badge.textContent = '対応中… 時間が進んでいます'; }
     else {
       badge.classList.remove('skip'); badge.textContent = '一時停止中';
       badge.classList.toggle('hidden', !(s.phase === 'event' || (s.phase === 'play' && s.speed === 0)));
     }
-    $('phase-badge').textContent =
-      s.phase === 'prep' ? '準備フェーズ' : s.phase === 'result' ? '1日のおわり' : cur.label;
-    // スマホでは時間割の帯を出さないので、いまの時間だけを時計の横に出す
     $('now-seg').textContent = s.phase === 'prep' ? '準備' : s.phase === 'result' ? 'おわり' : cur.label;
-    // CSS がスマホで並べ方を変えるための印（prep / play / event / result）
+    // CSS が画面の段階ごとに並べ方を変えるための印（prep / play / event / result）
     if ($('app').dataset.phase !== s.phase) $('app').dataset.phase = s.phase;
     const evStage = s.phase === 'event' ? (s.ev?.stage || '') : '';
     if (evStage) $('app').dataset.evstage = evStage; else delete $('app').dataset.evstage;
@@ -378,6 +371,7 @@ export function createUI(handlers) {
   // 数値の変化を、教室のその子の上に丸文字でふわっと出す（見るだけ。押す操作はじゃましない）。
   // items: [{ text, cls }]。cls は engage-up / engage-down / calm-up / calm-down / stamina-down
   function popNums(x, y, items) {
+    if ($('app').dataset.phase === 'event') return;
     const box = $('pops'), st = $('stage');
     if (!box || !items.length) return;
     const W = st.clientWidth, H = st.clientHeight;
@@ -414,56 +408,56 @@ export function createUI(handlers) {
   // pick：準備のあいだに押した子（その子に合うカードを光らせている）
   function renderPanel(sim, pick = null) {
     const s = sim.s, p = $('panel');
-    const keepX = p.querySelector('.kids-prep')?.scrollLeft ?? 0;   // スマホの横並びは描き直しても位置を保つ
+    const keepX = p.querySelector('.kids-prep')?.scrollLeft ?? 0;   // 横スクロール時は位置を保つ
     p.replaceChildren();
     if (s.phase === 'prep') {
       // 支援カードは教室の場所に一覧で出す。ここは6人と、のこり pt と、始めるボタンだけ。
-      p.appendChild(el('div','ph','<span>まず、6人を見る</span><small>押すと 合うカードが光る</small>'));
-      // 1人1行にしてある。くわしいプロフィールは押せば出るので、ここでは長い文を出さない。
+      p.appendChild(el('div','ph','<span>6人を見る</span>'));
       const list = el('div','kids-prep');
       KIDS.forEach(k => {
-        const row = el('div','kid slim' + (k.id === pick ? ' picked' : ''),
-          `<div class="kn"><span>${k.name}</span><em>${k.profile.nigate}</em></div>`);
+        const row = el('button','kid slim' + (k.id === pick ? ' picked' : ''),
+          `<img class="kface" src="assets/faces/face_${k.id}.png" alt="" draggable="false"><span class="kname">${k.name}</span>`);
+        row.type = 'button';
+        row.setAttribute('aria-pressed', String(k.id === pick));
         row.onclick = () => handlers.onKid(k.id); list.appendChild(row);
       });
       p.appendChild(list);
       if (keepX) list.scrollLeft = keepX;
-      // のこり pt と始めるボタンはパネルの下に貼り付ける。
-      // 画面が低いと、一覧でボタンが折り返しの下へ落ちて、先に進めなくなる。
       const foot = el('div','prep-foot');
       foot.appendChild(el('div','pts big', `のこり ${sim.pointsLeft()} / ${PREP_POINTS} pt`));
-      foot.appendChild(el('div','note',
-        '置ける数には限りがあります。だれの、どの苦手に備えるかを選んでください。<br>' +
-        '用意しておくと、その場で対応するより<b>先生の体力が減りません</b>。'));
-      const go = el('button','go','とうこうを むかえる');
+      const go = el('button','go prep-go','とうこうを むかえる');
+      go.type = 'button';
       go.onclick = handlers.onStart; foot.appendChild(go);
       p.appendChild(foot);
     } else {
-      p.appendChild(el('div','ph','<span>子どもたち</span><small>安心感 / 参加度</small>'));
+      p.appendChild(el('div','ph','<span>子どもたち</span>'));
       const spotIds = s.ev ? s.ev.event.whos ?? [s.ev.event.who] : [];
       // 交流学級に行っている子は教室にいないので、札も出さない（3D の体も world.setVisible で消している）
       s.kids.filter(k => !k.kouryu).forEach(k => {
-        const row = el('div','kid' + (spotIds.includes(k.id) ? ' spot' : ''));
+        const row = el('button','kid play-kid' + (spotIds.includes(k.id) ? ' spot' : ''));
+        row.type = 'button';
         const st = k.kouryu ? 'こうりゅう' : STATE[k.status] || '';
         // 崩れていない子は、安心感で札を枠で囲む（黄色＝ようすを見て／ピンク＝おちついている）。崩れた子は状態を出す
         const word = st ? '' : RING_WORD[k.mark] || '';
         if (k.kouryu) row.classList.add('st-kouryu');
         else if (k.status) row.classList.add('st-' + k.status);
         else if (word) row.classList.add('ring-' + k.mark);
-        row.innerHTML = `<div class="kn"><span>${k.name}${st ? `<small>（${st}）</small>` : word ? `<small class="rw">${word}</small>` : ''}</span><span class="mark">${MK[k.mark] || ''}</span></div>
-          <div class="bars">
-            <div class="row"><b>安心</b><span class="mini"><i style="width:${k.calm}%;background:var(--calm)"></i></span>${Math.round(k.calm)}</div>
-            <div class="row"><b>参加</b><span class="mini"><i style="width:${k.engage}%;background:var(--engage)"></i></span>${Math.round(k.engage)}</div>
-          </div>`;
+        const fKey = faceKey(k.id, !!k.status);
+        const badgeHtml = st ? `<span class="kstat st">${MK[k.mark] ? MK[k.mark] + ' ' : ''}${st}</span>`
+                        : word ? `<span class="kstat rw">${word}</span>` : '';
+        row.setAttribute('aria-label', `${k.name}${st ? ' ' + st : word ? ' ' + word : ''}`);
+        row.innerHTML = `
+          <div class="ktop">
+            <img class="kface" src="assets/faces/face_${fKey}.png" alt="" draggable="false">
+            <div class="kinfo">
+              <div class="kname">${k.name}</div>
+              ${badgeHtml}
+            </div>
+          </div>
+          <div class="kbar" aria-hidden="true"><i style="width:${Math.round(k.calm)}%"></i></div>`;
         row.onclick = () => handlers.onKid(k.id);
         p.appendChild(row);
       });
-      p.appendChild(el('div','hr'));
-      p.appendChild(el('div','ph','<span>置いた支援</span>'));
-      const box = el('div','placed');
-      if (s.placed.length) s.placed.forEach(id => box.appendChild(el('span','chip', sim.support(id).name)));
-      else box.appendChild(el('span','chip none','なし'));
-      p.appendChild(box);
     }
   }
 
@@ -472,7 +466,6 @@ export function createUI(handlers) {
     if (!box) return;
     if (!resData) { box.classList.add('hidden'); box.replaceChildren(); return; }
     const fmt = v => v > 0 ? `+${v}` : v < 0 ? `\u2212${Math.abs(v)}` : '\u00b10';
-    const ticks = [40, 50, 60, 70].map(t => `<i class="er-tick${t === 60 ? ' main' : ''}" style="left:${t}%"></i>`).join('');
     const barRow = (label, type, m) => {
       const dir = m.diff > 0 ? 'up' : m.diff < 0 ? 'down' : 'flat';
       const lo = Math.min(m.prev, m.now), hi = Math.max(m.prev, m.now), span = hi - lo;
@@ -481,12 +474,10 @@ export function createUI(handlers) {
           <div class="er-left">
             <div class="er-lhead">
               <span class="er-label">${label}</span>
-              <span class="er-vals">${m.prev} <em>\u2192</em> <b>${m.now}</b></span>
             </div>
-            <div class="er-bar" role="img" aria-label="${label} ${m.prev}から${m.now}（${fmt(m.diff)}）">
+            <div class="er-bar" role="img" aria-label="${label} ${fmt(m.diff)}">
               <span class="er-base" style="--p:${m.prev}%;--n:${m.now}%;--lo:${lo}%"></span>
               ${span > 0 ? `<span class="er-delta" style="--lo:${lo}%;--w:${span}%"></span>` : ''}
-              ${ticks}
             </div>
           </div>
           <div class="er-num ${dir}">${fmt(m.diff)}</div>
@@ -499,16 +490,14 @@ export function createUI(handlers) {
         ${barRow('参加度', 'engage', k.engage)}
       </div>`).join('');
     const st = resData.stamina;
-    const stDiff = -st.cost;
     const stSpan = Math.max(0, st.prev - st.now);
     const stamHtml = `
       <div class="er-stam">
         <div class="er-sleft">
           <div class="er-lhead">
             <span class="er-label">先生の体力</span>
-            <span class="er-vals">${st.prev} <em>\u2192</em> <b>${st.now}</b></span>
           </div>
-          <div class="er-bar sm">
+          <div class="er-bar sm" role="img" aria-label="先生の体力 ${st.cost > 0 ? `\u2212${st.cost}` : '\u00b10'}">
             <span class="er-base" style="--p:${st.prev}%;--n:${st.now}%;--lo:${st.now}%"></span>
             ${stSpan > 0 ? `<span class="er-delta" style="--lo:${st.now}%;--w:${stSpan}%"></span>` : ''}
           </div>
@@ -526,9 +515,11 @@ export function createUI(handlers) {
 
   // late：他の子に対応していたあいだに起きたできごと。本文の頭に赤字で添える（読み上げにも入る）
   // whos：できごと画面で右側に並べる子どもたち（1人または2人）。teacherSurprised：左側の先生の表情
-  function setTalk({ name, id, look, title, text, sub, teacher, worried, late, whos, teacherSurprised, resData }) {
+  function setTalk({ name, id, look, title, text, sub, teacher, worried, late, whos, teacherSurprised, resData, profile }) {
     $('speaker-name').textContent = name || '　';
     paintFace($('face'), id, look, teacher, worried);
+    const dlg = $('dialogue');
+    if (dlg) dlg.classList.toggle('is-profile', !!profile);
     const evT = $('ev-face-teacher'), evKids = $('ev-kids');
     if (evT && evKids && whos?.length) {
       paintFace(evT, 'teacher', TEACHER, true, false, !!teacherSurprised);
@@ -545,23 +536,75 @@ export function createUI(handlers) {
       });
     }
     renderResPanel(resData);
-    $('talk').innerHTML = (title ? `【${title}】\n` : '')
-                        + (late ? '<b class="late">他の子に対応していた間に、</b>' : '')
-                        + text + (sub ? `<span class="sub">${sub}</span>` : '');
+    const talk = $('talk');
+    if (profile) {
+      const barsHtml = profile.showBars ? `
+        <div class="prof-bars">
+          <div class="pbar-row"><span class="pbar-lbl">安心感</span><span class="pbar"><i class="calm" style="width:${profile.calm}%"></i></span><b class="pbar-num">${profile.calm}</b></div>
+          <div class="pbar-row"><span class="pbar-lbl">参加度</span><span class="pbar"><i class="engage" style="width:${profile.engage}%"></i></span><b class="pbar-num">${profile.engage}</b></div>
+        </div>` : '';
+      talk.innerHTML = `
+        <div class="prof">
+          ${profile.where ? `<div class="prof-where">${profile.where}</div>` : ''}
+          <div class="prof-main">
+            <div><b>にがて：</b>${profile.nigate}</div>
+            <div><b>落ち着ける方法：</b>${profile.ochitsuku}</div>
+          </div>
+          ${barsHtml}
+          <div class="prof-more-wrap">
+            <button type="button" class="prof-more-btn" aria-expanded="false">くわしく見る</button>
+            <div class="prof-more-body hidden">
+              <div><b>すきなこと：</b>${profile.suki}</div>
+              <div><b>伝え方：</b>${profile.tsutae}</div>
+              <div><b>合う支援：</b>いま ${profile.fitCount} 個</div>
+            </div>
+          </div>
+          ${profile.why ? `<div class="prof-why">${profile.why}</div>` : ''}
+        </div>`;
+      const moreBtn = talk.querySelector('.prof-more-btn');
+      const moreBody = talk.querySelector('.prof-more-body');
+      if (moreBtn && moreBody) {
+        moreBtn.onclick = () => {
+          const open = moreBody.classList.contains('hidden');
+          moreBody.classList.toggle('hidden', !open);
+          moreBtn.setAttribute('aria-expanded', String(open));
+          moreBtn.textContent = open ? 'とじる' : 'くわしく見る';
+          if (handlers.onLayoutChange) handlers.onLayoutChange();
+        };
+      }
+      return;
+    }
+    talk.innerHTML = (title ? `<div class="talk-title">${title}</div>` : '')
+                   + `<div class="talk-body">`
+                   + (late ? '<b class="late">他の子に対応していた間に、</b>' : '')
+                   + text + `</div>`
+                   + (sub ? `<span class="sub">${sub}</span>` : '');
   }
 
-  function setChoices(list) {
+  function setChoices(list, locked = []) {
     const box = $('choices'); box.replaceChildren();
     list.forEach(c => {
       const tag = c.tag ? `<span class="tag${c.tagGray ? ' gray' : ''}">${c.tag}</span>` : '';
       const min = c.min ? `<span class="tag gray">${c.min}分</span>` : '';
-      const b = el('button', c.next ? 'next' : c.disabled ? 'off' : '', (c.pic || '') + tag + min + c.label);
-      if (c.disabled) {                  // 見えるが押せない。なぜ押せないかは読み上げと吹き出しで伝える
+      const cls = c.subBtn ? 'sub-btn' : c.next ? 'next' : c.disabled ? 'off' : '';
+      const b = el('button', cls, (c.pic || '') + tag + min + c.label);
+      b.type = 'button';
+      if (c.disabled) {
         b.disabled = true; b.title = c.why || '';
         if (c.why) b.setAttribute('aria-label', `${c.label}（${c.why}）`);
       } else b.onclick = c.onClick;
       box.appendChild(b);
     });
+    if (locked.length) {
+      const wrap = el('div', 'ev-locked');
+      locked.forEach(row => {
+        const line = el('div', 'ev-locked-line');
+        const itemsHtml = row.items.map(it => `<span class="ev-locked-item">${it.pic || ''}${it.name}</span>`).join('<span class="ev-locked-sep">・</span>');
+        line.innerHTML = `<span class="ev-locked-pre">${row.prefix}</span>${itemsHtml}`;
+        wrap.appendChild(line);
+      });
+      box.appendChild(wrap);
+    }
   }
 
   // pos は1点でも、2人のできごとの点の並びでもよい。2人なら真ん中を中心に、2人とも入る大きさにする

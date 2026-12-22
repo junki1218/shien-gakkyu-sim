@@ -26,10 +26,13 @@ const FIGS = {
 
   layout: `
     <div class="fg-layout">
-      <div class="fg-l-top"><b>①</b> 8:40 ／ とうこう・朝の会・1こくご… ／ 安心感・参加度・先生の体力</div>
+      <div class="fg-l-top">
+        <div><b>①</b> 8:40 とうこう ／ 安心感・参加度・先生の体力 ／ ❚❚ ▶▶ ☰</div>
+        <div class="fg-prog"><i style="width:28%"></i></div>
+      </div>
       <div class="fg-l-mid">
         <div class="fg-l-stage"><b>②</b> 教室のようす（準備のあいだは支援カードの一覧）</div>
-        <div class="fg-l-panel"><b>③</b> 子ども一覧</div>
+        <div class="fg-l-panel"><b>③</b> 子どもたち</div>
       </div>
       <div class="fg-l-dlg"><b>④</b> セリフと、えらべる対応</div>
     </div>`,
@@ -45,16 +48,17 @@ const FIGS = {
         <div class="fg-sc glow"><i style="--c:#6FA3D8">ふ</i><b>ふわふわの毛布</b><em>1 pt</em><u>メイさんに 合う</u></div>
         <div class="fg-sc off"><i style="--c:#3E73A0">拡</i><b>拡大教科書</b><em>2 pt</em><u>pt が たりない</u></div>
       </div>
-      <div class="fg-cap">太い枠と ✓＝置いた支援。うすく「pt が たりない」＝いまは置けない支援。<br>6人の名前を押すと、その子に合うカードが光る。ⓘ（長押し）で くわしい説明。</div>
+      <div class="fg-cap">太い枠と ✓＝置いた支援。6人を押すと合うカードが光る。ⓘ（長押し）でくわしく。</div>
     </div>`,
 
   event: `
     <div class="fg-ev">
-      <div class="fg-ev-t">【予定の変更】<br>「きょうは 体育が ありません」と伝えたところで、ハルトさんの手が止まった。</div>
+      <div class="fg-ev-title">予定の変更</div>
+      <div class="fg-ev-t">「きょうは 体育が ありません」と伝えたところで、ハルトさんの手が止まった。</div>
       <div class="fg-ch"><span class="fg-tag">準備した支援</span>絵カードの予定表を見せて、指で順番をたどる</div>
-      <div class="fg-ch off"><span class="fg-tag gray">用意していない</span>タイマーを見せて、あと何分かを伝える</div>
       <div class="fg-ch">ことばで もう一度 説明する</div>
       <div class="fg-ch"><span class="fg-min">5分</span>となりに座って、落ち着くまでいっしょに待つ</div>
+      <div class="fg-locked">用意していれば 選べた：タイマー</div>
     </div>`,
 
   callon: `

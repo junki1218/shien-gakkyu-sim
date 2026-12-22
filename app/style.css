@@ -12,42 +12,53 @@ button{font-family:inherit;cursor:pointer}
 
 #app{height:100vh;height:100dvh;display:grid;   /* dvh：スマホのアドレスバーが出入りしても下が切れない */
   grid-template-columns:1fr 320px;
-  grid-template-rows:76px minmax(0,1fr) minmax(190px,auto);   /* 選択肢が5つでも押せるように、下の行は伸びる */
+  grid-template-rows:auto minmax(0,1fr) minmax(88px,auto);   /* 1文のときは低くして教室を広く、プロフィール等は伸びる */
   grid-template-areas:"top top" "stage panel" "dlg dlg";}
 
 /* ---------- 上部バー ---------- */
-#topbar{grid-area:top;display:flex;align-items:center;gap:14px;padding:6px 14px;
-  background:#2A3349;border-bottom:2px solid var(--line)}
-.clock{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;flex:none;
-  min-width:136px;padding-right:12px;border-right:1px solid var(--line);line-height:1}
-#clock{font-size:42px;font-weight:800;letter-spacing:.03em;color:#fff;font-variant-numeric:tabular-nums}
-.now-seg{display:block;font-size:12px;color:#FFD98A;font-weight:700;margin-top:3px;white-space:nowrap}
-.tb-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;justify-content:center}
-.tb-row{display:flex;align-items:center;gap:12px;min-width:0}
-.tb-ctrl{display:flex;align-items:center;gap:5px;flex:none}
-.timetable{display:flex;gap:4px;min-width:0}
-.tt{flex:1;min-width:0;text-align:center;font-size:11px;padding:3px 2px;border-radius:6px;
-  background:#1B2234;color:var(--ink2);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tt.now{background:#3A5FA0;color:#fff;border-color:#8FB7EE;font-weight:700}
-.tt.done{opacity:.45}
-.tt.out{display:none}
-.tt.more-l::before{content:'‹ ';color:var(--ink2)}
-.tt.more-r::after{content:' ›';color:var(--ink2)}
-.gauges{flex:1;min-width:0;display:flex;flex-direction:row;align-items:center;gap:14px}
-.gauge{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:12px}
-.glabel{width:auto;white-space:nowrap;color:var(--ink2)}
-.gbar{flex:1;min-width:44px;height:10px;background:#141A28;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+#topbar{grid-area:top;position:relative;display:flex;align-items:center;gap:16px;padding:8px 16px 12px;
+  min-height:64px;background:#2A3349;border-bottom:2px solid var(--line)}
+.clock{display:flex;flex-direction:row;align-items:baseline;gap:12px;flex:none;
+  padding-right:14px;border-right:1px solid var(--line);line-height:1}
+#clock{font-size:38px;font-weight:800;letter-spacing:.02em;color:#fff;font-variant-numeric:tabular-nums}
+.now-seg{display:block;font-size:18px;color:#FFD98A;font-weight:800;white-space:nowrap}
+.tb-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.tb-row{display:flex;align-items:center;gap:16px;min-width:0}
+.tb-ctrl{display:flex;align-items:center;gap:6px;flex:none}
+.gauges{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.gauge{min-width:0;display:flex;flex-direction:column;gap:4px}
+.ghead{display:flex;align-items:baseline;justify-content:space-between;gap:6px;line-height:1}
+.glabel{font-size:14px;font-weight:700;white-space:nowrap;color:var(--ink2)}
+.gbar{width:100%;height:12px;background:#141A28;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
 .gbar i{display:block;height:100%;width:0%;transition:width .4s}
 .gbar i.calm{background:var(--calm)} .gbar i.engage{background:var(--engage)}
 .gbar i.stamina{background:var(--stam)}
 .gbar i.low{background:var(--bad)}
-.gnum{width:26px;text-align:right;font-variant-numeric:tabular-nums}
-.speed{display:flex;gap:4px}
-.speed button{width:40px;height:32px;border-radius:8px;border:1px solid var(--line);background:#1B2234;color:var(--ink2);font-size:12px}
+.gnum{font-size:20px;font-weight:800;color:#fff;line-height:1;font-variant-numeric:tabular-nums}
+.speed{display:flex;gap:6px}
+.speed button,.menu-btn{width:44px;height:38px;border-radius:9px;border:1.5px solid var(--line);
+  background:#1B2234;color:var(--ink);font-size:16px;padding:0;
+  display:inline-flex;align-items:center;justify-content:center}
 .speed button.on{background:#3A5FA0;color:#fff;border-color:#8FB7EE}
-.sound{width:38px;height:32px;border-radius:8px;border:1px solid var(--line);background:#1B2234;color:var(--ink2);font-size:15px}
+.sound{width:44px;height:38px;border-radius:9px;border:1.5px solid var(--line);background:#1B2234;color:var(--ink);font-size:17px}
 .sound.on{background:#3A5FA0;color:#fff;border-color:#8FB7EE}
+#sound,#help{display:none !important}
+.menu-btn{display:inline-flex}
+.day-progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:#141A28;overflow:hidden;pointer-events:none}
+.day-progress i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#8FB7EE,#FFD98A);transition:width .35s ease}
 #paused-badge.skip{background:rgba(58,95,160,.92);border-color:#CFE3FF}
+
+/* 準備中・できごと中・結果の段階のバー整理 */
+#app[data-phase=prep] #topbar{min-height:54px;padding:6px 16px}
+#app[data-phase=prep] #clock,
+#app[data-phase=prep] .gauges,
+#app[data-phase=prep] #speed,
+#app[data-phase=prep] #day-progress{display:none !important}
+#app[data-phase=prep] .clock{border-right:0;padding-right:0}
+#app[data-phase=prep] .now-seg{font-size:22px;color:#fff}
+#app[data-phase=prep] .tb-row{justify-content:flex-end}
+#app[data-phase=event] #speed,
+#app[data-phase=result] #speed{display:none !important}
 
 /* ---------- 教室 ---------- */
 #stage{grid-area:stage;position:relative;overflow:hidden;background:#2B3346}
@@ -55,9 +66,8 @@ button{font-family:inherit;cursor:pointer}
 #canvas-wrap canvas{display:block;width:100%;height:100%}
 #paused-badge{position:absolute;top:12px;left:50%;transform:translateX(-50%);
   background:rgba(12,18,30,.85);border:1px solid var(--winline);color:#fff;
-  padding:5px 16px;border-radius:999px;font-size:13px;letter-spacing:.1em}
-#phase-badge{position:absolute;bottom:10px;left:12px;background:rgba(12,18,30,.7);
-  border:1px solid var(--line);color:var(--ink2);padding:3px 11px;border-radius:999px;font-size:12px}
+  padding:5px 16px;border-radius:999px;font-size:14px;letter-spacing:.1em}
+#phase-badge{display:none !important}
 
 /* ---------- 右パネル ---------- */
 #panel{grid-area:panel;background:var(--panel);border-left:2px solid var(--line);
@@ -67,74 +77,120 @@ button{font-family:inherit;cursor:pointer}
   background-size:100% 20px;background-position:bottom;background-repeat:no-repeat;
   background-attachment:local}
 
-
-/* 準備中の1人1行。にがてを1行で見せ、くわしくは押して出す */
-.kid.slim{padding:5px 9px}
-.kid.slim .kn{display:flex;gap:8px;align-items:baseline;white-space:nowrap}
-.kid.slim .kn em{font-style:normal;font-size:11px;color:var(--ink2);flex:1;min-width:0;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph{font-size:13px;font-weight:700;color:#fff;margin:2px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.ph{font-size:15px;font-weight:800;color:#fff;margin:2px 0 8px;display:flex;justify-content:space-between;align-items:center}
 .ph small{color:var(--ink2);font-weight:400}
-.pts{background:#3A5FA0;border-radius:999px;padding:2px 10px;font-size:12px}
+.pts{background:#3A5FA0;border-radius:999px;padding:2px 10px;font-size:14px}
 
-
-.kid{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-bottom:6px;cursor:pointer}
+.kid{width:100%;text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:12px;
+  padding:8px 10px;margin-bottom:7px;cursor:pointer;color:var(--ink);display:block}
 .kid:hover{border-color:#8FB7EE}
+.kid:focus-visible{outline:3px solid #FFD98A;outline-offset:2px}
 .kid.spot{border-color:#FFD98A;background:#39405c}
-.kid .kn{font-size:13px;font-weight:700;display:flex;justify-content:space-between}
-.kid .mark{font-size:14px}
-.kid .bars{margin-top:4px;display:flex;flex-direction:column;gap:3px}
-.kid .row{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--ink2)}
-.kid .row b{width:28px;font-weight:400}
-.kid .mini{flex:1;height:7px;background:#141A28;border-radius:4px;overflow:hidden}
-.kid .mini i{display:block;height:100%;transition:width .3s}
-/* 名前の札の枠（崩れていない子だけ）。黄色＝安心感50未満、ピンク＝75以上。色だけに頼らず、小さな言葉も添える。
-   枠の太さは内側の影で足す（線を太くすると札の大きさが変わって、一覧がずれるため） */
-.kid.ring-yellow{border-color:#F2D53C;box-shadow:inset 0 0 0 1px #F2D53C}
-.kid.ring-pink{border-color:#F29BC4;box-shadow:inset 0 0 0 1px #F29BC4}
-.kid .kn small.rw{margin-left:6px;font-weight:700}
-#app #panel .kid.ring-yellow .kn small.rw{color:#F7E07A}   /* スマホ・たて持ちの「名前の下の小さな字」の色より強く */
-#app #panel .kid.ring-pink .kn small.rw{color:#F7B8D6}
+
+/* 準備中の6人：顔と名前だけ */
+.kid.slim{display:flex;align-items:center;gap:10px;padding:6px 10px;min-height:50px}
+.kface{width:38px;height:38px;border-radius:9px;background:#D9E6F5;object-fit:cover;flex:none;display:block}
+.kname{font-size:16px;font-weight:800;color:#fff;line-height:1.25}
+
+/* 授業中の6人：顔・名前・状態/枠ことば・安心感の太い帯1本 */
+.kid.play-kid{display:flex;flex-direction:column;gap:6px;padding:8px 10px}
+.ktop{display:flex;align-items:center;gap:9px;min-width:0}
+.kinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.kstat{display:block;font-size:14px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbar{width:100%;height:11px;background:#141A28;border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.14)}
+.kbar i{display:block;height:100%;background:var(--calm);border-radius:999px;transition:width .3s}
+
+/* 名前の札の枠（崩れていない子だけ）。黄色＝安心感50未満、ピンク＝75以上。色だけに頼らず、言葉も添える */
+.kid.ring-yellow{border:3px solid #F2D53C;background:#353324;box-shadow:0 0 0 1px rgba(242,213,60,.35)}
+.kid.ring-yellow .kstat.rw{color:#FFE46B}
+.kid.ring-yellow .kbar i{background:#F2D53C}
+.kid.ring-pink{border:2.5px solid #F29BC4;background:#33283A}
+.kid.ring-pink .kstat.rw{color:#FFBDE0}
 /* できごとの対象の子は、金色の枠を優先する */
 .kid.spot.ring-yellow,.kid.spot.ring-pink{border-color:#FFD98A;box-shadow:inset 0 0 0 1px #FFD98A}
 /* 準備のあいだに押した子（合うカードを光らせている） */
 .kid.picked{border-color:#FFE38A;box-shadow:inset 0 0 0 1px #FFE38A;background:#39405c}
 /* のこり pt と始めるボタンは、パネルの下に貼り付ける */
-.prep-foot{position:sticky;bottom:-12px;z-index:2;background:var(--panel);margin-top:8px;padding:8px 0 12px;
-  box-shadow:0 -10px 14px -6px var(--panel)}
-.pts.big{display:inline-block;font-size:14px;font-weight:700;padding:4px 14px}
-.prep-foot .go{margin-top:8px}
+.prep-foot{position:sticky;bottom:-12px;z-index:2;background:var(--panel);margin-top:8px;padding:10px 0 12px;
+  box-shadow:0 -10px 14px -6px var(--panel);display:flex;flex-direction:column;gap:9px}
+.pts.big{display:block;text-align:center;font-size:18px;font-weight:800;padding:7px 14px;
+  background:#2C4B7E;border:1.5px solid #8FB7EE;border-radius:10px;color:#fff;font-variant-numeric:tabular-nums}
+.prep-foot .go{margin:0}
 
 .placed{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
-.chip{background:#2C4B7E;border:1px solid #8FB7EE;border-radius:999px;padding:2px 9px;font-size:11px}
+.chip{background:#2C4B7E;border:1px solid #8FB7EE;border-radius:999px;padding:3px 10px;font-size:13px}
 .chip.none{background:#2a2f40;border-color:var(--line);color:var(--ink2)}
 .hr{height:1px;background:var(--line);margin:12px 0}
-.go{width:100%;padding:11px;border-radius:10px;border:2px solid var(--winline);
-  background:linear-gradient(var(--win1),var(--win2));color:#fff;font-size:15px;font-weight:700}
-.go:hover{filter:brightness(1.15)}
-.note{font-size:11px;color:var(--ink2);line-height:1.6;margin-top:7px}
+.go{width:100%;padding:12px;border-radius:11px;border:2px solid var(--winline);
+  background:linear-gradient(var(--win1),var(--win2));color:#fff;font-size:17px;font-weight:800}
+.go:hover{filter:brightness(1.12)}
+/* 準備画面の主役ボタン「とうこうを むかえる」 */
+.prep-go{min-height:54px;padding:12px 18px;border-radius:13px;border:2px solid #FFF2BE;
+  background:linear-gradient(180deg,#F5B82E,#D98614);color:#1B1304;font-size:19px;font-weight:800;
+  letter-spacing:.04em;box-shadow:0 4px 16px rgba(245,184,46,.38)}
+.prep-go:hover{filter:brightness(1.08)}
+.note{font-size:14px;color:var(--ink2);line-height:1.55;margin-top:7px}
 
 /* ---------- セリフ欄 ---------- */
-#dialogue{grid-area:dlg;display:flex;gap:12px;padding:12px 16px;
+#dialogue{grid-area:dlg;display:flex;align-items:center;gap:14px;padding:10px 16px;
   background:linear-gradient(var(--win1),var(--win2));border-top:3px solid var(--winline)}
-#speaker{width:112px;flex:none;text-align:center}
-#face{width:112px;height:112px;background:#D9E6F5;border:2px solid var(--winline);border-radius:12px}
-#speaker-name{font-size:13px;font-weight:700;margin-top:4px}
-#talk{flex:1;font-size:22px;line-height:1.55;white-space:pre-wrap;padding-top:2px}
-#talk .sub{display:block;font-size:13px;color:#BFD6F7;margin-top:6px;line-height:1.55}
+#dialogue.is-profile{align-items:flex-start;padding:12px 16px}
+#speaker{width:108px;flex:none;text-align:center}
+#face{width:64px;height:64px;background:#D9E6F5;border:2px solid var(--winline);border-radius:11px;display:block;margin:0 auto}
+#speaker-name{font-size:14px;font-weight:700;margin-top:3px;line-height:1.2}
+#talk{flex:1;min-width:0;font-size:20px;line-height:1.45;white-space:pre-wrap;padding:0}
+#talk .talk-title{font-size:16px;font-weight:700;color:#FFD98A;line-height:1.3;margin-bottom:4px}
+#talk .talk-body{font-size:inherit;line-height:inherit}
+#talk .sub{display:block;font-size:15px;color:#BFD6F7;margin-top:6px;line-height:1.5}
 #talk .late{color:var(--bad);font-weight:700}
-#choices{width:420px;flex:none;display:flex;flex-direction:column;gap:5px;
+#choices{width:420px;flex:none;display:flex;flex-direction:column;gap:6px;
   overflow-y:auto;max-height:46vh;overscroll-behavior:contain;
-  /* 下に続きがあるとき、ふちが暗くなって合図になる */
   background:linear-gradient(var(--win2) 30%,rgba(0,0,0,0)) bottom/100% 18px no-repeat}
-#choices button{text-align:left;padding:7px 11px;border-radius:9px;border:1px solid var(--winline);
-  background:rgba(10,24,50,.6);color:#fff;font-size:13px;line-height:1.45}
+#dialogue:not(.is-profile) #choices:empty{display:none}
+#choices button{text-align:left;padding:8px 12px;border-radius:10px;border:1.5px solid var(--winline);
+  background:rgba(10,24,50,.65);color:#fff;font-size:15px;line-height:1.4}
 #choices button:hover{background:rgba(70,120,200,.65)}
-#choices button .tag{font-size:10px;background:#7FD6A8;color:#123;border-radius:4px;padding:1px 5px;margin-right:6px}
+#choices button .tag{font-size:12px;font-weight:700;background:#7FD6A8;color:#123;border-radius:5px;padding:1px 7px;margin-right:6px}
 #choices button .tag.gray{background:#7A8796;color:#eee}
 #choices button.off{opacity:.45;cursor:not-allowed;background:rgba(40,48,62,.5);border-style:dashed}
 #choices button.off:hover{background:rgba(40,48,62,.5)}
-#choices button.next{text-align:center;font-weight:700;background:rgba(70,120,200,.5)}
+#choices button.next{text-align:center;font-weight:800;background:linear-gradient(180deg,#4476CB,#2A539B)}
+#choices button.sub-btn{text-align:center;font-weight:700;background:rgba(10,22,46,.52);border:1px solid rgba(207,227,255,.5);color:#DCE9FB}
+
+/* プロフィール表示 */
+.prof{display:flex;flex-direction:column;gap:8px;white-space:normal}
+.prof-where{font-size:15px;font-weight:700;color:#FFD98A;background:rgba(10,20,42,.52);
+  border:1px solid rgba(255,217,138,.5);border-radius:8px;padding:5px 10px;line-height:1.4}
+.prof-main{display:flex;flex-direction:column;gap:4px;font-size:18px;line-height:1.45}
+.prof-main b,.prof-more-body b{color:#BFD6F7;font-weight:700}
+.prof-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+.pbar-row{display:flex;align-items:center;gap:8px}
+.pbar-lbl{font-size:14px;font-weight:700;color:#DCE9FB;white-space:nowrap}
+.pbar{flex:1;height:12px;background:#101A30;border-radius:999px;overflow:hidden;border:1px solid rgba(207,227,255,.35)}
+.pbar i{display:block;height:100%;border-radius:999px}
+.pbar i.calm{background:var(--calm)}
+.pbar i.engage{background:var(--engage)}
+.pbar-num{font-size:18px;font-weight:800;color:#fff;min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.prof-more-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.prof-more-btn{min-height:38px;padding:4px 14px;border-radius:999px;border:1.5px solid rgba(207,227,255,.65);
+  background:rgba(10,24,52,.55);color:#E8F2FF;font-size:14px;font-weight:700}
+.prof-more-btn:hover{background:rgba(58,95,160,.72)}
+.prof-more-body{width:100%;display:flex;flex-direction:column;gap:4px;padding:8px 12px;border-radius:9px;
+  background:rgba(10,20,42,.55);border:1px solid rgba(207,227,255,.3);font-size:15px;line-height:1.5}
+.prof-why{font-size:15px;font-weight:700;color:#FFD98A;line-height:1.4}
+#dialogue.is-profile #choices{width:250px;background:none;overflow:visible;gap:8px;justify-content:center}
+#dialogue.is-profile #choices button{min-height:48px;font-size:16px;padding:10px 14px;border-radius:11px}
+#dialogue.is-profile #choices button.sub-btn{min-height:40px;font-size:14px;padding:8px 12px}
+
+/* できごとの押せない選択肢（1行まとめ） */
+.ev-locked{margin-top:4px;padding:10px 14px;border-radius:11px;
+  background:rgba(12,22,44,.52);border:1px dashed rgba(174,187,210,.5);
+  color:#C9D7EE;font-size:15px;line-height:1.55;display:flex;flex-direction:column;gap:4px}
+.ev-locked-line{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px}
+.ev-locked-pre{color:var(--ink2);font-weight:700;margin-right:2px}
+.ev-locked-item{display:inline-flex;align-items:center;gap:5px;color:#E2ECFC;font-weight:700}
+.ev-locked-item .cpic.sm{width:20px;height:20px;margin-right:0;vertical-align:middle}
+.ev-locked-sep{color:var(--ink2);margin:0 2px}
 
 /* ---------- 結果 ---------- */
 #overlay{position:fixed;inset:0;background:rgba(8,12,20,.82);display:flex;
@@ -203,7 +259,9 @@ button{font-family:inherit;cursor:pointer}
 
 .fg-layout{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--ink2)}
 .fg-layout b{color:#FFD98A;margin-right:5px}
-.fg-l-top{background:#2A3349;border:1px solid var(--line);border-radius:7px;padding:7px 10px}
+.fg-l-top{background:#2A3349;border:1px solid var(--line);border-radius:7px;padding:7px 10px 6px}
+.fg-prog{height:3px;background:#141A28;border-radius:999px;margin-top:5px;overflow:hidden}
+.fg-prog i{display:block;height:100%;background:linear-gradient(90deg,#8FB7EE,#FFD98A)}
 .fg-l-mid{display:flex;gap:5px}
 .fg-l-stage{flex:1;background:#2B3346;border:1px solid var(--line);border-radius:7px;padding:22px 10px;text-align:center}
 .fg-l-panel{width:116px;flex:none;background:var(--panel);border:1px solid var(--line);
@@ -215,10 +273,13 @@ button{font-family:inherit;cursor:pointer}
   font-weight:700;margin-bottom:7px}
 .fg-pts{background:#3A5FA0;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:400}
 
-.fg-ev-t{font-size:12px;line-height:1.7;margin-bottom:9px;color:#DCE9FB}
+.fg-ev-title{font-size:11px;font-weight:700;color:#FFD98A;margin-bottom:3px}
+.fg-ev-t{font-size:13px;font-weight:700;line-height:1.6;margin-bottom:9px;color:#fff}
 .fg-ch{border:1px solid var(--winline);background:rgba(10,24,50,.6);border-radius:9px;
   padding:7px 10px;margin-bottom:5px;font-size:12px;display:flex;align-items:center;gap:7px}
 .fg-ch.off{opacity:.45;border-style:dashed}
+.fg-locked{margin-top:6px;padding:6px 10px;border-radius:8px;border:1px dashed rgba(174,187,210,.5);
+  background:rgba(12,22,44,.5);color:var(--ink2);font-size:11px}
 .fg-tag{font-size:10px;background:#7FD6A8;color:#123;border-radius:4px;padding:1px 6px;flex:none}
 .fg-tag.gray{background:#7A8796;color:#eee}
 .fg-min{font-size:10px;background:#FFD98A;color:#302000;border-radius:4px;padding:1px 6px;flex:none}
@@ -243,12 +304,17 @@ button{font-family:inherit;cursor:pointer}
 
 /* ---------- 崩れの段階 ---------- */
 #notice{position:absolute;top:12px;right:12px;max-width:300px;background:rgba(90,50,110,.92);
-  border:1px solid #D7A8E0;color:#fff;padding:7px 13px;border-radius:10px;font-size:12px;line-height:1.5}
-.kid .kn small{font-weight:400;color:var(--ink2);font-size:11px}
-.kid.st-away,.kid.st-panic{border-color:var(--bad);background:#3b2a33}
-.kid.st-withdraw{border-color:#D7A8E0;background:#332a3b}
-.kid.st-out,.kid.st-parked,.kid.st-kouryu{opacity:.6}
-.kid.st-cool{border-color:#8FD4E8;background:#25333b}
+  border:1px solid #D7A8E0;color:#fff;padding:7px 13px;border-radius:10px;font-size:14px;line-height:1.5}
+.kid.st-away,.kid.st-panic{border:3px solid #FF8080;background:#4A232D}
+.kid.st-away .kstat.st,.kid.st-panic .kstat.st{color:#FFB8B8}
+.kid.st-away .kbar i,.kid.st-panic .kbar i{background:var(--bad)}
+.kid.st-withdraw{border:3px solid #D7A8E0;background:#3B2846}
+.kid.st-withdraw .kstat.st{color:#EBC8F5}
+.kid.st-withdraw .kbar i{background:#D7A8E0}
+.kid.st-out,.kid.st-parked,.kid.st-kouryu{opacity:.65}
+.kid.st-cool{border:2.5px solid #8FD4E8;background:#233845}
+.kid.st-cool .kstat.st{color:#B4EAF8}
+.kid.st-cool .kbar i{background:#8FD4E8}
 #overlay-box h2.over{color:#FF9D9D}
 
 /* ---- チュートリアルの図（見に行く・崩れの段階） ---- */
@@ -271,58 +337,95 @@ button{font-family:inherit;cursor:pointer}
 .fg-box.wide{width:100%;flex:none}
 .fg-box.over2{background:#5a1f1f;border-color:#FF9D9D;color:#FFD9D9}
 
-/* ---------- 狭い画面（タブレット・小さいノート） ---------- */
-/* #choices を 420px 固定にしていたので、幅 980px を切るとセリフ欄が潰れて読めなくなっていた。
-   狭いときは横並びをやめ、セリフの下に選択肢を置く。 */
+/* ---------- 狭い画面（タブレット横・小さいノート） ---------- */
 @media (max-width: 980px) {
   #app{grid-template-columns:1fr 272px}
   #dialogue{flex-wrap:wrap}
-  #speaker{width:92px}
-  #face{width:84px;height:84px}
-  #speaker-name{font-size:11.5px;line-height:1.25;word-break:keep-all}
-  #talk{flex:1 1 220px;font-size:20px;line-height:1.5}
-  #choices{width:100%;flex:1 1 100%;max-height:38vh}
+  #speaker{width:76px}
+  #face{width:60px;height:60px}
+  #speaker-name{font-size:14px;line-height:1.25;word-break:keep-all}
+  #talk{flex:1 1 220px;font-size:19px;line-height:1.45}
+  #choices,#dialogue.is-profile #choices{width:100%;flex:1 1 100%;max-height:38vh}
 }
 @media (max-width: 820px) {
   #app{grid-template-columns:1fr 240px}
   #speaker{display:none}            /* 顔より、ことばと選択肢を優先する */
 }
 
-/* ---------- たて持ちのタブレット・大きめのスマホ（幅 601px 以上のたて長） ----------
-   右にパネルを置くと、教室がたて長の細い窓になり、上下が余って左右が切れていた。
-   たて長のときはパネルを教室の下へ回し、教室は横長に保つ。 */
+/* ---------- たて持ちのタブレット・大きめのスマホ（幅 601px 以上のたて長：640x1280・768x1024） ----------
+   上のバーは2段（1段目：時計＋コマ名・操作、2段目：太い3ゲージ）。
+   パネルは教室の下へ回し、3列×2段で6人を大きく見やすく。 */
 @media (min-width: 601px) and (orientation: portrait) {
   #app{grid-template-columns:100%;
-    grid-template-rows:76px minmax(220px,1fr) auto minmax(170px,auto);
+    grid-template-rows:auto minmax(240px,1fr) auto auto;
     grid-template-areas:"top" "stage" "panel" "dlg"}
-  .clock{min-width:118px;padding-right:10px}
-  #clock{font-size:38px}
-  .gauges{gap:8px}
-  .gauge{font-size:11px;gap:4px}
-  .gbar{min-width:30px}
-  .gnum{width:22px;font-size:11px}
-  #panel{border-left:0;border-top:1px solid var(--line)}
-  #speaker{display:block;width:96px}  /* 幅はあるので、顔は出す（820px 以下では隠していた） */
-  #speaker-name{font-size:11.5px;line-height:1.25;word-break:keep-all}
+  #topbar{
+    display:grid;
+    grid-template-columns:1fr auto;
+    grid-template-rows:auto auto;
+    grid-template-areas:"clock ctrl" "gauges gauges";
+    align-items:center;
+    gap:8px 12px;
+    padding:8px 14px 12px;
+  }
+  #app[data-phase=prep] #topbar{grid-template-rows:auto;grid-template-areas:"clock ctrl";padding:8px 14px}
+  .tb-main,.tb-row{display:contents}
+  .clock{grid-area:clock;border-right:0;padding-right:0;gap:12px}
+  #clock{font-size:36px}
+  .now-seg{font-size:20px}
+  #app[data-phase=prep] .now-seg{font-size:24px}
+  .tb-ctrl{grid-area:ctrl;justify-self:end;gap:8px}
+  .speed{gap:8px}
+  .speed button,.menu-btn{width:48px;height:42px;font-size:19px;border-radius:10px}
+  .gauges{grid-area:gauges;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .gauge{gap:4px}
+  .glabel{font-size:15px}
+  .gnum{font-size:22px}
+  .gbar{height:14px}
 
-  /* 遊んでいるあいだ：6人を1行に並べ、置いた支援はその下に1行 */
-  #app:not([data-phase=prep]) #panel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
-    gap:6px;padding:8px 10px;overflow:visible}
-  #app:not([data-phase=prep]) #panel > .ph,
-  #app:not([data-phase=prep]) #panel > .hr{display:none}
-  #app:not([data-phase=prep]) #panel .kid{margin:0;padding:6px 8px}
-  #app:not([data-phase=prep]) #panel .kid .kn{display:block}
-  #app:not([data-phase=prep]) #panel .kid .kn small{display:block;margin-left:0;font-size:10px;font-weight:400;color:#FFD98A;white-space:nowrap}
-  #app:not([data-phase=prep]) #panel > .placed{grid-column:1/-1;margin:0}
+  #panel{border-left:0;border-top:2px solid var(--line)}
+  #speaker{display:block;width:104px}
+  #face{width:68px;height:68px}
+  #speaker-name{font-size:18px;line-height:1.25;word-break:keep-all}
+  #dialogue{padding:10px 14px;gap:12px}
+  #talk{font-size:22px;line-height:1.45}
 
-  /* 準備のあいだ：支援カードの一覧は教室の場所（3列）。パネルは6人（3列×2段）と、のこり pt・始めるボタン */
-  #app[data-phase=prep]{grid-template-rows:76px minmax(300px,1fr) auto auto}
-  #app[data-phase=prep] #panel{padding:8px 10px}
-  #app[data-phase=prep] .kids-prep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  #app[data-phase=prep] .kids-prep .kid{margin:0}
-  #app[data-phase=prep] .prep-foot{position:static;display:flex;align-items:center;gap:12px;box-shadow:none;padding:8px 0 0}
-  #app[data-phase=prep] .prep-foot .note{flex:1;margin:0}
-  #app[data-phase=prep] .prep-foot .go{width:auto;flex:none;margin:0;padding:11px 26px}
+  /* 授業中：6人を3列×2段で大きく見やすく */
+  #app:not([data-phase=prep]) #panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;padding:10px 12px;overflow:visible;background-image:none}
+  #app:not([data-phase=prep]) #panel > .ph{display:none}
+  #app:not([data-phase=prep]) #panel .kid.play-kid{margin:0;padding:8px 10px;gap:6px}
+  #app:not([data-phase=prep]) #panel .play-kid .kface{width:42px;height:42px}
+  #app:not([data-phase=prep]) #panel .play-kid .kname{font-size:20px}
+  #app:not([data-phase=prep]) #panel .play-kid .kstat{font-size:18px}
+  #app:not([data-phase=prep]) #panel .play-kid .kbar{height:12px}
+
+  /* 準備中：6人（3列×2段、顔と名前だけ）と、のこり pt・始めるボタン */
+  #app[data-phase=prep]{grid-template-rows:auto minmax(300px,1fr) auto auto}
+  #app[data-phase=prep] #panel{padding:8px 12px;overflow:visible;background-image:none}
+  #app[data-phase=prep] #panel > .ph{font-size:18px;margin:0 0 6px}
+  #app[data-phase=prep] .kids-prep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  #app[data-phase=prep] .kids-prep .kid.slim{margin:0;min-height:54px;padding:6px 10px}
+  #app[data-phase=prep] .kids-prep .kface{width:40px;height:40px}
+  #app[data-phase=prep] .kids-prep .kname{font-size:20px}
+  #app[data-phase=prep] .prep-foot{position:static;flex-direction:row;align-items:center;gap:12px;
+    box-shadow:none;padding:10px 0 0;margin:0}
+  #app[data-phase=prep] .prep-foot .pts.big{flex:none;font-size:20px;padding:10px 16px}
+  #app[data-phase=prep] .prep-foot .prep-go{flex:1;min-height:56px;font-size:22px;padding:12px 20px}
+
+  /* プロフィール（縦持ち 601px+：本文 22px 以上、補助 18px 以上） */
+  #dialogue.is-profile{flex-wrap:wrap;padding:12px 14px;gap:10px 12px}
+  #dialogue.is-profile .prof-where{font-size:18px;padding:6px 12px}
+  #dialogue.is-profile .prof-main{font-size:22px;gap:6px}
+  #dialogue.is-profile .pbar-lbl{font-size:18px}
+  #dialogue.is-profile .pbar{height:14px}
+  #dialogue.is-profile .pbar-num{font-size:22px}
+  #dialogue.is-profile .prof-more-btn{min-height:44px;font-size:18px;padding:6px 18px}
+  #dialogue.is-profile .prof-more-body{font-size:18px;padding:10px 12px}
+  #dialogue.is-profile .prof-why{font-size:18px}
+  #dialogue.is-profile #choices{width:100%;flex:1 1 100%;flex-direction:row;gap:10px;max-height:none}
+  #dialogue.is-profile #choices button.next{flex:1;min-height:56px;font-size:22px}
+  #dialogue.is-profile #choices button.sub-btn{flex:none;min-width:116px;min-height:56px;font-size:18px}
 }
 
 /* =====================================================================
@@ -393,100 +496,123 @@ button{font-family:inherit;cursor:pointer}
 }
 
 /* =====================================================================
-   スマホのメニュー（☰）。パソコンでは出さない
+   メニュー（☰）。全サイズで出す（音・あそびかた・時間割・置いた支援）
    ===================================================================== */
-.menu-btn{display:none}
 .menu{position:fixed;inset:0;z-index:55;background:rgba(8,12,20,.6);display:flex;justify-content:flex-end}
 .menu-box{width:min(84vw,320px);height:100%;background:var(--panel);border-left:2px solid var(--winline);
   padding:14px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom));
   overflow-y:auto;animation:menu-in .2s ease-out}
 @keyframes menu-in{from{transform:translateX(100%)}to{transform:none}}
 @media (prefers-reduced-motion: reduce){ .menu-box{animation:none} }
-.menu-head{display:flex;justify-content:space-between;align-items:center;font-size:16px;margin-bottom:10px}
+.menu-head{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:10px}
 .menu-x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:#1B2234;
   color:var(--ink);font-size:22px;line-height:1}
 .menu-sec{border-top:1px solid var(--line);padding:10px 0}
 .menu-row{width:100%;min-height:48px;display:flex;justify-content:space-between;align-items:center;
-  background:none;border:0;color:var(--ink);font-size:15px;padding:0 4px}
+  background:none;border:0;color:var(--ink);font-size:16px;padding:0 4px}
 .menu-row em{font-style:normal;color:var(--ink2)}
-.menu-cap{font-size:12px;color:var(--ink2);margin-bottom:6px}
+.menu-cap{font-size:14px;color:var(--ink2);margin-bottom:6px}
 .menu-tt{list-style:none;margin:0;padding:0}
-.menu-tt li{display:flex;gap:10px;padding:8px;border-radius:8px;font-size:14px}
-.menu-tt li span{color:var(--ink2);font-variant-numeric:tabular-nums;width:40px}
+.menu-tt li{display:flex;gap:10px;padding:8px;border-radius:8px;font-size:15px}
+.menu-tt li span{color:var(--ink2);font-variant-numeric:tabular-nums;width:44px}
 .menu-tt li.now{background:#3A5FA0;font-weight:700}
 .menu-tt li.now span{color:#fff}
 .menu-tt li.done{opacity:.45}
-.menu-note{font-size:11px;color:var(--ink2);margin:8px 0 0}
+.menu-note{font-size:14px;color:var(--ink2);margin:8px 0 0}
 
 /* =====================================================================
-   スマホ（縦）：上から 上部バー → 教室 → 6人の横並び → セリフと選択肢
+   スマホ（縦：<=600px）：390x844 など
+   本文 18px 以上・補助 14px 以上・ゲージ数字 20px 以上・項目名 14px 以上
    ===================================================================== */
 @media (max-width: 600px) {
   #app{grid-template-columns:100%;
-    grid-template-rows:auto minmax(110px,1fr) auto minmax(0,auto);
+    grid-template-rows:auto minmax(140px,1fr) auto auto;
     grid-template-areas:"top" "stage" "panel" "dlg"}
 
-  /* --- 上部バー：左に大きな時計＋いまの時間割、右上に速さ・☰、右下にゲージ3本 --- */
-  #topbar{gap:8px;padding:6px 8px;padding-top:max(6px,env(safe-area-inset-top))}
-  .clock{min-width:92px;padding-right:8px}
-  #clock{font-size:30px;line-height:1}
-  .now-seg{display:block;font-size:11px;color:#FFD98A;font-weight:700;letter-spacing:0;margin-top:3px;white-space:nowrap}
-  .tb-main{gap:4px}
-  .tb-row{flex-direction:column-reverse;align-items:stretch;gap:4px}
-  .tb-ctrl{justify-content:flex-end;gap:4px}
-  .timetable{display:none}
-  .gauges{flex:none;flex-direction:column;align-items:stretch;gap:2px}
-  .gauge{font-size:10px;gap:4px}
-  .glabel{width:50px;white-space:nowrap}
-  .gbar{flex:1;min-width:24px;height:7px}
-  .gnum{width:20px;font-size:10px}
-  .speed{gap:3px}
-  .speed button{width:34px;height:32px;padding:0}
-  #sound,#help{display:none}                    /* ☰ の中へ */
-  .menu-btn{display:block;width:38px;height:32px;font-size:17px;flex:none}
+  /* --- 上部バー：2段構成（1段目：時計＋コマ名・ボタン／2段目：3ゲージ） --- */
+  #topbar{
+    display:grid;
+    grid-template-columns:1fr auto;
+    grid-template-rows:auto auto;
+    grid-template-areas:"clock ctrl" "gauges gauges";
+    align-items:center;
+    gap:6px 8px;
+    padding:6px 8px 10px;
+    padding-top:max(6px,env(safe-area-inset-top));
+    min-height:0;
+  }
+  #app[data-phase=prep] #topbar{
+    grid-template-rows:auto;
+    grid-template-areas:"clock ctrl";
+    padding:6px 8px;
+    padding-top:max(6px,env(safe-area-inset-top));
+  }
+  .tb-main,.tb-row{display:contents}
+  .clock{grid-area:clock;min-width:0;border-right:0;padding-right:0;gap:8px}
+  #clock{font-size:28px;line-height:1}
+  .now-seg{font-size:16px;color:#FFD98A;font-weight:800;white-space:nowrap}
+  #app[data-phase=prep] .now-seg{font-size:19px;color:#fff}
+  .tb-ctrl{grid-area:ctrl;justify-self:end;gap:5px}
+  .speed{gap:5px}
+  .speed button,.menu-btn{width:40px;height:36px;font-size:16px;border-radius:9px}
+  .gauges{grid-area:gauges;grid-template-columns:1fr 1fr 1.32fr;gap:8px}
+  .gauge{gap:3px}
+  .ghead{gap:4px}
+  .glabel{font-size:14px}
+  .gnum{font-size:20px}
+  .gbar{height:10px}
 
-  #phase-badge{display:none}                    /* 上の時計の下に出しているので重ねない */
-  #notice{left:8px;right:8px;top:8px;max-width:none}
+  #notice{left:8px;right:8px;top:8px;max-width:none;font-size:14px}
 
-  /* --- 遊んでいるあいだ：右パネルを「6人の横並び」にする（左右にすべらせる） --- */
-  #app[data-phase=play] #panel{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;
-    padding:6px 8px;border-left:0;border-top:1px solid var(--line);background-image:none;
-    scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
-  #app[data-phase=play] #panel > .ph,
-  #app[data-phase=play] #panel > .hr,
-  #app[data-phase=play] #panel > .placed{display:none}            /* 置いた支援は ☰ の中 */
-  #app[data-phase=play] #panel .kid{flex:0 0 116px;margin:0;padding:5px 7px;scroll-snap-align:start}
-  #app[data-phase=play] #panel .kid .kn{font-size:12px;display:block}
-  #app[data-phase=play] #panel .kid .kn small{display:block;margin-left:0;font-size:9.5px;font-weight:400;color:#FFD98A;white-space:nowrap}
-  /* できごとの最中は名前を押しても開けないので、横並びはしまって選択肢に場所をゆずる */
+  /* --- 授業中：6人を3列×2段でスクロール不要に一覧表示 --- */
+  #app[data-phase=play] #panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+    padding:6px 8px;border-left:0;border-top:2px solid var(--line);background-image:none;overflow:visible}
+  #app[data-phase=play] #panel > .ph{display:none}
+  #app[data-phase=play] #panel .kid.play-kid{margin:0;padding:6px 7px;gap:4px;border-radius:10px}
+  #app[data-phase=play] #panel .ktop{flex-wrap:wrap;gap:3px 5px}
+  #app[data-phase=play] #panel .kinfo{display:contents}
+  #app[data-phase=play] #panel .kface{width:28px;height:28px;border-radius:7px}
+  #app[data-phase=play] #panel .kname{font-size:15px}
+  #app[data-phase=play] #panel .kstat{flex:1 0 100%;font-size:14px;letter-spacing:-.02em}
+  #app[data-phase=play] #panel .kbar{height:9px}
   #app[data-phase=event] #panel{display:none}
 
-  /* --- 準備のあいだ：教室の場所はカードの一覧（2列・たてにスクロール）。
-         その下に6人の横並びと、のこり pt・始めるボタン（いつも見える） --- */
+  /* --- 準備中：6人（3列×2段・顔と名前だけ）＋ のこり pt・始めるボタン --- */
   #app[data-phase=prep]{grid-template-rows:auto minmax(0,1fr) auto auto}
-  #app[data-phase=prep] #panel{border-left:0;border-top:1px solid var(--line);padding:6px 8px;
+  #app[data-phase=prep] #panel{border-left:0;border-top:2px solid var(--line);padding:6px 8px;
     overflow:visible;background-image:none}
   #app[data-phase=prep] #panel > .ph{display:none}
-  #app[data-phase=prep] .kids-prep{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch}
-  #app[data-phase=prep] .kids-prep .kid{flex:0 0 auto;margin:0;min-height:44px;display:flex;align-items:center;padding:6px 12px}
-  #app[data-phase=prep] .kids-prep .kid .kn em{display:none}
-  #app[data-phase=prep] .prep-foot{position:static;display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:0;box-shadow:none}
-  #app[data-phase=prep] .prep-foot .note{display:none}
-  #app[data-phase=prep] .prep-foot .pts.big{flex:none;font-size:13px;padding:4px 10px}
-  #app[data-phase=prep] .prep-foot .go{flex:1;margin:0}
-  #app[data-phase=prep] #dialogue{max-height:20dvh}
+  #app[data-phase=prep] .kids-prep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #app[data-phase=prep] .kids-prep .kid.slim{margin:0;min-height:44px;padding:5px 7px;gap:6px;border-radius:10px}
+  #app[data-phase=prep] .kids-prep .kface{width:30px;height:30px;border-radius:7px}
+  #app[data-phase=prep] .kids-prep .kname{font-size:15px}
+  #app[data-phase=prep] .prep-foot{position:static;flex-direction:row;align-items:center;gap:8px;margin:6px 0 0;padding:0;box-shadow:none}
+  #app[data-phase=prep] .prep-foot .pts.big{flex:none;font-size:15px;padding:8px 10px}
+  #app[data-phase=prep] .prep-foot .prep-go{flex:1;min-height:48px;font-size:18px;padding:10px 12px}
 
-  /* --- セリフと選択肢：縦に積む。選択肢は指で押せる高さに --- */
-  #dialogue{flex-wrap:wrap;gap:8px;padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));
+  /* --- セリフ欄とプロフィール --- */
+  #dialogue{flex-wrap:wrap;gap:8px 10px;padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));
     max-height:58dvh;overflow-y:auto;overscroll-behavior:contain}
-  #app[data-phase=event] #dialogue{max-height:66dvh}
-  #speaker{display:flex;flex-direction:column;align-items:center;width:64px}
+  #dialogue.is-profile{padding:10px 10px 0;max-height:60dvh}
+  #speaker{display:flex;flex-direction:column;align-items:center;width:78px}
   #face{width:48px;height:48px;border-radius:9px}
-  #speaker-name{font-size:10px;margin-top:2px;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;max-width:100%}
+  #speaker-name{font-size:14px;margin-top:2px;line-height:1.2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;max-width:100%}
   #talk{flex:1 1 0;min-width:0;font-size:18px;line-height:1.45}
-  #talk .sub{font-size:12px}
-  #choices{width:100%;flex:1 1 100%;max-height:none;overflow:visible;background:none}
-  #choices button{min-height:46px;font-size:14px;padding:9px 12px}
+  #talk .sub{font-size:14px}
+  #dialogue.is-profile .prof-where{font-size:14px}
+  #dialogue.is-profile .prof-main{font-size:18px}
+  #dialogue.is-profile .prof-bars{grid-template-columns:1fr;gap:6px}
+  #dialogue.is-profile .pbar-lbl{font-size:14px}
+  #dialogue.is-profile .pbar-num{font-size:16px}
+  #dialogue.is-profile .prof-more-btn{min-height:40px;font-size:14px}
+  #dialogue.is-profile .prof-more-body{font-size:14px}
+  #dialogue.is-profile .prof-why{font-size:14px}
+  #choices,#dialogue.is-profile #choices{width:100%;flex:1 1 100%;max-height:none;overflow:visible;background:none}
+  #dialogue.is-profile #choices{position:sticky;bottom:0;z-index:2;flex-direction:row;gap:8px;
+    background:linear-gradient(rgba(18,42,84,0),var(--win2) 22%);padding:8px 0 max(10px,env(safe-area-inset-bottom))}
+  #dialogue.is-profile #choices button.next{flex:1;min-height:48px;font-size:18px}
+  #dialogue.is-profile #choices button.sub-btn{flex:none;min-width:88px;min-height:48px;font-size:14px}
+  #choices button{min-height:46px;font-size:16px;padding:9px 12px}
 
   /* --- 重ねて出すもの --- */
   #tutorial,#overlay{padding:6px}
@@ -499,7 +625,7 @@ button{font-family:inherit;cursor:pointer}
   .tt-x{width:44px;height:44px}
   #overlay-box{padding:14px;max-height:96dvh;border-radius:12px}
   #overlay-box h2{font-size:17px}
-  .rt{font-size:11px;table-layout:auto}
+  .rt{font-size:12px;table-layout:auto}
   .rt th,.rt td{padding:5px 4px;word-break:keep-all}
   .tally{gap:6px}
   .tally div{padding:6px 10px;flex:1 1 40%}
@@ -507,53 +633,75 @@ button{font-family:inherit;cursor:pointer}
 }
 
 /* =====================================================================
-   スマホ（横）：高さが足りないので、左に教室と6人、右にセリフと選択肢
+   スマホ（横：844x390）：高さが足りないので、左に教室と6人、右にセリフと選択肢
    ===================================================================== */
 @media (max-height: 520px) and (orientation: landscape) {
   #app{grid-template-columns:minmax(0,1fr) min(44vw,400px);
     grid-template-rows:auto minmax(0,1fr) auto;
     grid-template-areas:"top top" "stage dlg" "panel dlg"}
-  #topbar{gap:10px;padding:4px 10px;padding-left:max(10px,env(safe-area-inset-left));
-    padding-right:max(10px,env(safe-area-inset-right))}
-  .clock{flex-direction:row;align-items:baseline;gap:6px;min-width:0;padding-right:10px}
-  #clock{font-size:28px;line-height:1}
-  .now-seg{display:block;font-size:11px;color:#FFD98A;font-weight:700;margin-top:0}
-  .tb-main{gap:0}
-  .tb-row{flex-direction:row;align-items:center;gap:8px}
-  .timetable{display:none}
-  .gauges{flex:1;flex-direction:row;gap:10px;min-width:0}
-  .gauge{flex:1;min-width:0;font-size:10px}
-  .glabel{width:auto;white-space:nowrap}
-  .gbar{width:auto;flex:1;min-width:20px;height:8px}
-  .speed button{width:34px;height:32px}
-  #sound,#help{display:none}
-  .menu-btn{display:block;width:38px;height:32px;font-size:17px}
-  #phase-badge{display:none}
+  #topbar{
+    display:flex;align-items:center;gap:10px;min-height:46px;
+    padding:4px 10px 8px;
+    padding-left:max(10px,env(safe-area-inset-left));
+    padding-right:max(10px,env(safe-area-inset-right));
+  }
+  #app[data-phase=prep] #topbar{min-height:42px;padding:4px 10px}
+  .tb-main{display:flex;flex:1;min-width:0}
+  .tb-row{display:flex;flex-direction:row;align-items:center;gap:10px;min-width:0;width:100%}
+  .clock{flex-direction:row;align-items:baseline;gap:8px;min-width:0;padding-right:10px}
+  #clock{font-size:24px;line-height:1}
+  .now-seg{font-size:14px;color:#FFD98A;font-weight:800;margin-top:0}
+  #app[data-phase=prep] .now-seg{font-size:17px;color:#fff}
+  .gauges{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-width:0}
+  .gauge{gap:2px}
+  .glabel{font-size:12px}
+  .gnum{font-size:15px}
+  .gbar{height:7px}
+  .speed{gap:4px}
+  .speed button,.menu-btn{width:36px;height:32px;font-size:14px}
 
-  #app[data-phase=play] #panel,#app[data-phase=event] #panel{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;
-    padding:5px 8px;border-left:0;border-top:1px solid var(--line);background-image:none}
-  #app[data-phase=play] #panel > .ph,#app[data-phase=play] #panel > .hr,#app[data-phase=play] #panel > .placed,
-  #app[data-phase=event] #panel > .ph,#app[data-phase=event] #panel > .hr,#app[data-phase=event] #panel > .placed{display:none}
-  #app[data-phase=play] #panel .kid,#app[data-phase=event] #panel .kid{flex:0 0 116px;margin:0;padding:4px 7px}
-  #app[data-phase=play] #panel .kid .kn,#app[data-phase=event] #panel .kid .kn{display:block;font-size:11.5px;line-height:1.25}
-  #app[data-phase=play] #panel .kid .kn small,#app[data-phase=event] #panel .kid .kn small{display:block;margin-left:0;font-size:9px;font-weight:400;color:#FFD98A;white-space:nowrap}
-  #app[data-phase=play] #panel .kid .bars,#app[data-phase=event] #panel .kid .bars{gap:1px}
+  #app[data-phase=play] #panel{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;
+    padding:5px 8px;border-left:0;border-top:2px solid var(--line);background-image:none}
+  #app[data-phase=play] #panel > .ph{display:none}
+  #app[data-phase=play] #panel .kid.play-kid{flex:0 0 132px;margin:0;padding:5px 7px;gap:4px}
+  #app[data-phase=play] #panel .kface{width:28px;height:28px;border-radius:7px}
+  #app[data-phase=play] #panel .kname{font-size:13px}
+  #app[data-phase=play] #panel .kstat{font-size:11px}
+  #app[data-phase=play] #panel .kbar{height:8px}
 
-  /* 準備のあいだは右側を一覧とカードにして、セリフは左下に小さく */
+  /* 準備のあいだは右側を6人と始めるボタンにして、セリフは左下に小さく */
   #app[data-phase=prep]{grid-template-areas:"top top" "stage panel" "dlg panel";
     grid-template-rows:auto minmax(0,1fr) auto}
-  #app[data-phase=prep] #dialogue{max-height:24dvh}
-  #app[data-phase=prep] #panel{border-left:2px solid var(--line)}
-  #app[data-phase=prep] .prep-foot .note{display:none}
+  #app[data-phase=prep] #panel{border-left:2px solid var(--line);padding:8px 10px}
+  #app[data-phase=prep] #panel > .ph{font-size:13px;margin:0 0 6px}
+  #app[data-phase=prep] .kids-prep{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  #app[data-phase=prep] .kids-prep .kid.slim{margin:0;min-height:40px;padding:4px 7px;gap:6px}
+  #app[data-phase=prep] .kids-prep .kface{width:26px;height:26px;border-radius:6px}
+  #app[data-phase=prep] .kids-prep .kname{font-size:13px}
+  #app[data-phase=prep] .prep-foot{gap:6px;padding:6px 0 8px}
+  #app[data-phase=prep] .prep-foot .pts.big{font-size:14px;padding:5px 10px}
+  #app[data-phase=prep] .prep-foot .prep-go{min-height:42px;font-size:15px;padding:8px 12px}
 
-  #dialogue{flex-direction:column;flex-wrap:nowrap;gap:6px;overflow-y:auto;padding:8px 10px 14px;
+  #dialogue{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;overflow-y:auto;padding:8px 10px 12px;
     border-top:0;border-left:3px solid var(--winline);padding-right:max(10px,env(safe-area-inset-right))}
-  #app[data-phase=prep] #dialogue{border-left:0;border-top:3px solid var(--winline);padding:6px 10px}
+  #dialogue.is-profile{padding-bottom:0}
+  #app[data-phase=prep] #dialogue{border-left:0;border-top:3px solid var(--winline);padding:6px 10px;max-height:22dvh}
+  #app[data-phase=prep] #dialogue.is-profile{max-height:62dvh;padding:8px 10px 0}
   #speaker{display:none}
   #talk{font-size:16px;line-height:1.4;flex:none}
-  #talk .sub{font-size:11px;margin-top:3px}
-  #choices{width:100%;max-height:none;overflow:visible;flex:none;background:none;padding-bottom:6px}
-  #choices button{min-height:44px;font-size:12.5px;padding:6px 10px;line-height:1.35}
+  #talk .sub{font-size:12px;margin-top:3px}
+  #dialogue.is-profile .prof-main{font-size:14px}
+  #dialogue.is-profile .prof-where,#dialogue.is-profile .prof-why,
+  #dialogue.is-profile .prof-more-btn,#dialogue.is-profile .prof-more-body{font-size:12.5px}
+  #dialogue.is-profile .prof-bars{grid-template-columns:1fr;gap:4px}
+  #dialogue.is-profile .pbar-lbl{font-size:12px}
+  #dialogue.is-profile .pbar-num{font-size:14px}
+  #choices,#dialogue.is-profile #choices{width:100%;max-height:none;overflow:visible;flex:none;background:none;padding-bottom:4px}
+  #dialogue.is-profile #choices{position:sticky;bottom:0;z-index:2;flex-direction:row;gap:6px;
+    background:linear-gradient(rgba(18,42,84,0),var(--win2) 25%);padding:6px 0 8px}
+  #dialogue.is-profile #choices button.next{flex:1;min-height:40px;font-size:14px;padding:6px 10px}
+  #dialogue.is-profile #choices button.sub-btn{flex:none;min-width:74px;min-height:40px;font-size:13px;padding:6px 10px}
+  #choices button{min-height:42px;font-size:13px;padding:6px 10px;line-height:1.35}
   #tutorial,#overlay{padding:6px}
   .tt-box{max-height:100%}
   #overlay-box{max-height:96dvh}
@@ -648,14 +796,13 @@ button{font-family:inherit;cursor:pointer}
 #app:not([data-phase=prep]) .cards,#app:not([data-phase=prep]) .view-toggle{display:none}
 #app[data-phase=prep] #stage.list #phase-badge{display:none}
 .cards-head{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;
-  padding:10px 128px 8px 0;background:rgba(27,34,52,.97);min-height:54px}
-.cards-head b{font-size:14px}
-.cards-head small{flex:1 1 220px;font-size:11px;color:var(--ink2);line-height:1.5}
+  padding:10px 140px 8px 0;background:rgba(27,34,52,.97);min-height:54px}
+.cards-head b{font-size:17px}
 /* 下の余白：最下段カードがゆったり収まるぶん */
-.card-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px;padding-bottom:16px}
+.card-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px;padding-bottom:16px}
 .scell{position:relative}
-.scard{width:100%;height:100%;min-height:44px;display:flex;flex-direction:column;align-items:center;gap:3px;
-  padding:8px 8px 9px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);color:var(--ink);
+.scard{width:100%;height:100%;min-height:44px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:10px 10px 11px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);color:var(--ink);
   text-align:center;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .scard:hover{border-color:#8FB7EE}
 .scard:focus-visible,.sc-info:focus-visible,.view-toggle:focus-visible{outline:3px solid #FFD98A;outline-offset:2px}
@@ -663,24 +810,24 @@ button{font-family:inherit;cursor:pointer}
   border-radius:10px;background:#D9E6F5;overflow:hidden}
 .sc-pic img.cpic{width:100%;height:100%;object-fit:contain;border-radius:0}
 .sc-pic .cpic.ini{width:70%;height:70%;font-size:calc(var(--pic) * .34)}
-.sc-name{font-size:13px;font-weight:700;line-height:1.3}
-.sc-short{font-size:10.5px;color:var(--ink2);line-height:1.35}
-.sc-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
-.sc-pt{font-size:11px;font-weight:700;color:#302000;background:#FFD98A;border-radius:4px;padding:0 6px;line-height:1.6}
-.sc-tag{display:inline-block;font-size:10px;color:#DCE9FB;background:#33415f;border:1px solid var(--line);
-  border-radius:4px;padding:0 5px;line-height:1.5}
-.sc-state,.sc-fit{font-size:11px;font-weight:700;line-height:1.4}
+.sc-name{font-size:16px;font-weight:800;line-height:1.3}
+.sc-short{font-size:14px;color:var(--ink2);line-height:1.35}
+.sc-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:2px}
+.sc-pt{font-size:14px;font-weight:800;color:#302000;background:#FFD98A;border-radius:5px;padding:1px 8px;line-height:1.5}
+.sc-tag{display:inline-block;font-size:13px;color:#DCE9FB;background:#33415f;border:1px solid var(--line);
+  border-radius:5px;padding:1px 6px;line-height:1.5}
+.sc-state,.sc-fit{font-size:14px;font-weight:700;line-height:1.4}
 .sc-state:empty,.sc-fit:empty{display:none}
 .sc-fit{color:#FFE38A}
-.sc-check{display:none;position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;pointer-events:none;
-  background:#8FB7EE;color:#10223f;font-weight:800;font-size:16px;line-height:26px;text-align:center}
+.sc-check{display:none;position:absolute;top:6px;left:6px;width:28px;height:28px;border-radius:50%;pointer-events:none;
+  background:#8FB7EE;color:#10223f;font-weight:800;font-size:17px;line-height:28px;text-align:center}
 .sc-info{position:absolute;top:2px;right:2px;width:44px;height:44px;padding:0;border-radius:50%;
-  border:0;background:transparent;color:var(--ink);font-size:17px;line-height:1;
+  border:0;background:transparent;color:var(--ink);font-size:18px;line-height:1;
   display:flex;align-items:center;justify-content:center}
 .sc-info::before{content:'';position:absolute;inset:6px;border-radius:50%;
   border:1px solid var(--line);background:rgba(20,26,40,.85);z-index:-1}
 .sc-info:hover::before{border-color:#8FB7EE}
-.scell.on .scard{border:4px solid #8FB7EE;background:#2C4B7E;padding:6px 6px 7px}
+.scell.on .scard{border:4px solid #8FB7EE;background:#2C4B7E;padding:8px 8px 9px}
 .scell.on .sc-check{display:block}
 .scell.on .sc-state{color:#CFE3FF}
 .scell.poor .scard{opacity:.5}
@@ -688,8 +835,8 @@ button{font-family:inherit;cursor:pointer}
 .scell.glow .scard{box-shadow:0 0 0 3px #FFE38A,0 0 18px 2px rgba(255,227,138,.55)}
 .scell.harm .scard{box-shadow:0 0 0 3px #E07A7A}
 .scell.harm .sc-fit{color:#FFB3B3}
-.view-toggle{position:absolute;right:12px;top:6px;bottom:auto;z-index:4;min-height:44px;padding:8px 14px;border-radius:999px;
-  border:2px solid var(--winline);background:rgba(18,42,84,.94);color:#fff;font-size:13px;font-weight:700}
+.view-toggle{position:absolute;right:12px;top:6px;bottom:auto;z-index:4;min-height:44px;padding:8px 16px;border-radius:999px;
+  border:2px solid var(--winline);background:rgba(18,42,84,.94);color:#fff;font-size:15px;font-weight:700}
 .view-toggle[aria-pressed=true]{background:#3A5FA0;top:auto;bottom:10px}
 
 /* カードの絵（小さく使う場所：選択肢・メニュー・結果）。絵が無いときは頭文字の丸 */
@@ -748,8 +895,10 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   }
   .cards-head{
     position:static;flex:none;
-    padding:8px 126px 6px 12px;min-height:48px;
+    padding:8px 148px 6px 14px;min-height:52px;
   }
+  .cards-head b{font-size:20px}
+  .view-toggle{font-size:18px;padding:8px 16px}
   .cards-stage{
     position:relative;flex:1 1 0;min-height:0;
     display:flex;align-items:stretch;
@@ -767,7 +916,7 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
     scroll-snap-align:center;
   }
   .scard{
-    height:100%;justify-content:center;gap:clamp(5px,1dvh,12px);
+    height:100%;justify-content:center;gap:clamp(6px,1.2dvh,14px);
     padding:14px 18px 16px;border-radius:18px;
   }
   .scell.on .scard{padding:12px 16px 14px}
@@ -775,12 +924,11 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
     width:min(54vw,27dvh,290px);height:auto;aspect-ratio:1;
     border-radius:16px;
   }
-  .sc-name{font-size:clamp(20px,3.8vw,28px);line-height:1.25}
-  .sc-short{font-size:clamp(14px,2.5vw,18px);line-height:1.4}
+  .sc-name{font-size:clamp(22px,4vw,28px);line-height:1.25}
+  .sc-short{font-size:clamp(18px,2.8vw,20px);line-height:1.4}
   .sc-meta{gap:6px}
-  .sc-pt{font-size:clamp(14px,2.4vw,18px);padding:2px 10px;border-radius:6px}
-  .sc-tag{font-size:clamp(12px,2.1vw,16px);padding:2px 8px;border-radius:6px}
-  .sc-state,.sc-fit{font-size:clamp(14px,2.4vw,18px);line-height:1.35}
+  .sc-pt{font-size:18px;padding:2px 12px;border-radius:7px}
+  .sc-state,.sc-fit{font-size:18px;line-height:1.35}
   .sc-check{
     top:12px;left:12px;width:38px;height:38px;
     font-size:22px;line-height:38px;
@@ -817,19 +965,23 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   .cdot.cur{transform:scale(1.38);background:#fff;border-color:#FFD98A}
   .cdot.cur.on{background:#8FB7EE;border-color:#FFD98A}
   .card-pos{
-    font-size:13px;font-weight:700;color:var(--ink2);
-    font-variant-numeric:tabular-nums;min-width:44px;text-align:right;
+    font-size:18px;font-weight:700;color:var(--ink2);
+    font-variant-numeric:tabular-nums;min-width:56px;text-align:right;
   }
 }
 
 @media (max-width: 600px) and (orientation: portrait){
-  .cards-head{padding:8px 116px 4px 8px;min-height:46px}
-  .cards-head small{font-size:10.5px}
+  .cards-head{padding:8px 128px 4px 10px;min-height:48px}
+  .cards-head b{font-size:17px}
+  .view-toggle{right:8px;top:5px;padding:8px 12px;font-size:14px}
   .card-grid{gap:10px;padding:4px 9vw 6px}
   .scell{flex:0 0 82%}
   .scard{padding:10px 14px 12px;border-radius:16px}
   .scell.on .scard{padding:8px 12px 10px}
   .sc-pic{width:min(48vw,22dvh,200px);border-radius:14px}
+  .sc-name{font-size:20px}
+  .sc-short{font-size:15px}
+  .sc-pt,.sc-state,.sc-fit{font-size:14px}
   .sc-check{top:8px;left:8px;width:32px;height:32px;font-size:18px;line-height:32px}
   .sc-info{top:4px;right:4px;width:44px;height:44px;font-size:19px}
   .card-nav{width:36px;height:48px;font-size:26px}
@@ -837,6 +989,7 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   .card-nav.next{right:4px}
   .cdot{width:9px;height:9px}
   .card-dots{gap:5px}
+  .card-pos{font-size:14px;min-width:46px}
 }
 
 /* あそびかたの図（準備：カード一覧の見本） */
@@ -869,7 +1022,7 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
 
 #app[data-phase=event]{
   grid-template-columns:100%;
-  grid-template-rows:76px minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);
   grid-template-areas:"top" "dlg";
 }
 #app[data-phase=event] #panel{display:none}
@@ -882,12 +1035,13 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   animation:ev-pip-in .25s ease-out;
 }
 #app[data-phase=event] #phase-badge,
-#app[data-phase=event] #paused-badge{display:none}
+#app[data-phase=event] #paused-badge,
+#app[data-phase=event] #pops{display:none !important}
 #app[data-phase=event] .pop{font-size:clamp(13px,1.6vw,17px)}
 
 #app[data-phase=event] #dialogue{
   grid-area:dlg;z-index:1;
-  display:flex;flex-direction:column;flex-wrap:nowrap;gap:16px;
+  display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:16px;
   padding:14px 28px 20px;max-height:none;overflow:hidden;
   border-left:0;border-top:3px solid var(--winline);
   animation:ev-dlg-in .25s ease-out;
@@ -924,6 +1078,9 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   flex:none;width:100%;max-width:1120px;margin:0 auto;padding:0 4px;
   font-size:clamp(26px,3.2dvh,30px);line-height:1.45;font-weight:700;
 }
+#app[data-phase=event] #talk .talk-title{
+  font-size:17px;font-weight:700;color:#FFD98A;line-height:1.3;margin-bottom:4px;
+}
 #app[data-phase=event] #talk .sub{
   font-size:17px;font-weight:400;margin-top:8px;line-height:1.5;
 }
@@ -936,21 +1093,18 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
     linear-gradient(transparent,rgba(8,16,36,.52)) bottom/100% 24px no-repeat scroll;
 }
 #app[data-phase=event] #choices button{
-  flex:none;min-height:66px;font-size:clamp(24px,3.1dvh,30px);font-weight:700;line-height:1.38;
+  flex:none;min-height:66px;font-size:clamp(22px,2.9dvh,28px);font-weight:700;line-height:1.38;
   padding:13px 20px;border-radius:14px;border-width:2px;
   background:rgba(10,24,52,.78);
 }
 #app[data-phase=event] #choices button:hover{background:rgba(70,120,200,.72)}
-#app[data-phase=event] #choices button.off{
-  min-height:50px;font-size:clamp(18px,2.2dvh,21px);font-weight:500;line-height:1.35;
-  padding:9px 16px;opacity:.46;background:rgba(34,42,58,.48);
-}
 #app[data-phase=event] #choices button .tag{
-  font-size:.58em;font-weight:700;padding:2px 10px;border-radius:6px;margin-right:8px;vertical-align:.1em;
+  font-size:max(14px,.58em);font-weight:700;padding:2px 10px;border-radius:6px;margin-right:8px;vertical-align:.1em;
 }
 #app[data-phase=event] #choices button .cpic.sm{
   width:1.08em;height:1.08em;margin-right:8px;vertical-align:-.18em;border-radius:6px;
 }
+#app[data-phase=event] .ev-locked{font-size:16px;padding:10px 16px}
 
 @media (prefers-reduced-motion: reduce){
   #app[data-phase=event] #stage,#app[data-phase=event] #dialogue{animation:none;transition:none}
@@ -960,7 +1114,7 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
 @media (min-width: 601px) and (orientation: portrait){
   #app[data-phase=event]{
     grid-template-columns:100%;
-    grid-template-rows:76px minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr);
     grid-template-areas:"top" "dlg";
   }
   #app[data-phase=event] #stage{margin:12px 0 0 14px;width:236px;height:148px}
@@ -968,19 +1122,19 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   #app[data-phase=event] #ev-faces{min-height:152px;padding-left:252px;gap:10px}
   #app[data-phase=event] .ev-person canvas{width:132px;height:132px;border-radius:14px}
   #app[data-phase=event] .ev-kids.two canvas{width:104px;height:104px}
-  #app[data-phase=event] .ev-name{font-size:15px;padding:2px 12px}
-  #app[data-phase=event] #talk{font-size:clamp(25px,2.4dvh,30px);line-height:1.45}
-  #app[data-phase=event] #talk .sub{font-size:17px}
+  #app[data-phase=event] .ev-name{font-size:18px;padding:2px 12px}
+  #app[data-phase=event] #talk{font-size:clamp(26px,2.5dvh,32px);line-height:1.45}
+  #app[data-phase=event] #talk .talk-title{font-size:19px}
+  #app[data-phase=event] #talk .sub{font-size:19px}
   #app[data-phase=event] #choices{gap:clamp(12px,1.4dvh,18px);padding:4px 4px 24px}
   #app[data-phase=event] #choices button{
     min-height:clamp(70px,8.2dvh,104px);
-    font-size:clamp(28px,2.9dvh,36px);font-weight:700;line-height:1.36;
+    font-size:clamp(26px,2.8dvh,34px);font-weight:700;line-height:1.36;
     padding:15px 20px;border-radius:16px;
   }
-  #app[data-phase=event] #choices button.off{
-    min-height:54px;font-size:clamp(19px,1.8dvh,22px);font-weight:500;line-height:1.35;
-    padding:11px 16px;
-  }
+  #app[data-phase=event] #choices button .tag{font-size:max(18px,.58em)}
+  #app[data-phase=event] .ev-locked{font-size:18px;padding:12px 16px}
+  #app[data-phase=event] .ev-locked-item .cpic.sm{width:24px;height:24px}
 }
 
 /* スマホ縦（390x844・412x915 など） */
@@ -990,30 +1144,29 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
     grid-template-rows:auto minmax(0,1fr);
     grid-template-areas:"top" "dlg";
   }
-  #app[data-phase=event] #stage{margin:8px 0 0 10px;width:40vw;height:90px;border-radius:10px}
+  #app[data-phase=event] #stage{margin:8px 0 0 10px;width:40vw;height:82px;border-radius:10px}
   #app[data-phase=event] #dialogue{
-    padding:8px 12px max(12px,env(safe-area-inset-bottom));gap:10px;
+    padding:8px 12px max(10px,env(safe-area-inset-bottom));gap:8px;
     max-height:none;overflow:hidden;
   }
   #app[data-phase=event] #ev-faces{
-    padding-left:0;margin-top:94px;min-height:0;gap:10px;
+    padding-left:0;margin-top:84px;min-height:0;gap:10px;
     justify-content:space-between;align-items:flex-end;
   }
-  #app[data-phase=event] .ev-person canvas{width:92px;height:92px;border-radius:12px;border-width:2px}
+  #app[data-phase=event] .ev-person canvas{width:84px;height:84px;border-radius:12px;border-width:2px}
   #app[data-phase=event] .ev-kids{gap:8px}
-  #app[data-phase=event] .ev-kids.two canvas{width:78px;height:78px}
-  #app[data-phase=event] .ev-name{font-size:13px;padding:1px 10px}
-  #app[data-phase=event] #talk{font-size:clamp(22px,2.7dvh,26px);line-height:1.4;padding:0}
-  #app[data-phase=event] #talk .sub{font-size:14px;margin-top:6px}
-  #app[data-phase=event] #choices{gap:11px;padding:2px 0 18px}
+  #app[data-phase=event] .ev-kids.two canvas{width:72px;height:72px}
+  #app[data-phase=event] .ev-name{font-size:14px;padding:2px 10px}
+  #app[data-phase=event] #talk{font-size:clamp(20px,2.5dvh,24px);line-height:1.38;padding:0}
+  #app[data-phase=event] #talk .talk-title{font-size:15px}
+  #app[data-phase=event] #talk .sub{font-size:14px;margin-top:4px}
+  #app[data-phase=event] #choices{gap:8px;padding:2px 0 12px}
   #app[data-phase=event] #choices button{
-    min-height:66px;font-size:clamp(24px,3.1dvh,32px);font-weight:700;line-height:1.35;
-    padding:12px 14px;border-radius:13px;
+    min-height:52px;font-size:clamp(18px,2.3dvh,22px);font-weight:700;line-height:1.32;
+    padding:9px 12px;border-radius:12px;
   }
-  #app[data-phase=event] #choices button.off{
-    min-height:48px;font-size:clamp(17px,2.0dvh,20px);font-weight:500;line-height:1.32;
-    padding:9px 12px;
-  }
+  #app[data-phase=event] #choices button .tag{font-size:max(14px,.65em)}
+  #app[data-phase=event] .ev-locked{font-size:14px;padding:8px 12px}
 }
 
 /* スマホ横（844x390） */
@@ -1044,14 +1197,13 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   #app[data-phase=event] .ev-kids.two canvas{width:64px;height:64px}
   #app[data-phase=event] .ev-name{font-size:12px;padding:1px 8px}
   #app[data-phase=event] #talk{grid-area:talk;font-size:19px;line-height:1.38;margin:0;padding:0}
+  #app[data-phase=event] #talk .talk-title{font-size:13px;margin-bottom:2px}
   #app[data-phase=event] #talk .sub{font-size:13px;margin-top:4px}
   #app[data-phase=event] #choices{grid-area:choices;margin:0;gap:8px;overflow-y:auto;padding:2px 2px 14px}
   #app[data-phase=event] #choices button{
-    min-height:52px;font-size:21px;font-weight:700;padding:9px 14px;line-height:1.32;border-radius:11px;
+    min-height:48px;font-size:18px;font-weight:700;padding:8px 14px;line-height:1.32;border-radius:11px;
   }
-  #app[data-phase=event] #choices button.off{
-    min-height:44px;font-size:16px;font-weight:500;padding:7px 12px;
-  }
+  #app[data-phase=event] .ev-locked{font-size:13px;padding:7px 10px}
 }
 
 /* =====================================================================

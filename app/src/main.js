@@ -23,6 +23,7 @@ const SEATPOS  = SUPPORTS.find(s => s.id === 'seat').spot;
 const DUTY_SPOT = [4.75, 6.1];
 let duty = null, dutyDone = false;   // 日直の子の id（朝の会に入ったときに1人決める）
 
+let runSpeed = 1;
 const ui = createUI({
   onToggle: id => {
     const had = sim.has(id);
@@ -34,8 +35,22 @@ const ui = createUI({
     }
     audio.se(sim.has(id) ? 'place' : 'off'); applyHomes(); dirty.panel = dirty.cards = true;
   },
-  onStart:  () => { audio.se('click'); sim.start(); pickKid = null; dirty.panel = true; talkTeacher(); },
-  onSpeed:  v  => { if (sim.s.phase === 'play') { audio.se('click'); sim.s.speed = v; dirty.top = true; } },
+  onStart:  () => { audio.se('click'); sim.start(); runSpeed = 1; pickKid = null; dirty.panel = dirty.top = true; talkTeacher(); },
+  onPause:  () => {
+    if (sim.s.phase !== 'play') return;
+    audio.se('click');
+    if (sim.s.speed === 0) sim.s.speed = runSpeed || 1;
+    else { runSpeed = sim.s.speed; sim.s.speed = 0; }
+    dirty.top = true;
+  },
+  onFast:   () => {
+    if (sim.s.phase !== 'play') return;
+    audio.se('click');
+    if (sim.s.speed === 2) { sim.s.speed = 1; runSpeed = 1; }
+    else { sim.s.speed = 2; runSpeed = 2; }
+    dirty.top = true;
+  },
+  onLayoutChange: () => { requestAnimationFrame(() => world.resize()); },
   onKid,
   onSound:  () => { audio.init(); audio.setEnabled(!audio.isEnabled()); ui.setSound(audio.isEnabled()); },
 });
@@ -223,9 +238,9 @@ function audioMode() {
 
 function talkTeacher() {
   ui.setTalk({ name:TEACHER.name, id:'teacher', look:TEACHER.look, teacher:true,
-    text:'子どもたちが登校してきた。時間は自動で進み、できごとが起きると止まる。',
-    sub:'右の一覧で一人ひとりの安心感・参加度が見られる。名前を押すとプロフィールが出る。<br>上のバーの「先生の体力」は、こまかく個別に動くほど減っていく。' });
+    text:'気になる子を 押して、ようすを見に行こう。' });
   ui.setChoices([]);
+  requestAnimationFrame(() => world.resize());
 }
 
 function showProfile(id) {
@@ -238,13 +253,28 @@ function showProfile(id) {
               : st.status === 'panic'    ? 'パニックになっている。'
               : st.status === 'away'     ? '席を立っている。'
               : st.status === 'withdraw' ? '机に伏せたまま、声を上げない。' : '';
+  const canGo = sim.callable(id);
   ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:!!st.status,
-    text:`すきなこと：${k.profile.suki}\nにがてなこと：${k.profile.nigate}\n落ち着ける方法：${k.profile.ochitsuku}\n伝え方：${k.profile.tsutae}`,
-    sub: sim.s.phase === 'prep'
-      ? `この子に合う支援は、いま ${sim.fitCount(st)} 個置いてある。${pickKid === id ? '合うカードを 光らせた。' : ''}`
-      : `${where}安心感 ${Math.round(st.calm)} ／ 参加度 ${Math.round(st.engage)}（合う支援 ${sim.fitCount(st)} 個）` });
+    profile: {
+      nigate: k.profile.nigate,
+      ochitsuku: k.profile.ochitsuku,
+      suki: k.profile.suki,
+      tsutae: k.profile.tsutae,
+      where,
+      calm: Math.round(st.calm),
+      engage: Math.round(st.engage),
+      showBars: sim.s.phase !== 'prep',
+      fitCount: sim.fitCount(st),
+      why: canGo ? '' : whyNot(st),
+    },
+  });
+  const back = () => {
+    audio.se('click');
+    if (sim.s.phase === 'prep') enterPrep();
+    else talkTeacher();
+  };
   // 待っているだけでは、1分ごとに落ちる安心感に追いつかない。こちらから行ける唯一の手。
-  ui.setChoices(sim.callable(id)
+  ui.setChoices(canGo
     ? [{ label: st.status === 'withdraw' ? `${k.name}さんに 声をかける`
                : st.status === 'away'     ? `${k.name}さんの ところへ行く（ドアの前）`
                : st.status === 'cool'     ? `${k.name}さんの ところへ行く`
@@ -256,30 +286,32 @@ function showProfile(id) {
            // 押せないボタンを残すと固まって見えるので、いまの様子で出し直す。
            ui.flash(`${k.name}さんの ようすが変わった。`);
            showProfile(id);
-         } }]
-    : [{ label: whyNot(st), next:true, onClick: () => { audio.se('click'); talkTeacher(); } }]);
+         } },
+       { label: 'もどる', subBtn: true, onClick: back }]
+    : [{ label: 'もどる', next:true, onClick: back }]);
+  requestAnimationFrame(() => world.resize());
 }
 
-// 「見に行く」が出せないとき、なぜなのかを言う。ボタンが消えるだけだと、固まったように見える。
+// 「見に行く」が出せないとき、短い1行の理由を返す。
 function whyNot(st) {
   const s = sim.s;
-  if (s.phase === 'prep')                 return '準備にもどる';
-  if (st.kouryu)                         return '交流学級に行っている（もどる）';
-  if (st.status === 'out')                return 'T2が別室で付きそっている（もどる）';
-  if (st.status === 'parked')             return '終わりまで休んでいる（もどる）';
-  if (st.status === 'panic')              return 'パニックの対応を待っている（もどる）';
-  if (sim.skipping())                     return 'いまは手がふさがっている（もどる）';
-  if (!st.status && st.calm >= YELLOW_BELOW) return 'いまは おちついている。黄色の枠の子に 話しかけられる（もどる）';
-  if (st.status !== 'away' && s.stamina < 3) return '先生の体力が残っていない（もどる）';
+  if (s.phase === 'prep')                 return '';
+  if (st.kouryu)                         return '交流学級に行っている。';
+  if (st.status === 'out')                return 'T2が別室で付きそっている。';
+  if (st.status === 'parked')             return '終わりまで休んでいる。';
+  if (st.status === 'panic')              return 'パニックの対応を待っている。';
+  if (sim.skipping())                     return 'いまは手がふさがっている。';
+  if (!st.status && st.calm >= YELLOW_BELOW) return 'いまは おちついている。';
+  if (st.status !== 'away' && s.stamina < 3) return '先生の体力が残っていない。';
   const wait = Math.max(1, Math.ceil((st.status === 'away' ? AWAY_RECALL : CALL_COOL) - (s.clock - st.calledAt)));
-  return `さっき行ったばかり。あと ${wait}分 で行ける（もどる）`;
+  return `さっき行ったばかり（あと ${wait}分）。`;
 }
 function enterPrep() {
   world.setProps(sim.s.placed); applyHomes();
   ui.setTalk({ name:TEACHER.name, id:'teacher', look:TEACHER.look, teacher:true,
-    text:'子どもたちが登校してくる前の時間。プロフィールを見て、教室に支援を用意しておこう。',
-    sub:`その場の声かけよりも、先に用意しておいた支援のほうが強く効き、先生の体力も減らない。${PREP_POINTS}ポイントぶんしか置けない。` });
+    text:`6人を見て、支援を ${PREP_POINTS}ポイントぶん 用意しよう。` });
   ui.setChoices([]);
+  requestAnimationFrame(() => world.resize());
 }
 
 function evKidsList(worriedFn) {
@@ -296,26 +328,43 @@ function enterEvent() {
   if (e.kind === 'panic' || (e.kind === 'away' && e.title === AWAY_EVENT.title)) ui.oogoma(e.kind, k.name);
   ui.setTalk({ name:evNames(), id:k.id, look:k.look, worried:true, title:e.title, text:e.text, late:!!e.late,
     whos:evKidsList(() => true), teacherSurprised:true });
-  ui.setChoices(e.choices.map((c, i) => {
+  const active = [], missingIds = [];
+  let hasFullCool = false;
+  e.choices.forEach((c, i) => {
     const missing = c.needs && !sim.has(c.needs);
     const full = !missing && c.cool && sim.coolFree() <= 0;
+    if (!sim.canPick(c)) {
+      if (missing && !missingIds.includes(c.needs)) missingIds.push(c.needs);
+      else if (full) hasFullCool = true;
+      return;
+    }
     const ready = c.needs && !missing && !full;
-    return {
+    active.push({
       label: c.text, min: c.min,
-      pic: c.needs ? cardPic(c.needs, 'sm' + (missing ? ' gray' : '')) : '',
-      tag: missing ? '用意していない' : full ? '満員' : ready ? '準備した支援' : null,
-      tagGray: !!(missing || full),
-      disabled: !sim.canPick(c),
-      why: missing ? `「${sim.support(c.needs).name}」を置いていないので選べない`
-         : full ? 'クールダウンスペースが満員なので選べない' : '',
+      pic: c.needs ? cardPic(c.needs, 'sm') : '',
+      tag: ready ? '準備した支援' : null,
       onClick: () => {
         // 画面に残った古いボタンを押しても、何も起こさない（できごとが替わっていたら出し直す）
         if (sim.s.phase !== 'event' || sim.s.ev?.event !== e || sim.s.ev.stage !== 'ask') { resync(); return; }
         audio.se('click'); sim.choose(i);
         if (sim.s.ev.stage === 'mins') showMins(); else showChoiceResult();
       },
-    };
-  }));
+    });
+  });
+  const locked = [];
+  if (missingIds.length) {
+    locked.push({
+      prefix: '用意していれば 選べた：',
+      items: missingIds.map(id => ({ pic: cardPic(id, 'sm gray'), name: sim.support(id).name })),
+    });
+  }
+  if (hasFullCool) {
+    locked.push({
+      prefix: 'いまは満員：',
+      items: [{ pic: cardPic('cooldown', 'sm gray'), name: sim.support('cooldown').name }],
+    });
+  }
+  ui.setChoices(active, locked);
   dirty.panel = true;
 }
 
@@ -326,7 +375,7 @@ function showMins() {
   ui.setTalk({ name:k.name, id:k.id, look:k.look, worried:true,
     whos:evKidsList(() => true), teacherSurprised:true,
     text:`${k.name}さんを クールダウンスペースで 休ませる。\n何分 いてもらいますか。`,
-    sub:'決めた時間は、そこにいてもらう。長いほど落ち着くが、そのあいだ参加度は落ちつづける。<br>早く戻したくなったら、一覧の名前を押して声をかける（本人の安心感は少し下がる）。' });
+    sub:'長いほど落ち着く。でも 参加度は下がる。' });
   ui.setChoices(COOL_MINS.map(min => ({
     label:`${min}分 休ませる`,          // 「〇分」のタグは時計が進む印なので、ここでは付けない
     onClick: () => {
@@ -337,27 +386,11 @@ function showMins() {
   dirty.panel = true;
 }
 
-// 対応で動いた数値を、その子の頭の上にふわっと出す。
-// 参加度 +緑／−赤、安心感 +黄／−青、体力 −ピンク。0 のものは出さない。
-function popChange(who, c) {
-  const n = v => Math.round(v);
-  const fmt = (label, v) => `${label}${v > 0 ? '+' : '−'}${Math.abs(v)}`;
-  const items = [];
-  if (n(c.dc))   items.push({ text: fmt('安心感', n(c.dc)), cls: n(c.dc) > 0 ? 'calm-up'   : 'calm-down' });
-  if (n(c.de))   items.push({ text: fmt('参加度', n(c.de)), cls: n(c.de) > 0 ? 'engage-up' : 'engage-down' });
-  if (n(c.cost)) items.push({ text: fmt('体力', -n(c.cost)), cls: 'stamina-down' });
-  const st = $id('stage');
-  const p = world.people[who]?.g.visible ? world.screenOf(who) : null;
-  ui.popNums(p ? p.x : st.clientWidth / 2, p ? p.y : st.clientHeight / 2, items);
-}
-
 function showChoiceResult() {
   const { event:e, choice:c } = sim.s.ev;
   const k = KIDS.find(x => x.id === e.who);
   audio.se(c.kind === 'bad' ? 'bad' : c.kind === 'prevent' ? 'good' : 'soso');
-  // 2人のできごとは、動いた子それぞれの頭の上に出す（体力は1回だけ）
   const ds = c.deltas?.length ? c.deltas : [{ id:e.who, name:k.name, dc:c.dc, de:c.de }];
-  ds.forEach((d, i) => popChange(d.id, { dc:d.dc, de:d.de, cost: i ? 0 : c.cost }));
   const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
   const resKids = ds.map(d => {
     const kid = sim.kid(d.id);
@@ -413,7 +446,7 @@ function frame(now) {
   if (s.phase !== lastPhase || evNow !== lastEvent) {
     if (s.phase === 'prep' && s.phase !== lastPhase) enterPrep();
     if (s.phase === 'event') enterEvent();
-    if (s.phase === 'play' && lastPhase === 'event') talkTeacher();   // つづける以外の道で戻っても、古い選択肢を残さない
+    if (s.phase === 'play' && (lastPhase === 'event' || lastPhase === 'prep')) talkTeacher();
     if (s.phase === 'result' && s.phase !== lastPhase) {
       audio.se(sim.result().over ? 'bad' : sim.result().stamina < 20 ? 'tired' : 'result');
       ui.showResult(sim, () => location.reload());
