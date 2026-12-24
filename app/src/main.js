@@ -5,6 +5,7 @@ import { createWorld } from './world.js';
 import { createUI, preloadFaces, cardPic } from './ui.js';
 import { createAudio } from './audio.js';
 import { createTutorial } from './tutorial.js';
+import { createManga } from './manga.js';
 
 const sim = createSim();
 // できごとの当事者（2人のできごとは2人）。顔とスポットの中心は1人目
@@ -94,6 +95,9 @@ function hold(on) {
 const tut = createTutorial({ onOpen: () => hold(true), onClose: () => hold(false) });
 document.getElementById('help').onclick = () => { audio.se('click'); tut.show(0); };
 
+// ---- OP のあとの漫画。読み終わるかスキップすると「詳しいルールを見ますか？」と聞き、見るなら上のあそびかたを開く ----
+const manga = createManga({ onOpen: () => hold(true), onClose: () => hold(false), onRules: () => tut.show(0), se: n => audio.se(n) });
+
 // ---- タイトル画面 ----
 // 絵が読めたらふわっと出す（読めなくても1.5秒で出す）。押す・Enter・スペースで始まる。
 // 音は、利用者が押した瞬間にしか鳴らせない（ブラウザの決まり）ので、ここで音を起こす。
@@ -104,15 +108,14 @@ document.getElementById('help').onclick = () => { audio.se('click'); tut.show(0)
   if (img.complete && img.naturalWidth) show();
   else { img.addEventListener('load', show, { once:true }); img.addEventListener('error', show, { once:true }); }
   setTimeout(show, 1500);
+  if (!manga.off) manga.preload();          // 1ページ目だけ、タイトルのあいだに読んでおく
   t.focus();
   const go = () => {
     if (gone) return; gone = true;
     audio.init(); audio.se('start');
     t.classList.add('go');
-    setTimeout(() => {
-      t.remove();
-      if (!tut.seenBefore) tut.show(0);       // はじめての人には、あそびかたを先に出す
-    }, 750);
+    if (!manga.off) manga.show({ op:true });  // タイトルが消えていく下に、先に開いておく
+    setTimeout(() => t.remove(), 750);
   };
   t.addEventListener('click', go);
   t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
@@ -132,6 +135,7 @@ $id('menu-btn').onclick   = () => { audio.se('click'); openMenu(!menuOpen); };
 $id('menu-x').onclick     = () => openMenu(false);
 $id('menu').onclick       = e => { if (e.target === $id('menu')) openMenu(false); };   // 外側を押しても閉じる
 $id('menu-sound').onclick = () => { $id('sound').click(); ui.renderMenu(sim, audio.isEnabled()); };
+$id('menu-manga').onclick = () => { openMenu(false); audio.se('click'); manga.show(); };
 $id('menu-help').onclick  = () => { openMenu(false); audio.se('click'); tut.show(0); };
 addEventListener('keydown', e => { if (menuOpen && e.key === 'Escape') { openMenu(false); e.preventDefault(); } });
 

@@ -124,6 +124,7 @@ export function createAudio() {
     cutin:  t => { tone(t, 784, .16, { type:'triangle', gain:.11, out:seG });
                    tone(t+.11, 1175, .28, { type:'triangle', gain:.10, out:seG }); },
     // タイトルで「はじめる」を押したとき。きらっと上がる音
+    page:   t => { noise(t, .16, .10, 3200, seG); tone(t+.05, 620, .06, { type:'triangle', gain:.05, out:seG }); },   // 漫画をめくる
     start:  t => { [784,988,1175,1568].forEach((f,i)=>tone(t+i*.07, f, .32, { type:'triangle', gain:.10, out:seG }));
                    tone(t+.3, 2093, .7, { type:'sine', gain:.06, cut:6000, out:seG }); },
   };

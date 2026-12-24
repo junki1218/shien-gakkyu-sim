@@ -132,6 +132,7 @@ board set TASK-00x VERIFIED
 python devserver.py 8788    →  http://localhost:8788/
 ```
 
-- 説明を飛ばす：`localStorage.setItem('shien-sim-app.tutorial-seen','1')`
+- OP のあとの漫画を飛ばす：`localStorage.setItem('shien-sim-app.manga-skip','1')`（あそびかたは、もう自動では開かない）
+- **OP のあとの漫画（2026-12-24）**：タイトル → 漫画12ページ（`app/src/manga.js`、絵は `app/assets/manga/`）→「詳しいルールを見ますか？」→ あそびかた or 準備。☰「まんが」で読み直せる。絵の元は Drive の「安心感が崩れても、やり直せる教室.pdf」（セリフは絵の中。直すときは PDF を作り直して取り出す）
 - 釣り合いを測る：`node tools/balance.mjs full`（646通り・1分ほど）／`node tools/balance.mjs`（2371通り・2分半）
 - 調整する数値は `app/src/data.js` の定数（`CALM_PER_MIN`・`STAMINA_COST_RATE`・`STAMINA_PER_MIN`・`COOL_*`・支援の `heal`/`cost`）

@@ -1,9 +1,8 @@
-// チュートリアル画面。起動時に出て、右上の「？」でいつでも開き直せる。
+// あそびかた。漫画のあとの「詳しいルールを見ますか？」か、右上の「？」・☰ から開く。
 // 文面は data.js の TUTORIAL にある。ここにあるのは図と、めくる仕組みだけ。
 import { TUTORIAL } from './data.js';
 
 const $ = id => document.getElementById(id);
-const SEEN = 'shien-sim-app.tutorial-seen';   // 体験版（game/）と同じドメインなので、名前を分けて混ざらないようにする
 
 // ---- ページごとの図（本物の画面の色をそのまま使った、小さな見本）----
 const FIGS = {
@@ -136,7 +135,6 @@ export function createTutorial({ onOpen, onClose } = {}) {
       </div>
       <div class="tt-foot">
         <div class="tt-dots" id="tt-dots"></div>
-        <label class="tt-skip"><input type="checkbox" id="tt-never"> 次からは出さない</label>
         <button class="tt-btn" id="tt-prev">もどる</button>
         <button class="tt-btn main" id="tt-next"></button>
       </div>
@@ -184,7 +182,6 @@ export function createTutorial({ onOpen, onClose } = {}) {
   function hide() {
     if (!open) return;
     open = false;
-    if ($('tt-never').checked) { try { localStorage.setItem(SEEN, '1'); } catch (e) {} }
     root.classList.add('hidden');
     onClose && onClose();
   }
@@ -201,8 +198,5 @@ export function createTutorial({ onOpen, onClose } = {}) {
     if (e.key === 'ArrowLeft')  { go(i - 1); e.preventDefault(); }
   });
 
-  let seen = false;
-  try { seen = localStorage.getItem(SEEN) === '1'; } catch (e) {}
-
-  return { show, hide, isOpen: () => open, seenBefore: seen };
+  return { show, hide, isOpen: () => open };
 }
