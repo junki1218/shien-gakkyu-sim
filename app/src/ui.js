@@ -354,6 +354,28 @@ export function createUI(handlers) {
     clearTimeout(cutT); cutT = setTimeout(() => c.classList.remove('show'), 2300);
   }
 
+  // できごとの前ぶれ：画面を暗くして「イベント」の看板をおろす。かくれているあいだに onOpen で中身を入れ替え、明るくする。
+  // 押すと すぐ始まる。時間割のカットインと重なるときは、delay だけ待ってから出す。
+  function eventBoard({ delay = 0, onDrop, onOpen }) {
+    const b = $('evboard');
+    let opened = false;
+    const open = () => {
+      if (opened) return; opened = true;
+      clearTimeout(t1); clearTimeout(t2);
+      removeEventListener('keydown', key, true); b.onclick = null;
+      onOpen();
+      b.classList.add('out');
+      setTimeout(() => { b.classList.add('hidden'); b.classList.remove('show', 'out'); }, 260);
+    };
+    // 下にかくれている古いボタンに、キーが届かないようにする
+    const key = e => { e.preventDefault(); e.stopPropagation(); if (['Enter', ' ', 'Escape'].includes(e.key) && !e.repeat) open(); };
+    b.classList.remove('hidden', 'show', 'out');
+    const t1 = setTimeout(() => { b.classList.add('show'); onDrop && onDrop(); }, delay);
+    const t2 = setTimeout(open, delay + 1350);
+    b.onclick = open;
+    addEventListener('keydown', key, true);
+  }
+
   // 大ごま：崩れた瞬間を、教室の上に大きく見せる。見るだけで、押す操作はじゃましない。
   // 一時停止や早送りとは関係なく、約2秒で消える。
   let ogT = 0;
@@ -781,6 +803,6 @@ export function createUI(handlers) {
     $('again').onclick = () => { $('overlay').classList.add('hidden'); onRestart(); };
   }
 
-  return { renderTop, renderPanel, renderCards, cardLoaded, setTalk, setChoices, setSpot, setSound, showResult, flash, cutin, oogoma, bigPop, clearBigPop,
+  return { renderTop, renderPanel, renderCards, cardLoaded, setTalk, setChoices, setSpot, setSound, showResult, flash, cutin, eventBoard, oogoma, bigPop, clearBigPop,
            renderMenu, setMenuOpen, TEACHER };
 }

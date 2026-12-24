@@ -9,8 +9,8 @@
      読めないときは、端末の丸ゴシック → ふつうのゴシックで出る。 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&text=%E5%8F%82%E5%8A%A0%E5%BA%A6%E5%AE%89%E5%BF%83%E6%84%9F%E4%BD%93%E5%8A%9B%2B%E2%88%920123456789TAPOSR%E3%82%BF%E3%83%83%E3%83%97%E3%81%97%E3%81%A6%E3%81%AF%E3%81%98%E3%82%81%E3%82%8B&display=swap">
-<link rel="stylesheet" href="style.css?v=202612242254">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&text=%E5%8F%82%E5%8A%A0%E5%BA%A6%E5%AE%89%E5%BF%83%E6%84%9F%E4%BD%93%E5%8A%9B%2B%E2%88%920123456789TAPOSR%E3%82%BF%E3%83%83%E3%83%97%E3%81%97%E3%81%A6%E3%81%AF%E3%81%98%E3%82%81%E3%82%8B%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88&display=swap">
+<link rel="stylesheet" href="style.css?v=202612242342">
 <!-- three.js は CDN から読む。オフラインで使う場合は game/ で `npm install three` して
      下の2行を "./node_modules/three/build/three.module.js" と
      "./node_modules/three/examples/jsm/" に書き換える。 -->
@@ -18,14 +18,14 @@
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
-  "./src/audio.js":"./src/audio.js?v=202612242254",
-  "./src/data.js":"./src/data.js?v=202612242254",
-  "./src/main.js":"./src/main.js?v=202612242254",
-  "./src/manga.js":"./src/manga.js?v=202612242254",
-  "./src/sim.js":"./src/sim.js?v=202612242254",
-  "./src/tutorial.js":"./src/tutorial.js?v=202612242254",
-  "./src/ui.js":"./src/ui.js?v=202612242254",
-  "./src/world.js":"./src/world.js?v=202612242254"
+  "./src/audio.js":"./src/audio.js?v=202612242342",
+  "./src/data.js":"./src/data.js?v=202612242342",
+  "./src/main.js":"./src/main.js?v=202612242342",
+  "./src/manga.js":"./src/manga.js?v=202612242342",
+  "./src/sim.js":"./src/sim.js?v=202612242342",
+  "./src/tutorial.js":"./src/tutorial.js?v=202612242342",
+  "./src/ui.js":"./src/ui.js?v=202612242342",
+  "./src/world.js":"./src/world.js?v=202612242342"
 }}
 </script>
 </head>
@@ -110,6 +110,8 @@
 
 <!-- 対応を選んだ直後、数値の上がり下がりを画面全体のまんなかに大きくポップに出す -->
 <div id="bigpops" aria-hidden="true"></div>
+<!-- できごとが始まる前の「イベント」の看板 -->
+<div id="evboard" class="hidden"><div class="eb-sign"><i class="eb-rope"></i><i class="eb-rope r"></i><b>イベント</b></div></div>
 <div id="overlay" class="hidden"><div id="overlay-box"></div></div>
 <!-- OP のあとの漫画（中身は src/manga.js） -->
 <div id="manga" class="hidden" role="dialog" aria-modal="true" aria-label="まんが"></div>
@@ -138,6 +140,6 @@
   </div>
 </div>
 
-<script type="module" src="src/main.js?v=202612242254"></script>
+<script type="module" src="src/main.js?v=202612242342"></script>
 </body>
 </html>

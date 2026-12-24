@@ -80,6 +80,8 @@ preloadFaces(id => ui.cardLoaded(id));
 const pose = {};
 const wander = {};
 let lastPhase = null, lastEvent = null, lastSeg = null;
+// 「イベント」の看板：むこうから起きたできごとの前にだけ出す。自分から見に行ったとき（visitEv）は出さない
+let boardEv = null, boardOpen = true, visitEv = null, cutAt = -1e9;
 
 // ---- 時間を止めて開くもの（チュートリアル・スマホのメニュー）----
 // 開いているあいだは時間を止め、閉じたら開く前の速さに戻す（一時停止中だったなら止まったまま）。
@@ -285,7 +287,7 @@ function showProfile(id) {
                : `${k.name}さんの ようすを見に行く`,
          next:true, onClick: () => {
            audio.se('click');
-           if (sim.callOn(id)) { enterEvent(); return; }
+           if (sim.callOn(id)) { visitEv = sim.s.ev.event; return; }   // 画面は次のフレームで切り替わる
            // 押すまでのあいだに様子が変わった（パニックになった・別室へ行った等）。
            // 押せないボタンを残すと固まって見えるので、いまの様子で出し直す。
            ui.flash(`${k.name}さんの ようすが変わった。`);
@@ -327,7 +329,8 @@ function evKidsList(worriedFn) {
 
 function enterEvent() {
   const e = sim.s.ev.event, k = KIDS.find(x => x.id === e.who);
-  audio.se(e.kind === 'panic' ? 'bad' : e.title.includes('チャイム') ? 'chime' : 'event');
+  // 看板を出したできごとは、看板の音がもう鳴っているので、いつもの音は重ねない
+  audio.se(e.kind === 'panic' ? 'bad' : e.title.includes('チャイム') ? 'chime' : e === boardEv ? '' : 'event');
   // 崩れた瞬間だけ大ごまを出す。こちらから見に行った「まだ 席に戻れない」では出さない
   if (e.kind === 'panic' || (e.kind === 'away' && e.title === AWAY_EVENT.title)) ui.oogoma(e.kind, k.name);
   ui.setTalk({ name:evNames(), id:k.id, look:k.look, worried:true, title:e.title, text:e.text, late:!!e.late,
@@ -449,9 +452,20 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   const s = sim.s;
 
+  // 時間割が切り替わった瞬間（始めた直後の「とうこう」も含む）にカットインを出す
+  if (s.phase === 'play' || s.phase === 'event') {
+    const segNow = sim.seg();
+    if (segNow !== lastSeg) { lastSeg = segNow; cutAt = now; ui.cutin(segNow.label, segNow.cut); audio.se('cutin'); }
+  }
+
   // できごとが続けて起きることがあるので、場面だけでなく「どのできごとか」も見る
   const evNow = s.phase === 'event' ? s.ev.event : null;
-  if (s.phase !== lastPhase || evNow !== lastEvent) {
+  if (evNow && evNow !== lastEvent && evNow !== visitEv && evNow !== boardEv) {
+    boardEv = evNow; boardOpen = false;
+    ui.eventBoard({ delay: Math.max(0, 1200 - (now - cutAt)), onDrop: () => audio.se('board'), onOpen: () => { boardOpen = true; } });
+  }
+  const waiting = evNow && !boardOpen;      // 看板が出ているあいだは、できごとの画面をまだ出さない（時間はもう止まっている）
+  if (!waiting && (s.phase !== lastPhase || evNow !== lastEvent)) {
     if (s.phase === 'prep' && s.phase !== lastPhase) enterPrep();
     if (s.phase === 'event') enterEvent();
     if (s.phase === 'play' && (lastPhase === 'event' || lastPhase === 'prep')) talkTeacher();
@@ -468,17 +482,11 @@ function frame(now) {
     }
   }
 
-  // 時間割が切り替わった瞬間（始めた直後の「とうこう」も含む）にカットインを出す
-  if (s.phase === 'play' || s.phase === 'event') {
-    const segNow = sim.seg();
-    if (segNow !== lastSeg) { lastSeg = segNow; ui.cutin(segNow.label, segNow.cut); audio.se('cutin'); }
-  }
-
   sim.tick(dt);
   syncWorld(dt);
   world.step(dt);
   world.render();
-  ui.setSpot(s.phase === 'event' ? evWhos().map(id => world.screenOf(id)) : null);
+  ui.setSpot(s.phase === 'event' && !waiting ? evWhos().map(id => world.screenOf(id)) : null);
   if (s.notice) {
     ui.flash(s.notice.text);
     if (s.notice.kind === 'withdraw') ui.oogoma('withdraw', KIDS.find(x => x.id === s.notice.who)?.name);
@@ -486,6 +494,8 @@ function frame(now) {
   }
   audio.setMode(audioMode());
 
+  // 看板のあいだと、いまの tick でできごとが起きた瞬間は、下の画面を切り替えない（看板で暗くなってから替える）
+  if (waiting || (s.phase === 'event' && s.ev.event !== lastEvent)) { requestAnimationFrame(frame); return; }
   if ((accTop += dt) > .1) { accTop = 0; ui.renderTop(sim); }
   if (dirty.panel || (accPanel += dt) > .25) { accPanel = 0; dirty.panel = false; ui.renderPanel(sim, pickKid); }
   if (dirty.cards && s.phase === 'prep') { dirty.cards = false; ui.renderCards(sim, pickKid); }

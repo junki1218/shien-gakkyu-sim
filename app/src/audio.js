@@ -124,6 +124,12 @@ export function createAudio() {
     cutin:  t => { tone(t, 784, .16, { type:'triangle', gain:.11, out:seG });
                    tone(t+.11, 1175, .28, { type:'triangle', gain:.10, out:seG }); },
     // タイトルで「はじめる」を押したとき。きらっと上がる音
+    // 「イベント」の看板：しゅっと下りて、どんと止まり、きらっと鳴る
+    board:  t => { noise(t, .30, .09, 2200, seG);
+                   tone(t+.30, 98, .38, { type:'sine', gain:.34, cut:600, out:seG });
+                   tone(t+.30, 196, .16, { type:'triangle', gain:.14, cut:900, out:seG });
+                   noise(t+.30, .10, .12, 700, seG);
+                   [784,1175,1568].forEach((f,i) => tone(t+.46+i*.07, f, .34, { type:'triangle', gain:.10, out:seG })); },
     page:   t => { noise(t, .16, .10, 3200, seG); tone(t+.05, 620, .06, { type:'triangle', gain:.05, out:seG }); },   // 漫画をめくる
     start:  t => { [784,988,1175,1568].forEach((f,i)=>tone(t+i*.07, f, .32, { type:'triangle', gain:.10, out:seG }));
                    tone(t+.3, 2093, .7, { type:'sine', gain:.06, cut:6000, out:seG }); },
