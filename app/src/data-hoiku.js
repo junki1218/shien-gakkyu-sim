@@ -2,7 +2,7 @@
 // 同じ名前をここで書くと、こちらが優先される（export * より、このファイルの export が強い）。
 // 名前・エピソードはすべて架空。ストーリーと設計は docs/scenario-hoiku/story.md
 export * from './data.js';
-import { TRAIT_LABEL as BASE_LABEL, WORDS as BASE_WORDS, pickToday, CALM_PER_MIN } from './data.js';
+import { TRAIT_LABEL as BASE_LABEL, WORDS as BASE_WORDS, pickToday, CALM_PER_MIN, REQUEST_LOSS } from './data.js';
 
 export { ROOM, createRoomSync } from './room-hoiku.js';
 import { JOIN_AT } from './room-hoiku.js';
@@ -220,6 +220,14 @@ export const SUPPORTS = [
   { id:'plate', name:'小さな おさら', cost:1, tags:['taste'], heal:0.18, spot:[9.0,5.55], where:['lunch','snack'],
     img:'card_plate.png', short:'ひと口ぶんから選べる',
     desc:'苦手な物を、ほんのひと口だけのせる小皿。食べても、見るだけでも、残してもいい' },
+];
+
+// 保護者から申請のあった合理的配慮（決まりは data.js の REQUESTS と同じ。減点 REQUEST_LOSS も同じ値）。
+// ユズは「呼ばない6人」の1人。2人だけを見ていると、この申請に気づきにくい
+export const REQUESTS = [
+  { id:'timetimer', who:'ren',    text:'終わりが目で見えると、家でも切り替えられます。園でも、残りの時間が見えるものを使ってください。' },
+  { id:'plate',     who:'koharu', text:'食べられる物が少なく、たくさん盛られると手が出ません。ひと口ぶんだけ、別のお皿に分けてください。' },
+  { id:'earmuff',   who:'yuzu',   text:'まわりの声が大きいと、だまってがまんしてしまいます。自分で使えるように、イヤーマフを置いてください。' },
 ];
 
 // 交流学級は無い
@@ -757,7 +765,7 @@ export function ending(kids, grade) {
 export const WORDS = { ...BASE_WORDS,
   roster:'8人を見る', kids:'子どもたち', start:'とうえんを むかえる', restHead:'まわりの6人', mainHead:'きょう 気になる2人',
   peek:'部屋で見る', story:'おはなし', timetable:'1日の流れ', room:'部屋',
-  prepTalk:n => `レンさんと コハルさんを中心に、支援を ${n}ポイントぶん 用意しよう。`,
+  prepTalk:(n, m) => `レンさんと コハルさんを中心に、支援を ${n}ポイントぶん 用意しよう。\n保護者からの 申請が ${m}つ 来ている。`,
   playTalk:'気になる子を 押して、ようすを見に行こう。黄色い枠の子は、待っている。',
   noFit:'この8人には いない',
   state:{ away:'とびだし', withdraw:'かたまる', panic:'パニック', cool:'おちつきコーナー', parked:'おちつきコーナー（お迎えまで）', out:'別の部屋' },
@@ -787,7 +795,7 @@ export const STORY = [
   { title:'呼ばない 6人', faces:['ao','mio','hiro','mana','yuzu','taku'],
     text:'できごとを起こすのは、レンさんとコハルさんの2人だけ。ほかの6人は、先生を呼びません。だから、2人だけを見ていると、待っている子に気づけなくなります。黄色い枠が合図です。' },
   { title:'朝の 準備', cards:['schedule','mark','role','piccard','blanket','tools'],
-    text:'支援を置けるのは8ポイントぶんだけ。レンさんに合うものと、コハルさんに合うものは、ほとんど別々です。どちらに寄せるか、広く備えるか。きょうの8ポイントを決めてください。' },
+    text:'支援を置けるのは8ポイントぶんだけ。保護者から申請のあった支援も、3つ来ています。レンさんに合うものと、コハルさんに合うものは、ほとんど別々。きょうの8ポイントを決めてください。' },
   { title:'ねずみは、さいごに来る', faces:['koharu','ren'],
     text:'「おおきな かぶ」では、いちばん小さなねずみが、いちばん最後に来て、かぶが抜けます。おくれて入ってもいい。見ているのも、参加のひとつ。さあ、8時40分です。' },
 ];
@@ -812,6 +820,7 @@ export const TUTORIAL = [
   { fig:'prep', title:'① 準備：先に支援を置く', lead:'子どもが登園してくる前に、支援を用意します。置けるのは 8 ポイントぶんまでです。',
     points:[
       '置いた支援は<b>その日ずっと効きます。</b>時間ごとの負担（ピアノの音、のりの感触、待つ時間…）を減らし、できごとのときに<b>強い対応が選べる</b>ようになります。',
+      `<b>「保護者から申請」の札がある${REQUESTS.length}枚</b>は、合理的配慮の申し出があったものです。合う・合わないとは別に、<b>用意しないと、おわりの成績で1つにつき${REQUEST_LOSS}点（ランク1つぶん）引かれます。</b>`,
       'レンに合うものと、コハルに合うものは、ほとんど別々です。<b>2人ぶん全部は置けません。</b>',
       '時間が決まっているカードもあります（小さなおさらは、給食とおやつだけ）。園庭には持っていけないものもあります。',
     ] },
@@ -843,7 +852,7 @@ export const TUTORIAL = [
     ] },
   { fig:'result', title:'⑥ おわりの成績', lead:'お迎えの時間になると、ふりかえりが出ます。',
     points:[
-      '<b>S〜D のランク</b>が出ます。クラス8人の平均で、<b>安心感と参加度の両方が 70 以上で S</b>、60 以上で A、50 以上で B、40 以上で C。',
+      '<b>S〜D のランク</b>が出ます。クラス8人の平均で、<b>安心感と参加度の両方が 70 以上で S</b>、60 以上で A、50 以上で B、40 以上で C。申請のあった配慮を用意しなかった日は、減点したあとの数で決まります。',
       '2人だけを見ていると、6人が下がってランクは上がりません。6人だけを見ていると、2人が崩れます。',
       '劇の「かぶ」がどうなったかも、ランクで変わります。',
       '何度でもやり直せます。<b>置く支援だけを変えて</b>くらべてみてください。',
@@ -862,16 +871,16 @@ export const FIG_SWAP = [
 export const FIGS = {
   prep: `
     <div class="fg-prep">
-      <div class="fg-p-head"><span>支援カードを えらぶ</span><span class="fg-pts">のこり 0 / 8 pt</span></div>
+      <div class="fg-p-head"><span>支援カードを えらぶ</span><span class="fg-pts">のこり 1 / 8 pt</span></div>
       <div class="fg-cards">
-        <div class="fg-sc on"><i style="--c:#5AA9E6">絵</i><b>絵カードの よてい表</b><em>2 pt</em><u>置いた</u></div>
-        <div class="fg-sc on"><i style="--c:#8CC084">足</i><b>足がたマーク</b><em>1 pt</em><u>置いた</u></div>
+        <div class="fg-sc on"><i style="--c:#E07A7A">タ</i><span class="sc-req">申請</span><b>タイムタイマー</b><em>2 pt</em><u>置いた</u></div>
+        <div class="fg-sc on"><i style="--c:#5AA9E6">イ</i><span class="sc-req">申請</span><b>イヤーマフ</b><em>1 pt</em><u>置いた</u></div>
+        <div class="fg-sc on"><i style="--c:#C98A3C">さ</i><span class="sc-req">申請</span><b>小さな おさら</b><em>1 pt</em><u>置いた</u></div>
         <div class="fg-sc on"><i style="--c:#E58FB1">お</i><b>おちつきコーナー</b><em>2 pt</em><u>置いた</u></div>
-        <div class="fg-sc on"><i style="--c:#E07A7A">タ</i><b>タイムタイマー</b><em>2 pt</em><u>置いた</u></div>
-        <div class="fg-sc on glow"><i style="--c:#6FA3D8">タ</i><b>お気に入りの タオル</b><em>1 pt</em><u>コハルさんに 合う</u></div>
-        <div class="fg-sc off"><i style="--c:#C98A3C">さ</i><b>小さな おさら</b><em>1 pt</em><u>pt が たりない</u></div>
+        <div class="fg-sc on"><i style="--c:#8CC084">足</i><b>足がたマーク</b><em>1 pt</em><u>置いた</u></div>
+        <div class="fg-sc glow"><i style="--c:#6FA3D8">タ</i><b>お気に入りの タオル</b><em>1 pt</em><u>コハルさんに 合う</u></div>
       </div>
-      <div class="fg-cap">太い枠と ✓＝置いた支援。8人を押すと合うカードが光る。ⓘ（長押し）でくわしく。</div>
+      <div class="fg-cap">太い枠と ✓＝置いた支援。オレンジの札＝保護者から申請のあった支援。8人を押すと合うカードが光る。</div>
     </div>`,
   aim: `
     <div class="fg-aim">

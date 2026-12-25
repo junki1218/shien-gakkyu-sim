@@ -1,10 +1,12 @@
 // 画面（上部バー・右パネル・セリフ欄・結果）
 // 場面（支援学級／保育園）のデータは createUI(D) で受け取る。ここの変数は、その場面のもの
 let KIDS, SUPPORTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED,
-    START_HOUR, START_MIN, OOGOMA, OOGOMA_LABEL, CARDS_READY, TRAIT_LABEL, GRADES, W;
+    START_HOUR, START_MIN, OOGOMA, OOGOMA_LABEL, CARDS_READY, TRAIT_LABEL, GRADES, REQUESTS, REQUEST_LOSS, W;
 function useScene(D) {
   ({ KIDS, SUPPORTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED,
-     START_HOUR, START_MIN, OOGOMA, OOGOMA_LABEL, CARDS_READY, TRAIT_LABEL, GRADES, WORDS: W } = D);
+     START_HOUR, START_MIN, OOGOMA, OOGOMA_LABEL, CARDS_READY, TRAIT_LABEL, GRADES, REQUESTS = [], REQUEST_LOSS = 0, WORDS: W } = D);
+  // 保護者から申請のあった支援を、一覧のはじめに並べる
+  SUPPORTS = [...SUPPORTS].sort((a, b) => !!requestOf(b.id) - !!requestOf(a.id));
 }
 
 const $ = id => document.getElementById(id);
@@ -41,6 +43,8 @@ const cardImg = {};                       // id → Image（読めた）| null�
 const INI_COLOR = ['#5AA9E6','#8CC084','#E58FB1','#F2A541','#9AA8B8','#C9A0DC',
                    '#E07A7A','#6FA3D8','#D9A441','#5FAE6E','#B88A5A','#3E73A0'];
 const supportOf = id => SUPPORTS.find(x => x.id === id);
+const requestOf = id => REQUESTS.find(x => x.id === id);
+const nameOf = id => KIDS.find(k => k.id === id).name;
 export function cardPic(id, cls = '') {
   const sp = supportOf(id); if (!sp) return '';
   if (cardImg[id]) return `<img class="cpic ${cls}" src="${cardImg[id].src}" alt="" draggable="false">`;
@@ -213,7 +217,9 @@ export function createUI(D, handlers) {
     const cell = el('div', 'scell');
     const btn = el('button', 'scard');
     btn.type = 'button';
+    const ask = requestOf(sp.id);
     btn.innerHTML = `<span class="sc-pic">${cardPic(sp.id)}</span>`
+      + (ask ? `<span class="sc-req"><i>${nameOf(ask.who)}さんの</i>保護者から申請</span>` : '')
       + `<span class="sc-name">${sp.name}</span>`
       + `<span class="sc-short">${sp.short}</span>`
       + `<span class="sc-meta"><span class="sc-pt">${sp.cost} pt</span></span>`
@@ -249,6 +255,7 @@ export function createUI(D, handlers) {
       dot.onclick = () => goCard(idx, true);
       dotsBox.appendChild(dot);
       dots[sp.id] = dot;
+      dot.classList.toggle('ask', !!ask);
     }
   });
   if (prevBtn) prevBtn.onclick = () => goCard(activeIdx - 1, true);
@@ -283,7 +290,7 @@ export function createUI(D, handlers) {
       const harm = !!kid && !!sp.harm?.includes(kid.id);
       const fit = !!kid && !harm && sp.tags.some(t => kid.traits.includes(t));
       if (fit && firstFit < 0) firstFit = i;
-      c.cell.className = 'scell' + (on ? ' on' : '') + (poor ? ' poor' : '') + (fit ? ' glow' : '') + (harm ? ' harm' : '');
+      c.cell.className = 'scell' + (requestOf(sp.id) ? ' ask' : '') + (on ? ' on' : '') + (poor ? ' poor' : '') + (fit ? ' glow' : '') + (harm ? ' harm' : '');
       c.btn.setAttribute('aria-pressed', String(on));
       c.state.textContent = on ? '置いた' : poor ? 'pt が たりない' : '';
       c.fit.textContent = harm ? `${kid.name}さんには 合わないことがある` : fit ? `${kid.name}さんに 合う` : '';
@@ -305,10 +312,11 @@ export function createUI(D, handlers) {
   function openInfo(id, from) {
     const sp = supportOf(id);
     const fits = KIDS.filter(k => sp.tags.some(t => k.traits.includes(t)));
-    const harms = KIDS.filter(k => sp.harm?.includes(k.id));
+    const harms = KIDS.filter(k => sp.harm?.includes(k.id)), ask = requestOf(id);
     $('ci-body').innerHTML = `
       <div class="ci-head">${cardPic(id, 'lg')}<h3 id="ci-name">${sp.name}</h3><span class="sc-pt">${sp.cost} pt</span></div>
       <p class="ci-desc">${sp.desc}</p>
+      ${ask ? `<div class="ci-ask"><b>${nameOf(ask.who)}さんの 保護者からの申請</b><p>「${ask.text}」</p><small>用意しないと、おわりの成績で −${REQUEST_LOSS}点</small></div>` : ''}
       <div class="ci-row"><b>効く苦手</b>${sp.tags.map(t => `<span class="sc-tag">${TRAIT_LABEL[t] ?? t}</span>`).join(' ')}</div>
       <div class="ci-row"><b>効く子</b>${fits.length ? fits.map(k => k.name + 'さん').join('・') : W.noFit}</div>
       ${harms.map(k => `<div class="ci-row ci-harm">${k.name}さんには 合わないことがある</div>`).join('')}`;
@@ -552,7 +560,9 @@ export function createUI(D, handlers) {
       p.appendChild(list);
       if (keepX) list.scrollLeft = keepX;
       const foot = el('div','prep-foot');
-      foot.appendChild(el('div','pts big', `のこり ${sim.pointsLeft()} / ${PREP_POINTS} pt`));
+      const asked = sim.requests(), got = asked.filter(r => r.ok).length;
+      foot.appendChild(el('div','pts big', `<span>のこり ${sim.pointsLeft()} / ${PREP_POINTS} pt</span>`
+        + (asked.length ? `<span class="pt-ask${got === asked.length ? ' done' : ''}">申請 ${got} / ${asked.length}${got === asked.length ? ' ✓' : ''}</span>` : '')));
       const go = el('button','go prep-go',W.start);
       go.type = 'button';
       go.onclick = handlers.onStart; foot.appendChild(go);
@@ -678,6 +688,7 @@ export function createUI(D, handlers) {
           <div class="prof-main">
             <div><b>にがて：</b>${profile.nigate}</div>
             <div><b>落ち着ける方法：</b>${profile.ochitsuku}</div>
+            ${profile.ask ? `<div class="prof-ask"><b>保護者からの申請：</b>${profile.ask}</div>` : ''}
           </div>
           ${barsHtml}
           <div class="prof-more-wrap">
@@ -783,7 +794,14 @@ export function createUI(D, handlers) {
     const hints = r.hints.length
       ? `<h3>この結果になった理由</h3><ul class="hints">${r.hints.map(t => `<li>${t}</li>`).join('')}</ul>`
       : '';
-    const gradeRule = GRADES.map(x => `${x.g} ${x.line}`).join(' ／ ') + ' 以上（安心感・参加度の両方とも）';
+    const gradeRule = GRADES.map(x => `${x.g} ${x.line}`).join(' ／ ') + ' 以上（安心感・参加度の両方とも）'
+                    + (r.loss ? `。申請の減点 −${r.loss} を引いた数で決まる` : '');
+    const got = r.asked.filter(q => q.ok).length;
+    const askLine = !r.asked.length ? '' : r.loss
+      ? `<p class="res-ask ng">保護者からの申請：${got ? `${r.asked.length}つのうち ${got}つだけ 用意した` : '1つも 用意しなかった'}<b>−${r.loss}点</b></p>`
+      : `<p class="res-ask">保護者からの申請は、${r.asked.length}つとも 用意した</p>`;
+    const askRows = r.asked.map(q => `<li class="${q.ok ? 'ok' : 'ng'}">${cardPic(q.id, 'sm' + (q.ok ? '' : ' gray'))}<span>${sim.support(q.id).name}<small>${nameOf(q.who)}さん</small></span>`
+                                      + `<em>${q.ok ? '✓ 用意した' : `用意しなかった −${REQUEST_LOSS}`}</em></li>`).join('');
     const box = $('overlay-box');
     box.className = 'res-mode-simple';
     box.innerHTML = `
@@ -792,7 +810,8 @@ export function createUI(D, handlers) {
         <div class="res-grade-cap">1日の結果</div>
         <div class="res-grade g-${r.grade}" aria-label="ランク ${r.grade}">${r.grade}</div>
         <div class="res-rank${r.over ? ' over' : ''}">${r.rank}</div>
-        ${D.ending ? `<p class="res-end">${D.ending(s.kids, r.grade)}</p>` : ''}
+        ${D.ending ? `<p class="res-end">${D.ending(s.kids, r.room)}</p>` : ''}
+        ${askLine}
         <p class="res-note">${r.note}</p>
         <div class="res-acts">
           <button class="go" id="again" type="button">もう一度あそぶ</button>
@@ -804,10 +823,11 @@ export function createUI(D, handlers) {
           <h2>くわしい結果（ランク ${r.grade}）</h2>
           <button class="res-close" id="res-detail-close" type="button">とじる</button>
         </div>
-        <div class="res-nums">
+        <div class="res-nums${r.loss ? ' four' : ''}">
           <div><span>安心感</span><b>${r.calm}</b></div>
           <div><span>参加度</span><b>${r.engage}</b></div>
           <div><span>先生の体力</span><b>${r.stamina}</b></div>
+          ${r.loss ? `<div class="loss"><span>申請の減点</span><b>−${r.loss}</b></div>` : ''}
         </div>
         <p class="res-rule">ランクの基準：${gradeRule}</p>
         <div class="tally">
@@ -816,6 +836,7 @@ export function createUI(D, handlers) {
           <div>つらくさせた<b>${r.tally.bad}</b>回</div>
         </div>
         ${hints}
+        ${askRows ? `<h3>保護者からの申請（合理的配慮）</h3><ul class="ask-list">${askRows}</ul>` : ''}
         <h3>置いた支援</h3>
         <div class="placed">${s.placed.length ? chips(s.placed) : '<span class="chip none">なし</span>'}</div>
         ${missed.length ? `<h3>あれば選べた支援（その対応が出た回数）</h3><div class="placed">${chips(missed, 'miss')}</div>` : ''}

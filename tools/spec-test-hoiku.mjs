@@ -99,5 +99,28 @@ ok('保育園のことばに「授業」「交流学級」「T2」が残って�
 const src = fs.readFileSync(new URL('../app/index.html', import.meta.url), 'utf8');
 ok('えらぶ画面のことばは「特別支援学級」「保育園」', /id="pick-gakkyu"[\s\S]*?<b>特別支援学級<\/b>/.test(src) && /id="pick-hoiku"[\s\S]*?<b>保育園<\/b>/.test(src));
 
+// ---- 保護者から申請のあった合理的配慮（用意しないと、おわりに減点）----
+{
+  const { REQUESTS, REQUEST_LOSS, GRADES } = D;
+  const sup = id => D.SUPPORTS.find(s => s.id === id), pt = REQUESTS.reduce((a, r) => a + sup(r.id).cost, 0);
+  ok('申請は3つ。支援カードと子どもが実在し、別々の子から', REQUESTS.length === 3 && REQUESTS.every(r => sup(r.id) && D.KIDS.some(k => k.id === r.who) && r.text)
+     && new Set(REQUESTS.map(r => r.who)).size === 3);
+  ok('申請の支援は、その子の苦手に合い、つらくさせない', REQUESTS.every(r => sup(r.id).tags.some(t => D.KIDS.find(k => k.id === r.who).traits.includes(t)) && !sup(r.id).harm?.includes(r.who)));
+  ok('3つとも置いても、ほかの支援を選ぶポイントが残る', D.PREP_POINTS - pt >= 3, `申請${pt}pt／残り${D.PREP_POINTS - pt}pt`);
+  ok('申請の支援は、きょうのできごとで使う場面がある', REQUESTS.every(r => D.EVENTS.some(e => e.choices.some(c => c.needs === r.id && c.kind === 'prevent'))));
+  const end = (ids, v) => {
+    const sim = createSim(D); ids.forEach(id => sim.toggle(id)); sim.start();
+    sim.s.kids.forEach(k => { k.calm = k.engage = v; }); sim.finish(); return sim.result();
+  };
+  const all = REQUESTS.map(r => r.id);
+  const a = end(all, 72), b = end(all.slice(1), 72), c = end([], 72);
+  ok('3つとも用意すれば減点なし', a.loss === 0 && a.grade === 'S' && a.asked.every(r => r.ok));
+  ok('1つ抜けるごとに減点され、ランクに効く', b.loss === REQUEST_LOSS && b.grade === 'A' && c.loss === 3 * REQUEST_LOSS && c.grade === 'C', `${a.grade}→${b.grade}→${c.grade}`);
+  ok('教室の安心感・参加度の数はそのまま（減点前のランクも残る）', c.calm === 72 && c.engage === 72 && c.room === 'S');
+  ok('減点の理由が、ふりかえりのいちばん上に出る', c.hints[0].includes('申請') && REQUESTS.every(r => c.hints[0].includes(sup(r.id).name)) && !a.hints.some(h => h.includes('申請')));
+  ok('合うかどうかに関係なく、ほかの支援を置いても減点は減らない', end(D.SUPPORTS.filter(s => !all.includes(s.id)).map(s => s.id), 72).loss === 3 * REQUEST_LOSS);
+  ok('クリアの線も、減点したあとで見る', end([], 62).cleared === false && end(all, 62).cleared === true && GRADES.length === 4);
+}
+
 console.log(ng ? `\nNG ${ng}件` : '\nぜんぶ OK');
 process.exit(ng ? 1 : 0);

@@ -11,7 +11,7 @@ export function createSim(D = SCHOOL) {
          COOL_SEATS, COOL_MINS, COOL_SELF, COOL_SELF_MAX, COOL_LINE, COOL_CALM, COOL_ENGAGE, LATE_MULT,
          HARM_PER_MIN, YELLOW_BELOW, PINK_FROM, KOURYU, KOURYU_MIN_LEFT, PRETALK_EVENTS, LUNCH_HEAL,
          AWAY_EVENT, WITHDRAW_EVENT, PANIC_EVENT, CHECKIN_EVENT, COOL_EVENT, STAMINA_PER_MIN, GRADES, GRADE_D, WORDS: W,
-         DRIFT_RATE, CALM_DROP, CLOCK_RATE } = D;
+         DRIFT_RATE, CALM_DROP, CLOCK_RATE, REQUESTS = [], REQUEST_LOSS = 0 } = D;
   const OUT_KIND = D.OUT_KIND ?? 'pe';       // 部屋の外にいる時間。部屋の支援は使えない
   const s = {
     phase: 'prep',          // prep | play | event | result
@@ -51,6 +51,8 @@ export function createSim(D = SCHOOL) {
   const support = id => SUPPORTS.find(x => x.id === id);
   const pointsLeft = () => PREP_POINTS - s.placed.reduce((a,id) => a + support(id).cost, 0);
   const has = id => s.placed.includes(id);
+  // 保護者から申請のあった合理的配慮（data の REQUESTS）。ok＝用意した
+  const requests = () => REQUESTS.map(r => ({ ...r, ok: has(r.id) }));
   const skipping = () => s.skipTo > s.clock;
   // クールダウンスペースは COOL_SEATS 人まで。パニックで終わりまで過ごす子も1席ぶん使う。
   const coolUsed = () => s.kids.filter(k => k.status === 'cool' || k.status === 'parked').length;
@@ -495,10 +497,14 @@ export function createSim(D = SCHOOL) {
 
   function result() {
     const calm = avg('calm'), engage = avg('engage'), st = Math.round(s.stamina);
-    const cleared = !s.over && calm >= CLEAR_LINE && engage >= CLEAR_LINE;
+    // 申請のあった配慮を用意しなかったぶんの減点。教室のようす（calm・engage）はそのまま返し、ランクだけを引いた数で決める
+    const asked = requests(), loss = asked.filter(r => !r.ok).length * REQUEST_LOSS;
+    const cleared = !s.over && calm - loss >= CLEAR_LINE && engage - loss >= CLEAR_LINE;
     // ランク：安心感・参加度の両方が線以上の、いちばん上のもの。届かない日とゲームオーバーは D
-    const hit = s.over ? null : GRADES.find(x => calm >= x.line && engage >= x.line);
+    const rankAt = cut => s.over ? null : GRADES.find(x => calm - cut >= x.line && engage - cut >= x.line);
+    const hit = rankAt(loss);
     const grade = hit ? hit.g : GRADE_D.g;
+    const room = rankAt(0)?.g ?? GRADE_D.g;      // 減点の前のランク（劇のおわりの一言など、教室で実際に起きたことを書くときに使う）
     const rank = hit ? hit.label : s.over ? GRADE_D.over : GRADE_D.label;
     const note = s.over
                  ? W.over(s.over)
@@ -507,15 +513,18 @@ export function createSim(D = SCHOOL) {
                : '先生の体力にも余裕が残った。';
     const t = { prevent:0, onsite:0, bad:0 };
     for (const l of s.log) t[l.kind]++;
-    return { calm, engage, stamina:st, cleared, grade, rank, note, tally:t,
-             line:CLEAR_LINE, over:s.over, hints:hints(calm, engage, st, t, cleared) };
+    return { calm, engage, stamina:st, cleared, grade, room, rank, note, tally:t, asked, loss,
+             line:CLEAR_LINE, over:s.over, hints:hints(calm, engage, st, t, cleared, asked, loss) };
   }
 
   // ---- ふりかえりの「なぜ」----
   // 点だけ返しても次に何を変えればいいか分からないので、その日の記録から理由を読む。
   // 当てはまったものだけを、効いた順に並べる。
-  function hints(calm, engage, st, t, cleared) {
+  function hints(calm, engage, st, t, cleared, asked, loss) {
     const h = [];
+    if (loss)
+      h.push(`保護者から申請のあった${asked.filter(r => !r.ok).map(r => `「${support(r.id).name}」（${kid(r.who).name}さん）`).join('と')}を用意しないまま、1日を終えた（−${loss}点）。` +
+             `申し出のあった合理的配慮は、合う・合わないで決めるものではない。負担が重すぎて用意できないときは、理由を伝えて、ほかの方法を保護者と話し合う。`);
     const uncovered = s.kids.filter(k => !k.quiet && fitCount(k) === 0);
     const coolMin = s.log.filter(l => l.cool).reduce((a, l) => a + (l.mins ?? 0), 0);
 
@@ -550,7 +559,7 @@ export function createSim(D = SCHOOL) {
   }
 
   return { D, s, kid, support, SUPPORTS, KIDS, EVENTS, TIMETABLE,
-           toggle, pointsLeft, has, seg, segAt, timeLabel, skipping,
+           toggle, pointsLeft, has, requests, seg, segAt, timeLabel, skipping,
            avg, tick, choose, chooseMins, resume, start, finish, result, fitCount,
            callOn, callable, coolFree, coolUsed, canPick };
 }

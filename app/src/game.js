@@ -259,6 +259,7 @@ export function startGame(D, audio) {
         engage: Math.round(st.engage),
         showBars: sim.s.phase !== 'prep',
         fitCount: sim.fitCount(st),
+        ask: sim.s.phase === 'prep' ? sim.requests().filter(r => r.who === id).map(r => sim.support(r.id).name).join('・') : '',
         why: canGo ? '' : whyNot(st),
       },
     });
@@ -303,7 +304,7 @@ export function startGame(D, audio) {
   function enterPrep() {
     world.setProps(sim.s.placed); applyHomes();
     ui.setTalk({ name:TEACHER.name, id:'teacher', look:TEACHER.look, teacher:true,
-      text:W.prepTalk(PREP_POINTS) });
+      text:W.prepTalk(PREP_POINTS, sim.requests().length) });
     ui.setChoices([]);
     requestAnimationFrame(() => world.resize());
   }

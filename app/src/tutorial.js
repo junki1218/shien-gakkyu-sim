@@ -39,14 +39,14 @@ const FIGS = {
     <div class="fg-prep">
       <div class="fg-p-head"><span>支援カードを えらぶ</span><span class="fg-pts">のこり 1 / 8 pt</span></div>
       <div class="fg-cards">
-        <div class="fg-sc on"><i style="--c:#5AA9E6">絵</i><b>絵カードスケジュール</b><em>2 pt</em><u>置いた</u></div>
-        <div class="fg-sc on"><i style="--c:#8CC084">イ</i><b>イヤーマフ</b><em>1 pt</em><u>置いた</u></div>
+        <div class="fg-sc on"><i style="--c:#5AA9E6">絵</i><span class="sc-req">申請</span><b>絵カードスケジュール</b><em>2 pt</em><u>置いた</u></div>
+        <div class="fg-sc on"><i style="--c:#8CC084">イ</i><span class="sc-req">申請</span><b>イヤーマフ</b><em>1 pt</em><u>置いた</u></div>
+        <div class="fg-sc on"><i style="--c:#3E73A0">拡</i><span class="sc-req">申請</span><b>拡大教科書</b><em>1 pt</em><u>置いた</u></div>
         <div class="fg-sc on"><i style="--c:#E58FB1">ク</i><b>クールダウンスペース</b><em>2 pt</em><u>置いた</u></div>
-        <div class="fg-sc on"><i style="--c:#E07A7A">タ</i><b>タイムタイマー</b><em>2 pt</em><u>置いた</u></div>
+        <div class="fg-sc on"><i style="--c:#C98A3C">約</i><b>約束カード</b><em>1 pt</em><u>置いた</u></div>
         <div class="fg-sc glow"><i style="--c:#6FA3D8">ふ</i><b>ふわふわの毛布</b><em>1 pt</em><u>メイさんに 合う</u></div>
-        <div class="fg-sc off"><i style="--c:#3E73A0">拡</i><b>拡大教科書</b><em>2 pt</em><u>pt が たりない</u></div>
       </div>
-      <div class="fg-cap">太い枠と ✓＝置いた支援。6人を押すと合うカードが光る。ⓘ（長押し）でくわしく。</div>
+      <div class="fg-cap">太い枠と ✓＝置いた支援。オレンジの札＝保護者から申請のあった支援。6人を押すと合うカードが光る。</div>
     </div>`,
 
   event: `

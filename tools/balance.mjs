@@ -76,6 +76,10 @@ for (const [wn, mode] of WAYS) {
     + `見${String(Math.round(rs.reduce((a,x)=>a+x.r.calls,0)/rs.length)).padStart(2)}  GO${go}`);
   const gd = ['S','A','B','C','D'].map(g => `${g}${rs.filter(x => x.r.grade === g).length}`).join(' ');
   console.log(`${''.padEnd(12)} ランク ${gd}`);
+  const REQ = (D.REQUESTS ?? []).map(r => r.id);   // 保護者からの申請を何枚置いたかで分けて見る（減点した後のランク）
+  if (REQ.length) console.log(`${''.padEnd(12)} 申請 ` + [3, 2, 1, 0].map(n => {
+    const g = rs.filter(x => REQ.filter(id => x.set.includes(id)).length === n), a = g.filter(x => 'SA'.includes(x.r.grade)).length;
+    return `${n}つ:A以上${g.length ? Math.round(a / g.length * 100) : 0}%（${g.length}組）`; }).join(' '));
   if (HOIKU) {                                     // できごとを起こす2人と、呼ばない6人を分けて見る
     const m = (f, key) => { const a = rs.flatMap(x => x.r.kids.filter(f).map(k => k[key])); return Math.round(a.reduce((p, c) => p + c, 0) / a.length); };
     console.log(`${''.padEnd(12)} 2人 安${m(k => !k.quiet, 'calm')} 参${m(k => !k.quiet, 'engage')} ／ 6人 安${m(k => k.quiet, 'calm')} 参${m(k => k.quiet, 'engage')}`
