@@ -1,7 +1,7 @@
 // 支援ずかん（おまけ）。場面をえらぶ画面から開く。文章は data-zukan.js、名前と絵は場面のデータ（SUPPORTS）から取る。
 import * as GAKKYU from './data.js';
 import * as HOIKU from './data-hoiku.js';
-import { ZUKAN_GROUPS, ZUKAN_LEVEL, zukanSources } from './data-zukan.js';
+import { ZUKAN_GROUPS, ZUKAN_LEVEL, ZUKAN_SOURCES, zukanSources } from './data-zukan.js';
 
 const $ = id => document.getElementById(id);
 const find = (D, id) => D.SUPPORTS.find(s => s.id === id);
@@ -36,6 +36,9 @@ export function createZukan({ audio, onClose } = {}) {
     </div>`;
   const body = $('zk-body');
 
+  // 出典1件：短い名前（リンク）と、著者・機関、年、正式な題名
+  const cite = s => `<li><a href="${s.url}" target="_blank" rel="noopener noreferrer">${s.label}</a>
+    <small>${s.who}${s.year ? `（${s.year}）` : ''}「${s.title}」</small></li>`;
   const badge = lv => `<span class="zk-lv ${lv}">${ZUKAN_LEVEL[lv].label}</span>`;
 
   function showList() {
@@ -52,8 +55,11 @@ export function createZukan({ audio, onClose } = {}) {
         </div></section>`).join('')}
       <div class="zk-note">
         ${Object.entries(ZUKAN_LEVEL).map(([k, v]) => `<p>${badge(k)}${v.note}</p>`).join('')}
+        <p>研究の多くは、自閉症のある子どもや若者を調べたものです。ほかの子に、同じように当てはまるとは限りません。</p>
         <p>「国の研究所」は、国立特別支援教育総合研究所の発達障害教育推進センターのことです。</p>
-        <p>資料は 2026年12月に確かめました。「気をつけること」には、このゲームの台本づくりでまとめた注意も入っています。</p>
+        <p>出典は 2026年12月25日に確かめました。「気をつけること」には、このゲームの台本づくりでまとめた注意も入っています。</p>
+        <details class="zk-all"><summary>出典の一覧（${Object.keys(ZUKAN_SOURCES).length}件）</summary>
+          <ul class="zk-src">${Object.values(ZUKAN_SOURCES).map(cite).join('')}</ul></details>
       </div>`;
     body.scrollTop = 0;
     // 1つ見て戻ったときは、見ていた支援のところへ戻す
@@ -80,7 +86,7 @@ export function createZukan({ audio, onClose } = {}) {
           <section class="zk-good"><h4>期待できること</h4><ul>${it.good.map(t => `<li>${t}</li>`).join('')}</ul></section>
           <section class="zk-care"><h4>気をつけること</h4><p>${it.care}</p></section>
           <section class="zk-basis"><h4>どこまで分かっているか ${badge(it.level)}</h4><p>${it.basis}</p>
-            ${src.length ? `<ul class="zk-src">${src.map(s => `<li><a href="${s.url}" target="_blank" rel="noopener noreferrer">${s.name}</a></li>`).join('')}</ul>` : ''}</section>
+            ${src.length ? `<h5>出典</h5><ul class="zk-src">${src.map(cite).join('')}</ul>` : ''}</section>
         </div>
       </article>`;
     body.scrollTop = 0;

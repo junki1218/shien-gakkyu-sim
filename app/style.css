@@ -1972,6 +1972,10 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
 .zk-basis p{font-size:16px}
 .zk-src{margin:8px 0 0;padding-left:1.2em;font-size:15px;line-height:1.5}
 .zk-src li{margin-bottom:8px}
+.zk-src small{display:block;font-size:14px;line-height:1.55;color:#4A5672;overflow-wrap:anywhere}
+.zk-basis h5{margin:10px 0 0;font-size:15px}
+.zk-all summary{min-height:44px;display:flex;align-items:center;width:fit-content;padding:4px 16px;margin-top:8px;border:2px solid #33507E;border-radius:12px;color:#33507E;font-size:16px;font-weight:700;cursor:pointer}
+.zk-all summary:focus-visible{outline:4px solid #E08A00;outline-offset:2px}
 .zk-src a{color:#1F4C82;text-underline-offset:3px;overflow-wrap:anywhere}
 @media (min-width:760px){ .zk-main{grid-template-columns:1fr 1fr} .zk-basis{grid-column:1/-1} }
 @media (max-height:720px) and (orientation:portrait){ #scene-pick{gap:10px} .sp-pic{height:21vh} .sp-card b{font-size:30px} }
