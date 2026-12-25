@@ -2,6 +2,7 @@
 import { startGame } from './game.js';
 import { createAudio } from './audio.js';
 import { quietTaps } from './ui.js';
+import { createZukan } from './zukan.js';
 import * as GAKKYU from './data.js';
 import * as HOIKU from './data-hoiku.js';
 
@@ -62,5 +63,12 @@ function openPick() {
   };
   $('pick-gakkyu').onclick = e => begin(e.currentTarget, GAKKYU);
   $('pick-hoiku').onclick  = e => begin(e.currentTarget, HOIKU);
+  // おまけの支援ずかん。開いているあいだは、下の場面えらびを押せないようにする
+  const zukan = createZukan({ audio, onClose: () => { box.inert = false; } });
+  $('pick-zukan').onclick = e => {
+    if (done) return;
+    audio.init(); audio.se('page');
+    zukan.show(e.currentTarget); box.inert = true;
+  };
   $('pick-gakkyu').focus({ preventScroll:true });
 }

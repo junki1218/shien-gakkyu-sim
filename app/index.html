@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&text=%E5%8F%82%E5%8A%A0%E5%BA%A6%E5%AE%89%E5%BF%83%E6%84%9F%E4%BD%93%E5%8A%9B%2B%E2%88%920123456789TAPOSR%E3%82%BF%E3%83%83%E3%83%97%E3%81%97%E3%81%A6%E3%81%AF%E3%81%98%E3%82%81%E3%82%8B%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E7%89%B9%E5%88%A5%E6%94%AF%E6%8F%B4%E5%AD%A6%E7%B4%9A%E4%BF%9D%E8%82%B2%E5%9C%92%E3%81%A8%E3%81%B3%E3%81%A0%E3%81%8B%E3%81%9F%E3%81%BE%E3%83%91%E3%83%8B%E3%82%AF&display=swap">
-<link rel="stylesheet" href="style.css?v=202612251250">
+<link rel="stylesheet" href="style.css?v=202612251638">
 <!-- three.js は CDN から読む。オフラインで使う場合は game/ で `npm install three` して
      下の2行を "./node_modules/three/build/three.module.js" と
      "./node_modules/three/examples/jsm/" に書き換える。 -->
@@ -18,17 +18,19 @@
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
-  "./src/audio.js":"./src/audio.js?v=202612251250",
-  "./src/data-hoiku.js":"./src/data-hoiku.js?v=202612251250",
-  "./src/data.js":"./src/data.js?v=202612251250",
-  "./src/game.js":"./src/game.js?v=202612251250",
-  "./src/main.js":"./src/main.js?v=202612251250",
-  "./src/manga.js":"./src/manga.js?v=202612251250",
-  "./src/room-hoiku.js":"./src/room-hoiku.js?v=202612251250",
-  "./src/sim.js":"./src/sim.js?v=202612251250",
-  "./src/tutorial.js":"./src/tutorial.js?v=202612251250",
-  "./src/ui.js":"./src/ui.js?v=202612251250",
-  "./src/world.js":"./src/world.js?v=202612251250"
+  "./src/audio.js":"./src/audio.js?v=202612251638",
+  "./src/data-hoiku.js":"./src/data-hoiku.js?v=202612251638",
+  "./src/data-zukan.js":"./src/data-zukan.js?v=202612251638",
+  "./src/data.js":"./src/data.js?v=202612251638",
+  "./src/game.js":"./src/game.js?v=202612251638",
+  "./src/main.js":"./src/main.js?v=202612251638",
+  "./src/manga.js":"./src/manga.js?v=202612251638",
+  "./src/room-hoiku.js":"./src/room-hoiku.js?v=202612251638",
+  "./src/sim.js":"./src/sim.js?v=202612251638",
+  "./src/tutorial.js":"./src/tutorial.js?v=202612251638",
+  "./src/ui.js":"./src/ui.js?v=202612251638",
+  "./src/world.js":"./src/world.js?v=202612251638",
+  "./src/zukan.js":"./src/zukan.js?v=202612251638"
 }}
 </script>
 </head>
@@ -49,7 +51,10 @@
     <button id="pick-gakkyu" class="sp-card sp-gakkyu" type="button"><span class="sp-pic"></span><b>特別支援学級</b><small>子ども6人・授業のある1日</small></button>
     <button id="pick-hoiku" class="sp-card sp-hoiku" type="button"><span class="sp-pic"></span><b>保育園</b><small>子ども8人・登園からお迎えまで</small></button>
   </div>
+  <button id="pick-zukan" class="sp-extra" type="button"><i>おまけ</i><b>支援ずかん</b><small>支援のねらいと、期待できること</small></button>
 </div>
+<!-- おまけ：支援ずかん（中身は src/zukan.js・src/data-zukan.js） -->
+<div id="zukan" class="hidden" role="dialog" aria-modal="true" aria-labelledby="zk-title"></div>
 <div id="app">
 
   <header id="topbar">
@@ -152,6 +157,6 @@
   </div>
 </div>
 
-<script type="module" src="src/main.js?v=202612251250"></script>
+<script type="module" src="src/main.js?v=202612251638"></script>
 </body>
 </html>

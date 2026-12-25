@@ -1911,3 +1911,74 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
 #app.eight[data-phase=event] #choices button .cpic.sm{font-size:inherit}
 /* 大ごまが出ているあいだは、時間割のカットインを重ねない */
 #stage:has(.oogoma.show) .cutin{visibility:hidden}
+
+/* ==== おまけ：支援ずかん（zukan.js。場面をえらぶ画面から開く）==== */
+.sp-extra{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 10px;max-width:100%;min-height:48px;padding:8px 22px;border:3px solid #FFD45C;border-radius:999px;
+  background:rgba(255,212,92,.12);color:#fff;transition:transform .16s ease}
+.sp-extra:hover{background:rgba(255,212,92,.24)}
+.sp-extra:active{transform:scale(.97)}
+.sp-extra:focus-visible{outline:4px solid #FFD45C;outline-offset:3px}
+.sp-extra i{font-style:normal;font-size:14px;font-weight:700;background:#FFD45C;color:#2A3349;border-radius:999px;padding:2px 10px}
+.sp-extra b{font-size:clamp(18px,3.2vmin,24px)}
+.sp-extra small{font-size:clamp(14px,2.2vmin,16px);color:#DCE6F5}
+
+#zukan{position:fixed;inset:0;z-index:78;background:#1C2740;display:flex;justify-content:center;
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.zk-box{width:min(980px,100%);height:100%;display:flex;flex-direction:column;background:#FFF9EC;color:#2A3349;border-radius:18px;overflow:hidden}
+.zk-head{flex:none;display:flex;align-items:center;gap:10px;padding:8px 10px;background:#33507E;color:#fff}
+.zk-head h2{flex:1;margin:0;font-size:clamp(19px,3.4vmin,26px);text-align:center}
+.zk-head button,.zk-foot button{min-width:48px;height:44px;padding:0 14px;border:2px solid rgba(255,255,255,.7);border-radius:12px;background:transparent;color:#fff;font-size:17px;font-weight:700;white-space:nowrap}
+.zk-head button:hover{background:rgba(255,255,255,.16)}
+.zk-head .zk-x{font-size:24px;line-height:1}
+#zukan button:focus-visible,#zukan a:focus-visible{outline:4px solid #E08A00;outline-offset:2px}
+.zk-body{flex:1;min-height:0;overflow-y:auto;padding:14px clamp(12px,3vw,28px) 20px;outline:none;overscroll-behavior:contain}
+.zk-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-top:2px solid #E6D9BC}
+.zk-foot button{border-color:#33507E;color:#33507E;min-width:96px}
+.zk-foot button:hover{background:#E8EEF8}
+.zk-foot span{font-size:16px;font-variant-numeric:tabular-nums;color:#4A5672}
+[data-view=list] .zk-foot{display:none}
+[data-view=list] .zk-back{visibility:hidden}
+
+.zk-lead{margin:0 0 6px;font-size:17px;line-height:1.7}
+.zk-group h3{margin:16px 0 8px;font-size:19px;color:#2C5A94}
+.zk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
+.zk-card{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:10px 8px;border:2px solid #E0D2B0;border-radius:14px;background:#fff;color:inherit}
+.zk-card:hover{border-color:#5A8FCB}
+.zk-card img{width:min(100%,104px);aspect-ratio:1;object-fit:contain}
+.zk-card b{font-size:16px;line-height:1.35;text-wrap:balance;word-break:auto-phrase}
+.zk-note{margin-top:22px;padding-top:12px;border-top:2px dashed #E0D2B0;font-size:15px;line-height:1.7;color:#4A5672}
+.zk-note p{margin:0 0 6px}
+.zk-lv{display:inline-block;margin-right:8px;padding:1px 10px;border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap}
+.zk-lv.study{background:#D3EBDC;color:#17573A}
+.zk-lv.near{background:#E9F0CF;color:#45540F}
+.zk-lv.guide{background:#D8E6F7;color:#1F4C82}
+.zk-lv.craft{background:#F3E2C3;color:#6B4508}
+
+.zk-top{display:flex;align-items:center;gap:clamp(12px,3vw,26px)}
+.zk-top img{flex:none;width:clamp(104px,26vmin,190px);aspect-ratio:1;object-fit:contain;background:#fff;border:2px solid #E0D2B0;border-radius:16px;padding:6px}
+.zk-top h3{margin:0 0 6px;font-size:clamp(22px,4.2vmin,32px);line-height:1.3}
+.zk-what{margin:0;font-size:18px;line-height:1.65}
+.zk-where{margin:6px 0 0;font-size:14px;line-height:1.6;color:#4A5672}
+.zk-main{display:grid;gap:12px;margin-top:14px}
+.zk-main section{border-radius:14px;padding:12px 16px}
+.zk-main h4{margin:0 0 4px;font-size:17px}
+.zk-main p{margin:0;font-size:17px;line-height:1.7}
+.zk-main p,.zk-main li,.zk-what{text-wrap:pretty}
+.zk-good{background:#E4F3E8} .zk-good h4{color:#17573A}
+.zk-good ul{margin:0;padding-left:1.2em;font-size:18px;line-height:1.7;font-weight:700}
+.zk-care{background:#FDEBD6} .zk-care h4{color:#8A4300}
+.zk-basis{background:#F1EBDC}
+.zk-basis h4{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.zk-basis p{font-size:16px}
+.zk-src{margin:8px 0 0;padding-left:1.2em;font-size:15px;line-height:1.5}
+.zk-src li{margin-bottom:8px}
+.zk-src a{color:#1F4C82;text-underline-offset:3px;overflow-wrap:anywhere}
+@media (min-width:760px){ .zk-main{grid-template-columns:1fr 1fr} .zk-basis{grid-column:1/-1} }
+@media (max-height:720px) and (orientation:portrait){ #scene-pick{gap:10px} .sp-pic{height:21vh} .sp-card b{font-size:30px} }
+@media (max-width:430px){ .zk-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-height:520px) and (orientation:landscape){
+  #scene-pick{gap:8px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .sp-pic{height:38vh}
+  .sp-extra{min-height:44px;padding:4px 18px}
+  .zk-head{padding:4px 8px} .zk-head button,.zk-foot button{height:40px} .zk-foot{padding:4px 12px}
+}
