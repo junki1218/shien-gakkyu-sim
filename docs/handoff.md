@@ -7,10 +7,38 @@
 | 項目 | 状態 |
 | --- | --- |
 | 体験版 `game/` | 公開中・**凍結**（tag v0.1-trial）。**絶対にさわらない** |
-| 正式版 `app/` | 計画の段1〜4まで済。**2026-12-09 に push 済み**（50c4fef）→ https://junki1218.github.io/shien-gakkyu-sim/app/ |
-| 台本 | r2 で合格（A項目ゼロ）。`docs/scenario/drafts/A_r2.md`・`B_r2.md` → `app/src/data.js` に流し込み済み（できごと28件・事前の話しかけ6人ぶん） |
-| 釣り合い | 段4で調整済み。話しかける遊び方で約65%クリア／話しかけないと1%／最悪0%（devlog §5） |
+| 正式版 `app/` | 計画の段1〜4まで済。**2026-12-25 に push 済み**（保育園版と「できごと半分」まで）→ https://junki1218.github.io/shien-gakkyu-sim/app/ |
+| 台本 | r2 で合格（A項目ゼロ）。`docs/scenario/drafts/A_r2.md`・`B_r2.md` → `app/src/data.js` に流し込み済み（できごと28件・事前の話しかけ6人ぶん。1日に出すのは14件） |
+| 釣り合い | 2026-12-25 にできごと14件で調整し直し（下の節）。それより前の数字は devlog §5 |
 | テスト | `node tools/spec-test.mjs` 163項目 ぜんぶ OK、`node tools/deadlock-fuzz.mjs 300` 0/0/0 |
+
+## 2026-12-25：できごとを半分に（28件 → 14件。支援学級・保育園とも。クロコ）
+
+- 1日に出すできごとは、`data.js`・`data-hoiku.js` の `TODAY`（番号：時刻）に書いた14件だけ。**残り14件の台本は `ALL_EVENTS` に残してある。** `TODAY` に足せば戻る
+- えらび方：どの時間にも1件以上／子どもの偏りなし（支援学級は1人2〜3件、保育園は2人とも8件）／支援12種のどれにも出番がある
+- 釣り合わせのために変えた値（どれも元の28件版の成績に合わせた）
+  - `DRIFT_RATE`：時間でゆれる量ぜんぶの倍率。支援学級 0.62・保育園 0.65（前は 1 と同じ）
+  - `STAMINA_COST_RATE`：対応1回の体力の減り 0.35 → 0.55
+  - `CLOCK_RATE`：時計の速さ 1秒 1.4分 → 2.2分（待つだけの時間 約4分半 → 約3分）
+- 成績（A以上の割合。見に行く遊び方）：支援学級 67% → 75%、保育園 75% → 87%（`balance.mjs full n=60` の「ふつう」）。見に行かないと、どちらも A は出ない
+- 測り直すとき：`node tools/tune-hoiku.mjs [gakkyu] '{"n":80,"set":{"DRIFT_RATE":0.6}}'`。`"all":1` を付けると28件で測る
+
+## 2026-12-25：保育園版のたたき台（クロコ。画像は Canva で作成）
+
+- タイトルを押すと「特別支援学級／保育園」をえらぶ画面が出る（`app/src/main.js` の `openPick`）。えらんだ場面のデータを `startGame(D, audio)`（`app/src/game.js`。前の main.js の中身）に渡す
+- **場面＝データの束 `D`**。支援学級は `data.js`、保育園は `data-hoiku.js`（`data.js` を土台に、ちがうところだけ上書き）。ルール（`sim.js`）と画面（`ui.js`）は共通
+- 話と設計：`docs/scenario-hoiku/story.md`。8人のうち、できごとを起こすのは レンとコハルの2人だけ。ほかの6人は呼ばないが、放っておくと下がる
+- 部屋：`app/src/room-hoiku.js`。時間ごとに 遊び／半円／机／園庭／ふとん へ並びかえる。2人は参加度が52以上で輪に入り、45を切ると輪の外に出る（`JOIN_AT`・`LEAVE_AT`）
+- 難しさ：標準的な遊び方で A 以上が、保育園 67%・支援学級 68%（`tools/tune-hoiku.mjs`）。S は支援学級より出にくい
+- 確かめる道具：`node tools/spec-test-hoiku.mjs`／`node tools/deadlock-fuzz.mjs 300 hoiku`／`node tools/balance.mjs full n=60 hoiku`
+- おはなしを飛ばす：`localStorage.setItem('shien-sim-app.story-hoiku-skip','1')`
+- 画像20枚は Canva で生成（AGY TASK-021 は週の画像上限で1枚も作れず、Canva に切りかえて完了）。`assets/faces/` の8人＋こまった顔2枚、`assets/cards/card_{mark,role,sample,tools,plate}.png`、`assets/oogoma/hoiku_*.png`、`assets/scenes/`。大ごまの文字は絵に入れず画面で重ねる（`.og-word`）
+- できごと中の小窓だけの調整（`#app.eight[data-phase=event]`）：大ごまを小さく・名前は省く、選択肢の支援カードの絵を文字の大きさに合わせる。支援学級の選択肢の絵は約12pxのまま（`.cpic.sm` の 11px を引きつぐため）
+- **デバッグ（2026-12-25。クロコと AGY TASK-022 の両方で実施）。** AGY は報告だけで、コードは変えていない。見つかった13件は修正済み
+  - クロコ：タイトルや場面ボタンの2度押し・Enter の長押しで先の画面まで進む → `quietTaps`（`ui.js`）と `main.js` の keydown ／「〇分かかる対応」の早送り中にメニューを開いても時間が進む → `sim.s.held` ／メニューを開いているとき看板が重なる → 閉じるまで看板を待たせる（`game.js` の `due`）／プロフィールの上に空の行が2つ出る
+  - AGY：スマホ縦の準備でカードが切れる・2人のできごとの結果で体力が隠れる（`style.css` の `@container cards` と `.er-kids.two`）／あそびかた 3/8 の図が支援学級のまま（`data-hoiku.js` の `FIGS.prep`）／H26 の誤字／園庭の置き物の埋まり（`PROP_AT`）／補助の先生のめり込み（`LANE`・`HOME_X`）／つみきの山を通りぬける（`detour` で家具をよけて歩く）／Tab で裏のボタンへ抜ける（`#app` の `inert`）／始めた直後に崩れた画面が一瞬出る
+  - `quietTaps`・`held`・看板・準備と結果の画面の直しは、支援学級にも効く
+- まだ：人が遊んでの手ごたえ確認。実機での指のスワイプ。漫画（いまは文字のおはなし6枚）
 
 ## Antigravity（AGY）に出していた作業（2026-12-09 発行 → **同日 3本とも受け入れ済み**）
 
@@ -114,7 +142,7 @@ board set TASK-00x VERIFIED
 
 ## push の状態
 
-2026-12-09 の作業はすべて push 済み（8c7b089）。正式版のタブの名前は「正式版・開発中」、体験版は「たたき台」のまま。
+2026-12-25 の作業（保育園版・デバッグの直し・できごとを半分に）まで、すべて push 済み。正式版のタブの名前は「正式版・開発中」、体験版は「たたき台」のまま。
 
 ## 約束ごと（必ず守る）
 

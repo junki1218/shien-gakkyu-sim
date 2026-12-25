@@ -28,11 +28,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             super().log_message(fmt, *args)
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # 既定の5だと、部品（JS）を一度に読みに来たとき接続を断ってしまい、画面が真っ暗のまま止まることがある
+    request_queue_size = 128
+
+
 def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8788
     ROOT = HERE / (sys.argv[2] if len(sys.argv) > 2 else "app")
     handler = functools.partial(Handler, directory=str(ROOT))
-    with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:
+    with Server(("127.0.0.1", port), handler) as httpd:
         print(f"http://localhost:{port}/  ({ROOT})")
         httpd.serve_forever()
 

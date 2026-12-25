@@ -1,14 +1,17 @@
 // 画面（上部バー・右パネル・セリフ欄・結果）
-import { KIDS, SUPPORTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED,
-         START_HOUR, START_MIN, OOGOMA, CARDS_READY, TRAIT_LABEL, GRADES } from './data.js';
+// 場面（支援学級／保育園）のデータは createUI(D) で受け取る。ここの変数は、その場面のもの
+let KIDS, SUPPORTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED,
+    START_HOUR, START_MIN, OOGOMA, OOGOMA_LABEL, CARDS_READY, TRAIT_LABEL, GRADES, W;
+function useScene(D) {
+  ({ KIDS, SUPPORTS, TIMETABLE, DAY_MINUTES, PREP_POINTS, TEACHER, FACES_READY, FACES_WORRIED,
+     START_HOUR, START_MIN, OOGOMA, OOGOMA_LABEL, CARDS_READY, TRAIT_LABEL, GRADES, WORDS: W } = D);
+}
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const o = document.createElement(tag); if (cls) o.className = cls; if (html != null) o.innerHTML = html; return o; };
 // 崩れた状態だけ記号を出す。安心感の高い・低いは札の枠（黄色・ピンク）と小さな言葉で出す
 const MK = { rest:'z', away:'\u2192', down:'\u25bc', panic:'!!', out:'\u2015' };
 const RING_WORD = { yellow:'ようすを見て', pink:'おちついている' };
-const STATE = { away:'離席中', withdraw:'ふさぎ込み', panic:'パニック',
-                cool:'クールダウン中', parked:'クールダウン（終わりまで）', out:'別室' };
 
 // ---- 顔アイコン ----
 // assets/faces/face_{id}.png があればそれを使い、無ければコードで描く。
@@ -94,6 +97,7 @@ export function paintFace(cv, id, lk, teacher = false, worried = false, surprise
   c.fillStyle = '#D9E6F5'; c.fillRect(0,0,W,H);
   if (!lk) return;
   if (faceImg[key]) { draw(faceImg[key]); return; }
+  if (faceImg[key] === false && key !== id && faceImg[id]) { draw(faceImg[id]); return; }   // こまった顔が無ければ、ふつうの顔
   const cx = W/2, cy = H*0.52, r = W*0.30;
   c.fillStyle = lk.shirt;
   c.beginPath(); c.ellipse(cx, H*1.02, W*0.40, H*0.26, 0, Math.PI, 0); c.fill();
@@ -114,6 +118,25 @@ export function paintFace(cv, id, lk, teacher = false, worried = false, surprise
   loadFace(key, draw);                      // 画像が後から来たら描き替える
 }
 
+// 一覧の小さな顔。絵がまだ無い子は、描いた顔を絵にして使う（いちど作ったら使い回す）
+const drawn = {};
+export function faceTag(id, worried = false, cls = 'kface') {
+  const key = faceKey(id, worried);
+  let src = `assets/faces/face_${key}.png`;
+  if (faceImg[key] === false) {
+    if (worried && faceImg[id]) src = `assets/faces/face_${id}.png`;
+    else {
+      if (!drawn[id]) {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+        paintFace(cv, id, KIDS.find(k => k.id === id)?.look);
+        drawn[id] = cv.toDataURL();
+      }
+      src = drawn[id];
+    }
+  }
+  return `<img class="${cls}" src="${src}" alt="" draggable="false">`;
+}
+
 // 開いているダイアログの中だけを Tab で回る（外のボタンへ抜けると、閉じ方が分からなくなる）
 // ダイアログの中の文字を押したあとでも抜けないよう、document で受ける。外へ移ったフォーカスは中へ戻す
 function trapFocus(root) {
@@ -130,7 +153,17 @@ function trapFocus(root) {
   document.addEventListener('focusin', e => { if (open() && !root.contains(e.target)) focusables()[0]?.focus(); }, true);
 }
 
-export function createUI(handlers) {
+// 画面が切り替わった直後の押しまちがいを受けない。2度押しの2回目が、下から出てきたボタンに当たるのを防ぐ。
+// 押した時刻（timeStamp）で見るので、画面を作るあいだ止まっていても効く。プログラムからの click は通す
+export function quietTaps(root, ms = 350) {
+  if (!root.quietUntil) root.addEventListener('click', e => {
+    if (e.isTrusted && e.timeStamp < root.quietUntil) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  root.quietUntil = performance.now() + ms;
+}
+
+export function createUI(D, handlers) {
+  useScene(D);
   const stage = $('stage');
   const spot = el('div','spot');
   Object.assign(spot.style, { position:'absolute', inset:'0', pointerEvents:'none', display:'none', transition:'background .25s' });
@@ -236,7 +269,7 @@ export function createUI(handlers) {
     cardsBox.classList.toggle('hidden', peek);
     stage.classList.toggle('list', !peek);
     viewBtn.setAttribute('aria-pressed', String(peek));
-    viewBtn.textContent = peek ? 'カードの一覧に もどる' : '教室で見る';
+    viewBtn.textContent = peek ? 'カードの一覧に もどる' : W.peek;
   }
   viewBtn.onclick = () => { peek = !peek; applyPeek(); };
   applyPeek();
@@ -277,7 +310,7 @@ export function createUI(handlers) {
       <div class="ci-head">${cardPic(id, 'lg')}<h3 id="ci-name">${sp.name}</h3><span class="sc-pt">${sp.cost} pt</span></div>
       <p class="ci-desc">${sp.desc}</p>
       <div class="ci-row"><b>効く苦手</b>${sp.tags.map(t => `<span class="sc-tag">${TRAIT_LABEL[t] ?? t}</span>`).join(' ')}</div>
-      <div class="ci-row"><b>効く子</b>${fits.length ? fits.map(k => k.name + 'さん').join('・') : 'この6人には いない'}</div>
+      <div class="ci-row"><b>効く子</b>${fits.length ? fits.map(k => k.name + 'さん').join('・') : W.noFit}</div>
       ${harms.map(k => `<div class="ci-row ci-harm">${k.name}さんには 合わないことがある</div>`).join('')}`;
     infoBox.classList.remove('hidden');
     infoFrom = from; $('ci-x').focus();
@@ -382,9 +415,11 @@ export function createUI(handlers) {
   function oogoma(kind, name = '') {
     const src = OOGOMA[kind], c = $('oogoma');
     if (!src || !c) return;
-    const label = { away:'離席', withdraw:'ふさぎ込み', panic:'パニック' }[kind] || '';
+    const label = (OOGOMA_LABEL ?? { away:'離席', withdraw:'ふさぎ込み', panic:'パニック' })[kind] || '';
     c.innerHTML = `<img src="${src}" alt="${name ? name + 'さん ' : ''}${label}">`
+                + (OOGOMA_LABEL ? `<b class="og-word">${label}</b>` : '')          // 絵に文字が入っていない場面は、画面で重ねる
                 + (name ? `<span class="og-name">${name}さん</span>` : '');
+    c.querySelector('img').onerror = e => e.target.remove();                    // 絵が無くても、ことばだけは出す
     c.className = `oogoma og-${kind}`; void c.offsetWidth;   // 続けて起きても、頭から出し直す
     c.classList.add('show');
     clearTimeout(ogT); ogT = setTimeout(() => c.classList.remove('show'), 2100);
@@ -479,6 +514,7 @@ export function createUI(handlers) {
   function renderMenu(sim, soundOn) {
     const s = sim.s, cur = sim.seg();
     $('menu-sound-st').textContent = soundOn ? 'オン' : 'オフ';
+    $('menu-tt').previousElementSibling.textContent = W.timetable;
     $('menu-tt').innerHTML = TIMETABLE.map(t => {
       const h = START_HOUR*60 + START_MIN + t.from, hm = `${Math.floor(h/60)}:${String(h%60).padStart(2,'0')}`;
       const cls = s.phase === 'prep' ? '' : t === cur ? 'now' : s.clock >= t.to ? 'done' : '';
@@ -495,17 +531,20 @@ export function createUI(handlers) {
   }
 
   // pick：準備のあいだに押した子（その子に合うカードを光らせている）
+  const eight = KIDS.length > 6;
+  const kidCls = k => !eight ? '' : k.quiet ? ' mini' : ' main';
+  $('app').classList.toggle('eight', eight);
   function renderPanel(sim, pick = null) {
     const s = sim.s, p = $('panel');
     const keepX = p.querySelector('.kids-prep')?.scrollLeft ?? 0;   // 横スクロール時は位置を保つ
     p.replaceChildren();
     if (s.phase === 'prep') {
       // 支援カードは教室の場所に一覧で出す。ここは6人と、のこり pt と、始めるボタンだけ。
-      p.appendChild(el('div','ph','<span>6人を見る</span>'));
+      p.appendChild(el('div','ph','<span>'+W.roster+'</span>'));
       const list = el('div','kids-prep');
       KIDS.forEach(k => {
-        const row = el('button','kid slim' + (k.id === pick ? ' picked' : ''),
-          `<img class="kface" src="assets/faces/face_${k.id}.png" alt="" draggable="false"><span class="kname">${k.name}</span>`);
+        const row = el('button','kid slim' + kidCls(k) + (k.id === pick ? ' picked' : ''),
+          `${faceTag(k.id)}<span class="kname">${k.name}</span>`);
         row.type = 'button';
         row.setAttribute('aria-pressed', String(k.id === pick));
         row.onclick = () => handlers.onKid(k.id); list.appendChild(row);
@@ -514,36 +553,37 @@ export function createUI(handlers) {
       if (keepX) list.scrollLeft = keepX;
       const foot = el('div','prep-foot');
       foot.appendChild(el('div','pts big', `のこり ${sim.pointsLeft()} / ${PREP_POINTS} pt`));
-      const go = el('button','go prep-go','とうこうを むかえる');
+      const go = el('button','go prep-go',W.start);
       go.type = 'button';
       go.onclick = handlers.onStart; foot.appendChild(go);
       p.appendChild(foot);
     } else {
-      p.appendChild(el('div','ph','<span>子どもたち</span>'));
+      p.appendChild(el('div','ph','<span>'+W.kids+'</span>'));
       const spotIds = s.ev ? s.ev.event.whos ?? [s.ev.event.who] : [];
       // 交流学級に行っている子は教室にいないので、札も出さない（3D の体も world.setVisible で消している）
       s.kids.filter(k => !k.kouryu).forEach(k => {
-        const row = el('button','kid play-kid' + (spotIds.includes(k.id) ? ' spot' : ''));
+        const row = el('button','kid play-kid' + kidCls(k) + (spotIds.includes(k.id) ? ' spot' : ''));
         row.type = 'button';
-        const st = k.kouryu ? 'こうりゅう' : STATE[k.status] || '';
+        const st = k.kouryu ? 'こうりゅう' : W.state[k.status] || '';
         // 崩れていない子は、安心感で札を枠で囲む（黄色＝ようすを見て／ピンク＝おちついている）。崩れた子は状態を出す
-        const word = st ? '' : RING_WORD[k.mark] || '';
+        const ring = st ? '' : RING_WORD[k.mark] || '';
+        const word = !ring || !eight ? ring : k.mark === 'yellow' ? '見て！' : '';   // 8人のときは札が小さいので、見に行ってほしいときだけ短く
         if (k.kouryu) row.classList.add('st-kouryu');
         else if (k.status) row.classList.add('st-' + k.status);
-        else if (word) row.classList.add('ring-' + k.mark);
-        const fKey = faceKey(k.id, !!k.status);
+        else if (ring) row.classList.add('ring-' + k.mark);
         const badgeHtml = st ? `<span class="kstat st">${MK[k.mark] ? MK[k.mark] + ' ' : ''}${st}</span>`
                         : word ? `<span class="kstat rw">${word}</span>` : '';
         row.setAttribute('aria-label', `${k.name}${st ? ' ' + st : word ? ' ' + word : ''}`);
         row.innerHTML = `
           <div class="ktop">
-            <img class="kface" src="assets/faces/face_${fKey}.png" alt="" draggable="false">
+            ${faceTag(k.id, !!k.status)}
             <div class="kinfo">
               <div class="kname">${k.name}</div>
               ${badgeHtml}
             </div>
           </div>
-          <div class="kbar" aria-hidden="true"><i style="width:${Math.round(k.calm)}%"></i></div>`;
+          <div class="kbar" aria-hidden="true"><i style="width:${Math.round(k.calm)}%"></i></div>`
+          + (eight && !k.quiet ? `<div class="kbar eng" aria-hidden="true"><i style="width:${Math.round(k.engage)}%"></i></div>` : '');
         row.onclick = () => handlers.onKid(k.id);
         p.appendChild(row);
       });
@@ -671,7 +711,7 @@ export function createUI(handlers) {
   }
 
   function setChoices(list, locked = []) {
-    const box = $('choices'); box.replaceChildren();
+    const box = $('choices'); box.replaceChildren(); quietTaps(box);
     list.forEach(c => {
       const tag = c.tag ? `<span class="tag${c.tagGray ? ' gray' : ''}">${c.tag}</span>` : '';
       const min = c.min ? `<span class="tag gray">${c.min}分</span>` : '';
@@ -728,7 +768,7 @@ export function createUI(handlers) {
     }).join('');
     // 別室へ出した子・終わりまでクールダウンにいた子・交流学級にいた子は、教室の平均に入っていない。
     // 数字だけ見ると「悪化した」ように読めるので、どこにいたのかを添える。
-    const WHERE = { out:'別室（T2が付きそった）', parked:'クールダウン（終わりまで）' };
+    const WHERE = { out:W.outBy, parked:W.parkedBy };
     const whereOf = k => k.kouryu ? '交流学級（交流学級の先生が見ていた）' : WHERE[k.status];
     const outside = s.kids.filter(whereOf);
     const kidRows = s.kids.map(k => {
@@ -752,6 +792,7 @@ export function createUI(handlers) {
         <div class="res-grade-cap">1日の結果</div>
         <div class="res-grade g-${r.grade}" aria-label="ランク ${r.grade}">${r.grade}</div>
         <div class="res-rank${r.over ? ' over' : ''}">${r.rank}</div>
+        ${D.ending ? `<p class="res-end">${D.ending(s.kids, r.grade)}</p>` : ''}
         <p class="res-note">${r.note}</p>
         <div class="res-acts">
           <button class="go" id="again" type="button">もう一度あそぶ</button>
@@ -781,8 +822,8 @@ export function createUI(handlers) {
         <h3>一人ひとりの終わりの状態</h3>
         <table class="rt"><tr><th>名前</th><th>安心感</th><th>参加度</th></tr>${kidRows}</table>
         <p class="rnote">${outside.length
-          ? `教室の平均には、${outside.map(k => `${k.name}さん（${whereOf(k).replace(/（.*$/, '')}）`).join('・')}を入れていません。教室にいなかったためです。`
-          : '教室の平均には、別室・クールダウン（終わりまで）・交流学級にいる子は入れません。'}</p>
+          ? `${W.avgOf}には、${outside.map(k => `${k.name}さん（${whereOf(k).replace(/（.*$/, '')}）`).join('・')}を入れていません。${W.room}にいなかったためです。`
+          : W.avgNote}</p>
         <h3>選んだ対応（${s.log.length}件）</h3>
         <table class="rt"><tr><th>時刻</th><th>対象</th><th>できごと</th><th>選んだ対応</th><th>結果</th><th>体力</th></tr>${rows}</table>
         <div class="hr"></div>

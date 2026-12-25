@@ -4,15 +4,20 @@
 //   node tools/balance.mjs          すべての組み合わせ（支援12種・8pt で1502通り。2分半ほどかかる）
 //   node tools/balance.mjs full     もう1枚も置けない組み合わせだけ（497通り。速く見たいとき）
 import { createSim } from '../app/src/sim.js';
-import { SUPPORTS, PREP_POINTS } from '../app/src/data.js';
-const DT = 0.05 / 1.4;   // 1回で ゲーム内0.05分（ふつうの速さ 1.4分/秒）
+//   どちらも、うしろに hoiku を付けると保育園の場面で測る（例：node tools/balance.mjs full hoiku）
+const HOIKU = process.argv.includes('hoiku');
+const D = HOIKU ? await import('../app/src/data-hoiku.js') : await import('../app/src/data.js');
+const { SUPPORTS, PREP_POINTS } = D;
+// n=120 を付けると、組み合わせを120通りだけ抜き出して、刻みも粗くして測る（調整のあいだの見当用。十数秒）
+const N = +(process.argv.find(a => /^n=\d+$/.test(a))?.slice(2) ?? 0);
+const DT = (N ? 0.2 : 0.05) / D.CLOCK_RATE.normal;   // 1回で ゲーム内0.05分
 
 const ids = SUPPORTS.map(s => s.id);
 const cost = id => SUPPORTS.find(s => s.id === id).cost;
 // 2人のできごとの eff は子ごと（{ sou:{calm,engage}, … }）のことがあるので、足し合わせて比べる
 const gain = e => e.calm !== undefined || e.engage !== undefined ? (e.calm ?? 0) + (e.engage ?? 0)
                 : Object.values(e).reduce((a, x) => a + (x.calm ?? 0) + (x.engage ?? 0), 0);
-const FULL = process.argv[2] === 'full';
+const FULL = process.argv.includes('full');
 const SETS = [];
 for (let m = 0; m < (1 << ids.length); m++) {
   const set = ids.filter((_, i) => m & (1 << i));
@@ -21,12 +26,13 @@ for (let m = 0; m < (1 << ids.length); m++) {
   if (FULL && ids.some(id => !set.includes(id) && used + cost(id) <= PREP_POINTS)) continue;
   SETS.push(set);
 }
+if (N && SETS.length > N) { const all = SETS.splice(0); for (let i = 0; i < N; i++) SETS.push(all[Math.floor((i + .5) * all.length / N)]); }
 
 function play(set, mode, coolMin = 10) {
-  const sim = createSim();
+  const sim = createSim(D);
   set.forEach(id => sim.toggle(id));
   sim.start();
-  let g = 0, calls = 0;
+  let g = 0, calls = 0, shown = 0, breaks = 0, lastEv = null;
   const pick = () => {
     const cs = sim.s.ev.event.choices.map(c => ({ ...c, ok: sim.canPick(c), h: !c.needs || sim.has(c.needs) }));
     if (mode === 'worst') { const i = cs.findIndex(c => c.kind === 'bad' && c.ok); return i < 0 ? cs.findIndex(c => c.ok) : i; }
@@ -36,6 +42,7 @@ function play(set, mode, coolMin = 10) {
   while (sim.s.phase !== 'result' && g++ < 400000) {
     if (sim.s.phase === 'event') {
       const st = sim.s.ev.stage;
+      if (sim.s.ev !== lastEv) { lastEv = sim.s.ev; if (lastEv.event.at != null) shown++; else if (['away','panic'].includes(lastEv.event.kind)) breaks++; }
       if (st === 'ask') sim.choose(pick());
       else if (st === 'mins') sim.chooseMins(coolMin);
       else sim.resume();
@@ -50,11 +57,12 @@ function play(set, mode, coolMin = 10) {
   }
   const r = sim.result();
   const broke = sim.s.kids.filter(k => k.status).length;
-  return { ...r, calls, broke };
+  return { ...r, calls, broke, shown, breaks, kids: sim.s.kids.map(k => ({ quiet:k.quiet, calm:k.calm, engage:k.engage })) };
 }
 
 const WAYS = [['見に行かない','none'],['ひかえめ(50)','thrift'],['ふつう(60)','mid'],['連打(70)','spam'],['最悪','worst']];
 const out = {};
+if (HOIKU) console.log('場面：保育園');
 for (const [wn, mode] of WAYS) {
   const rs = SETS.map(set => ({ set, r: play(set, mode) }));
   const cl = rs.filter(x => x.r.cleared).length;
@@ -68,6 +76,11 @@ for (const [wn, mode] of WAYS) {
     + `見${String(Math.round(rs.reduce((a,x)=>a+x.r.calls,0)/rs.length)).padStart(2)}  GO${go}`);
   const gd = ['S','A','B','C','D'].map(g => `${g}${rs.filter(x => x.r.grade === g).length}`).join(' ');
   console.log(`${''.padEnd(12)} ランク ${gd}`);
+  if (HOIKU) {                                     // できごとを起こす2人と、呼ばない6人を分けて見る
+    const m = (f, key) => { const a = rs.flatMap(x => x.r.kids.filter(f).map(k => k[key])); return Math.round(a.reduce((p, c) => p + c, 0) / a.length); };
+    console.log(`${''.padEnd(12)} 2人 安${m(k => !k.quiet, 'calm')} 参${m(k => !k.quiet, 'engage')} ／ 6人 安${m(k => k.quiet, 'calm')} 参${m(k => k.quiet, 'engage')}`
+      + ` ／ 出たできごと ${(rs.reduce((a, x) => a + x.r.shown, 0) / rs.length).toFixed(1)}件・とびだし等 ${(rs.reduce((a, x) => a + x.r.breaks, 0) / rs.length).toFixed(1)}回`);
+  }
   out[wn] = rs;
 }
 

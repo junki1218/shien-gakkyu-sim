@@ -1,8 +1,8 @@
 import { createSim } from '../app/src/sim.js';
-import { EVENTS, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN, AWAY_RECALL, LATE_MULT,
+import { EVENTS, ALL_EVENTS, TODAY, CLOCK_RATE, CALM_DROP, DRIFT_RATE, COOL_SEATS, COOL_SELF, COOL_MINS, CALM_PER_MIN, AWAY_RECALL, LATE_MULT,
          HARM_PER_MIN, YELLOW_BELOW, PINK_FROM, PRETALK_EVENTS, LUNCH_HEAL,
          SUPPORTS, KIDS, TIMETABLE, DAY_MINUTES } from '../app/src/data.js';
-const DT = 0.05 / 1.4;   // 1回で ゲーム内0.05分（ふつうの速さ 1.4分/秒）
+const DT = 0.05 / CLOCK_RATE.normal;   // 1回で ゲーム内0.05分
 let ng = 0;
 const ok = (n,c,x='') => { console.log((c?'  OK  ':'  NG  ')+n+(x?'   '+x:'')); if(!c) ng++; };
 
@@ -34,16 +34,16 @@ console.log('① 安心感は全員 1分に1 下がる');
   // 共通の下がりは全員同じ。そのうえに「その時間ならではの負担」がのるので、
   // 苦手が2つ重なる子（リン＝切り替え＋急な変更）はいちばん多く下がる。
   ok('全員 共通の下がりぶんは下がった',
-     d.every(x => x >= CALM_PER_MIN*10 - 0.1), d.join(' '));
+     d.every(x => x >= CALM_DROP*10 - 0.1), d.join(' '));
   ok('下がりすぎてはいない（共通ぶんの2倍まで）',
-     d.every(x => x <= CALM_PER_MIN*10 * 2), d.join(' '));
+     d.every(x => x <= CALM_DROP*10 * 2), d.join(' '));
 }
 
 console.log('② 30を切ると、その子のやり方で崩れる');
 {
   const sim = fresh();
   sim.s.kids.forEach(k => { k.calm = 80; });
-  sim.kid('haruto').calm = 30.4;                       // hard:'away'
+  sim.kid('haruto').calm = 30.1;                       // hard:'away'
   mins(sim, 1);
   ok('ハルトが離席した', sim.kid('haruto').status === 'away', sim.kid('haruto').status);
   ok('離席の瞬間、全員の安心感が5下がった', Math.abs(sim.kid('yui').calm - 74) < 1.4, Math.round(sim.kid('yui').calm));
@@ -51,25 +51,25 @@ console.log('② 30を切ると、その子のやり方で崩れる');
 {
   const sim = fresh();
   sim.s.kids.forEach(k => { k.calm = 80; });
-  sim.kid('yui').calm = 30.4;                          // hard:'withdraw'
+  sim.kid('yui').calm = 30.1;                          // hard:'withdraw'
   const keiBefore = sim.kid('kei').calm;
   mins(sim, 1);
   ok('ユイがふさぎ込んだ', sim.kid('yui').status === 'withdraw', sim.kid('yui').status);
   ok('本人の参加度が0になった', sim.kid('yui').engage === 0);
-  ok('ほかの子は 時間ぶん以外 下がっていない', Math.abs((keiBefore - sim.kid('kei').calm) - CALM_PER_MIN) < 0.4,
+  ok('ほかの子は 時間ぶん以外 下がっていない', Math.abs((keiBefore - sim.kid('kei').calm) - CALM_DROP) < 0.4,
      (keiBefore - sim.kid('kei').calm).toFixed(2));
 }
 {
   const sim = fresh();
   sim.s.kids.forEach(k => { k.calm = 80; });
-  sim.kid('sou').calm = 30.4;
+  sim.kid('sou').calm = 30.1;
   let g = 0; while (sim.s.phase === 'play' && g++ < 2000) sim.tick(DT);
   ok('離席は対応を求める（手が止まる）', sim.s.phase === 'event' && sim.s.ev.event.kind === 'away');
 }
 {
   const sim = fresh();
   sim.s.kids.forEach(k => { k.calm = 80; });
-  sim.kid('mei').calm = 30.4;                          // withdraw 型
+  sim.kid('mei').calm = 30.1;                          // withdraw 型
   let g = 0; while (sim.s.phase === 'play' && sim.s.clock < 6 && g++ < 9000) sim.tick(DT);
   ok('ふさぎ込みは 対応を求めない', sim.s.phase === 'play' && sim.kid('mei').status === 'withdraw');
 }
@@ -78,7 +78,7 @@ console.log('③ 離席は連鎖する');
 {
   const sim = fresh();
   sim.s.kids.forEach(k => { k.calm = 33; });           // 5下がれば巻きこまれる位置
-  sim.kid('haruto').calm = 30.3;
+  sim.kid('haruto').calm = 30.1;
   mins(sim, 0.6);
   const broke = sim.s.kids.filter(k => k.status).length;
   ok('1人の離席が ほかの子を巻きこんだ', broke >= 4,
@@ -420,7 +420,7 @@ console.log('\n⑮ 合わない支援（タイマーとメイ）');
     return 80 - sim.kid('mei').calm;
   };
   const d0 = drop([]), d1 = drop(['timer']);
-  ok(`タイマーを置くと メイは 1分に ${HARM_PER_MIN} 多く下がる`, Math.abs((d1 - d0) - HARM_PER_MIN * 10) < 0.05,
+  ok(`タイマーを置くと メイは 1分に ${+(HARM_PER_MIN * DRIFT_RATE).toFixed(3)} 多く下がる`, Math.abs((d1 - d0) - HARM_PER_MIN * DRIFT_RATE * 10) < 0.05,
      `${d0.toFixed(2)} → ${d1.toFixed(2)}`);
 }
 
@@ -592,7 +592,7 @@ console.log('\n㉑ 支援は置いた場所でしか効かない（体育館）'
     return 80 - sim.kid('mei').calm;
   };
   ok('体育の時間は 毛布（class）の heal が効かない', Math.abs(drop(280, ['blanket']) - drop(280, [])) < 1e-6);
-  ok('ほかの時間は 効く', drop(240, ['blanket']) < drop(240, []) - 0.5);
+  ok('ほかの時間は 効く', drop(240, ['blanket']) < drop(240, []) - 0.5 * DRIFT_RATE);
   {
     const sim = fresh(['cooldown']);
     sim.s.kids.forEach(k => { k.calm = 80; });
@@ -759,13 +759,29 @@ console.log('\n㉔ 給食の時間は、席にいる子が少しずつ戻る');
   };
   const [lc, le] = d(225), [cc, ce] = d(200);
   ok('給食（225分）は ずこう（200分）より、安心感も参加度も LUNCH_HEAL ぶん戻る',
-     Math.abs((lc - cc) - LUNCH_HEAL * 5) < 1e-6 && Math.abs((le - ce) - LUNCH_HEAL * 5) < 1e-6, `${(lc - cc).toFixed(2)} ${(le - ce).toFixed(2)}`);
+     Math.abs((lc - cc) - LUNCH_HEAL * DRIFT_RATE * 5) < 1e-6 && Math.abs((le - ce) - LUNCH_HEAL * DRIFT_RATE * 5) < 1e-6, `${(lc - cc).toFixed(2)} ${(le - ce).toFixed(2)}`);
   const [wl] = d(225, 'withdraw'), [wc] = d(200, 'withdraw');
   ok('崩れている子（ふさぎ込み）には効かない', Math.abs(wl - wc) < 1e-6, `${wl.toFixed(2)} ${wc.toFixed(2)}`);
 }
 
-console.log('\n㉕ 台本のデータ（流し込んだ28件と C-*）');
+console.log('\n㉕-0 1日に出すできごと（28件から えらんだ14件）');
 {
+  const id = Object.keys(TODAY), slot = e => TIMETABLE.findIndex(x => e.at >= x.from && e.at < x.to);
+  ok('台本28件のうち、出すのは半分の14件', ALL_EVENTS.length === 28 && EVENTS.length === 14 && id.length === 14 && id.every(x => ALL_EVENTS.some(e => e.id === x)));
+  ok('早い順にならんでいる', EVENTS.every((e, i) => !i || e.at > EVENTS[i - 1].at));
+  ok('時刻を動かしても、元の台本と同じ時間のなか', EVENTS.every(e => slot(e) === slot(ALL_EVENTS.find(x => x.id === e.id))));
+  ok('どの時間にも1件以上', TIMETABLE.every((_, i) => EVENTS.some(e => slot(e) === i)));
+  const per = KIDS.map(k => EVENTS.filter(e => [].concat(e.who).includes(k.id)).length);
+  ok('6人とも2〜3件', per.every(n => n >= 2 && n <= 3), per.join(' '));
+  const lone = SUPPORTS.filter(x => !EVENTS.some(e => e.choices.some(c => c.needs === x.id && c.kind !== 'bad'))).map(x => x.id);
+  ok('支援12種のどれにも出番がある', !lone.length, lone.join(' '));
+  const gaps = EVENTS.map((e, i) => e.at - (i ? EVENTS[i - 1].at : 0));
+  ok('できごとの間は、ふつうの速さで25秒まで', Math.max(...gaps) / CLOCK_RATE.normal <= 25, gaps.join(' '));
+}
+
+console.log('\n㉕ 台本のデータ（28件ぜんぶと C-*）');
+{
+  const EVENTS = ALL_EVENTS;                       // 出していない台本も、いつでも戻せるように同じ検査を通す
   const sup = new Set(SUPPORTS.map(x => x.id)), kids = new Set(KIDS.map(k => k.id));
   const ids = EVENTS.map(e => e.id);
   ok('できごとの id は重ならない', new Set(ids).size === ids.length, ids.filter((x, i) => ids.indexOf(x) !== i).join(','));

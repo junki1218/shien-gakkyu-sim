@@ -1,6 +1,5 @@
 // あそびかた。漫画のあとの「詳しいルールを見ますか？」か、右上の「？」・☰ から開く。
-// 文面は data.js の TUTORIAL にある。ここにあるのは図と、めくる仕組みだけ。
-import { TUTORIAL } from './data.js';
+// 文面は場面のデータ（data.js／data-hoiku.js）の TUTORIAL にある。ここにあるのは図と、めくる仕組みだけ。
 
 const $ = id => document.getElementById(id);
 
@@ -113,7 +112,10 @@ const FIGS = {
     </div>`,
 };
 
-export function createTutorial({ onOpen, onClose } = {}) {
+export function createTutorial(D, { onOpen, onClose } = {}) {
+  const { TUTORIAL } = D;
+  // 図の中のことば。場面ごとの図（FIGS）があればそれ、無ければ共通の図のことばを置きかえる（FIG_SWAP）
+  const fig = name => D.FIGS?.[name] ?? (D.FIG_SWAP ?? []).reduce((a, [x, y]) => a.split(x).join(y), FIGS[name] || '');
   const root = $('tutorial');
   const last = TUTORIAL.length - 1;
   let i = 0, open = false;
@@ -161,7 +163,7 @@ export function createTutorial({ onOpen, onClose } = {}) {
     const p = TUTORIAL[i];
     $('tt-step').textContent = `${i + 1} / ${TUTORIAL.length}`;
     $('tt-title').textContent = p.title;
-    $('tt-fig').innerHTML = FIGS[p.fig] || '';
+    $('tt-fig').innerHTML = fig(p.fig);
     $('tt-lead').textContent = p.lead;
     $('tt-points').innerHTML = p.points.map(t => `<li>${t}</li>`).join('');
     $('tt-more').classList.toggle('hidden', !p.points.length);

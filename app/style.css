@@ -135,6 +135,7 @@ button{font-family:inherit;cursor:pointer}
 #dialogue{grid-area:dlg;display:flex;align-items:center;gap:14px;padding:10px 16px;
   background:linear-gradient(var(--win1),var(--win2));border-top:3px solid var(--winline)}
 #dialogue.is-profile{align-items:flex-start;padding:12px 16px}
+#dialogue.is-profile #talk{white-space:normal}      /* 部品のあいだの改行が、空の行になって出ないように */
 #speaker{width:108px;flex:none;text-align:center}
 #face{width:64px;height:64px;background:#D9E6F5;border:2px solid var(--winline);border-radius:11px;display:block;margin:0 auto}
 #speaker-name{font-size:14px;font-weight:700;margin-top:3px;line-height:1.2}
@@ -1008,6 +1009,7 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   .cards-stage{
     position:relative;flex:1 1 0;min-height:0;
     display:flex;align-items:stretch;
+    container:cards / size;
   }
   .card-grid{
     display:flex;flex-direction:row;align-items:stretch;gap:14px;
@@ -1096,6 +1098,27 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   .cdot{width:9px;height:9px}
   .card-dots{gap:5px}
   .card-pos{font-size:14px;min-width:46px}
+}
+/* 子どものプロフィールを開いて一覧が低くなったとき：絵を縮めて、「〇〇さんに 合う」まで見えるようにする */
+@container cards (max-height: 340px){
+  .scard{gap:4px;padding:8px 14px}
+  .scell.on .scard{padding:6px 12px}
+  .sc-pic{width:clamp(48px,calc(100cqh - 172px),160px)}
+}
+/* さらに低いとき（小さいスマホ）：絵を左、ことばを右に置く */
+@container cards (max-height: 215px){
+  .scard,.scell.on .scard{display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:min-content;align-content:center;
+    justify-items:start;text-align:left;column-gap:14px;row-gap:2px;padding:6px 40px 6px 16px}
+  .sc-pic{grid-row:1 / span 5;align-self:center;width:clamp(44px,calc(100cqh - 44px),82px)}
+  .sc-name{font-size:17px}
+  .sc-short{font-size:13.5px;line-height:1.3}
+  .sc-check{top:4px;left:4px;width:26px;height:26px;font-size:15px;line-height:26px}
+}
+@container cards (max-height: 165px){ .sc-short{display:none} .sc-name{font-size:16px} }
+/* 背の低いスマホ：プロフィールは中で送れるので、支援カードのほうに場所をゆずる */
+@media (max-width: 600px) and (max-height: 760px) and (orientation: portrait){
+  #app[data-phase=prep] #dialogue.is-profile{max-height:36dvh}
+  #app[data-phase=prep] #dialogue.is-profile .prof-main{font-size:16px}
 }
 
 /* あそびかたの図（準備：カード一覧の見本） */
@@ -1601,6 +1624,22 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   .er-stam .er-label{font-size:15px}
   .er-snum{font-size:26px;min-width:48px}
   .er-tag{font-size:15px;padding:6px 13px}
+  /* 2人のできごと：カードが2枚になるので、下の「先生の体力」まで入る大きさに詰める */
+  .er-kids.two .er-card{padding:7px 14px 9px;gap:5px}
+  .er-kids.two .er-kname{font-size:17px;line-height:1.25}
+  .er-kids.two .er-left{gap:3px}
+  .er-kids.two .er-label{font-size:15px;line-height:1.25}
+  .er-kids.two .er-bar{height:13px}
+  .er-kids.two .er-num{font-size:28px}
+  .er-kids.two + .er-meta .er-stam{padding:6px 12px}
+}
+@media (max-width: 600px) and (max-height: 760px) and (orientation: portrait){
+  .er-kids.two .er-left{flex-direction:row;align-items:center;gap:8px}      /* 背の低いスマホ：ことばと棒を1行に */
+  .er-kids.two .er-lhead{flex:none}
+  .er-kids.two .er-bar{flex:1}
+  .er-kids.two{gap:6px}
+  .er-kids.two .er-card{padding:5px 12px 6px;gap:3px}
+  .er-kids.two .er-num{font-size:24px}
 }
 
 /* スマホ横（844x390）：高さが無いので右列にコンパクト配置 */
@@ -1700,3 +1739,144 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
 @keyframes eb-drop{0%{transform:translateY(-100vh);animation-timing-function:cubic-bezier(.5,0,.9,.6)}
   48%{transform:translateY(14px) rotate(.8deg)}66%{transform:translateY(-10px) rotate(-.6deg)}83%{transform:translateY(4px) rotate(.3deg)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){#evboard.show .eb-sign{animation:eb-dark .2s both}}
+
+/* ==== タイトルのあと：場面をえらぶ画面（main.js の openPick）==== */
+#scene-pick{position:fixed;inset:0;z-index:75;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2.6vmin,26px);
+  padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  background:radial-gradient(120% 90% at 50% 0,#33507E,#1C2740 70%);color:#fff;overflow:auto;transition:opacity .4s ease}
+#scene-pick.hidden{display:none}
+#scene-pick.go{opacity:0;pointer-events:none}
+#scene-pick h2{margin:0;font-size:clamp(20px,4.4vmin,34px);letter-spacing:.04em;text-align:center}
+.sp-list{display:flex;gap:clamp(12px,2.6vmin,28px);width:min(1040px,100%);justify-content:center}
+.sp-card{flex:1 1 0;max-width:500px;min-width:0;padding:0 0 clamp(10px,2vmin,18px);display:flex;flex-direction:column;align-items:center;gap:4px;
+  border:5px solid #fff;border-radius:22px;background:#FFF9EC;color:#2A3349;overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.35);transition:transform .16s ease}
+.sp-card:hover{transform:translateY(-4px)}
+.sp-card:active,.sp-card.chosen{transform:scale(.97)}
+.sp-card:focus-visible{outline:5px solid #FFD45C;outline-offset:3px}
+.sp-pic{width:100%;aspect-ratio:16/10;background-size:cover;background-position:center;margin-bottom:clamp(6px,1.4vmin,12px)}
+.sp-gakkyu .sp-pic{background-image:url(assets/scenes/scene_gakkyu.jpg),linear-gradient(#BFDDF5,#E7D3AC)}
+.sp-hoiku  .sp-pic{background-image:url(assets/scenes/scene_hoiku.jpg),linear-gradient(#FCE3B4,#CFE8C4);background-position:50% 6%}
+.sp-card b{font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","BIZ UDPGothic",var(--font);font-weight:800;
+  font-size:clamp(26px,5.4vmin,46px);line-height:1.2;white-space:nowrap}
+.sp-gakkyu b{color:#2C6CB0}
+.sp-hoiku b{color:#C8571F}
+.sp-card small{font-size:clamp(14px,2.4vmin,18px);color:#4A5672;padding:0 8px;text-align:center}
+@media (orientation: portrait){
+  .sp-list{flex-direction:column;align-items:center;width:min(560px,100%)}
+  .sp-card{flex:none;width:100%}
+  .sp-pic{aspect-ratio:auto;height:clamp(150px,27vh,350px)}
+  .sp-card b{font-size:clamp(32px,8.4vw,52px)}
+  .sp-card small{font-size:clamp(15px,3.4vw,20px)}
+}
+@media (max-height: 520px) and (orientation: landscape){ .sp-pic{aspect-ratio:auto;height:46vh} .sp-card{max-width:360px} }
+
+/* ==== 文字のおはなし（保育園。漫画のかわり。manga.js の storyPage）==== */
+.mg-story{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vmin,20px);width:min(820px,100%);left:0;right:0;margin:auto;
+  padding:clamp(14px,3vmin,34px);background:#FFF9EC;color:#2A3349;border-radius:20px;overflow:auto}
+.mg-story h2{margin:0;font-size:clamp(24px,5vmin,40px);line-height:1.3;text-align:center;color:#C8571F}
+.mg-story p{margin:0;font-size:clamp(18px,3.1vmin,25px);line-height:1.8;max-width:30em}
+.ms-img{width:min(560px,100%);max-height:44%;object-fit:cover;border-radius:16px;flex:0 1 auto;min-height:0}
+.ms-faces{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(8px,2vmin,20px)}
+.ms-faces figure{margin:0;display:flex;flex-direction:column;align-items:center}
+.ms-faces figcaption{margin-top:4px;font-size:clamp(15px,2.6vmin,22px);font-weight:800}
+.ms-face{display:block;width:clamp(56px,13vmin,120px);aspect-ratio:1;border-radius:20%;background:#D9E6F5;object-fit:cover}
+.ms-faces.n1 .ms-face{width:clamp(96px,30vmin,240px)}
+.ms-faces.n2 .ms-face{width:clamp(84px,24vmin,190px)}
+.ms-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,1.6vmin,16px)}
+.ms-cards .cpic{width:clamp(52px,13vmin,112px);height:clamp(52px,13vmin,112px)}
+@media (orientation:portrait){
+  .mg-story p{font-size:clamp(19px,4.1vw,28px);line-height:1.85}
+  .mg-story h2{font-size:clamp(26px,6.4vw,44px)}
+  .ms-faces.n6{display:grid;grid-template-columns:repeat(3,auto);gap:14px 22px}
+  .ms-faces.n6 .ms-face{width:clamp(84px,20vw,136px)}
+  .ms-faces.n1 .ms-face{width:clamp(150px,42vw,280px)}
+  .ms-faces.n2 .ms-face{width:clamp(120px,34vw,230px)}
+  .ms-cards{display:grid;grid-template-columns:repeat(3,auto)}
+  .ms-cards .cpic{width:clamp(80px,20vw,136px);height:clamp(80px,20vw,136px)}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .mg-story{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:center;align-content:center;gap:4px 18px;padding:12px 18px;width:100%}
+  .mg-story h2{text-align:left;font-size:22px;align-self:end}
+  .mg-story p{font-size:16px;line-height:1.65;align-self:start;grid-column:2}
+  .mg-story h2{grid-column:2;grid-row:1}
+  .mg-story p{grid-row:2}
+  .mg-story{grid-template-rows:minmax(0,1fr) minmax(0,1.6fr)}
+  .mg-story > :is(.ms-img,.ms-faces,.ms-cards){grid-row:1 / span 2;grid-column:1;max-height:100%}
+  .mg-story:not(:has(.ms-img,.ms-faces,.ms-cards)){grid-template-columns:0 minmax(0,1fr)}
+  .ms-faces.n6{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .ms-faces.n6 .ms-face{width:56px}
+  .ms-faces.n6 figcaption{font-size:13px}
+  .ms-cards{display:grid;grid-template-columns:repeat(3,auto);gap:8px}
+}
+
+/* ==== 大ごまの ことば（絵に文字が入っていない場面だけ）==== */
+.og-word{margin-top:-1.15em;font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","BIZ UDPGothic",var(--font);font-weight:800;
+  font-size:clamp(40px,11vmin,84px);line-height:1.15;color:#fff;-webkit-text-stroke:.16em #C2453B;paint-order:stroke fill;z-index:1}
+.og-withdraw .og-word{-webkit-text-stroke-color:#6B4A8E}
+
+/* ==== おわりの ひとこと（劇の「かぶ」がどうなったか）==== */
+.res-end{margin:0 auto 10px;max-width:26em;font-size:clamp(16px,2.6vmin,21px);line-height:1.7;font-weight:700;color:#FFE9B8}
+
+/* ==== 8人の一覧（#app.eight）。気になる2人は大きく、まわりの6人は小さく ==== */
+.kid.main{border-color:#8E7A4C}
+.kbar.eng i{background:var(--engage) !important}
+.kid.play-kid.main .kbar.eng{margin-top:-1px}
+#app.eight:not([data-phase=prep]) #panel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-content:start}
+#app.eight:not([data-phase=prep]) #panel > .ph{grid-column:1 / -1}
+#app.eight:not([data-phase=prep]) #panel .kid.play-kid{margin:0}
+#app.eight:not([data-phase=prep]) #panel .kid.main{grid-column:1 / -1}
+#app.eight:not([data-phase=prep]) #panel .kid.mini{grid-column:span 3;padding:6px 8px;gap:5px}
+#app.eight #panel .kid.mini .ktop{flex-wrap:nowrap;gap:6px}
+#app.eight #panel .kid.mini .kinfo{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:4px}
+#app.eight #panel .kid.mini .kface{width:32px;height:32px}
+#app.eight #panel .kid.mini .kstat{flex:none;font-size:14px}
+#app.eight[data-phase=event] #panel{display:none}
+@media (min-width: 601px) and (orientation: portrait){
+  #app.eight:not([data-phase=prep]) #panel .kid.main{grid-column:span 3}
+  #app.eight:not([data-phase=prep]) #panel .kid.mini{grid-column:span 2}
+  #app.eight:not([data-phase=prep]) #panel .play-kid.mini .kname{font-size:18px}
+  #app.eight:not([data-phase=prep]) #panel .play-kid.mini .kstat{font-size:17px}
+  #app.eight:not([data-phase=prep]) #panel .play-kid.mini .kbar{height:9px}
+  #app.eight[data-phase=prep] .kids-prep{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #app.eight[data-phase=prep] .kids-prep .kname{font-size:18px}
+}
+@media (max-width: 600px){
+  #app.eight[data-phase=play] #panel{gap:5px}
+  #app.eight[data-phase=play] #panel .kid.main{grid-column:span 3}
+  #app.eight[data-phase=play] #panel .kid.mini{grid-column:span 2;padding:4px 6px;gap:3px}
+  #app.eight[data-phase=play] #panel .kid.mini .kface{width:24px;height:24px}
+  #app.eight[data-phase=play] #panel .kid.mini .kname{font-size:14px}
+  #app.eight[data-phase=play] #panel .kid.mini .kbar{height:7px}
+  #app.eight[data-phase=play] #panel .kid.main .ktop{flex-wrap:nowrap}
+  #app.eight[data-phase=play] #panel .kid.main .kinfo{display:flex}
+  #app.eight[data-phase=play] #panel .kid.main .kstat{flex:none}
+  #app.eight[data-phase=play] #panel .kid.main .kface{width:34px;height:34px}
+  #app.eight[data-phase=prep] .kids-prep{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  #app.eight[data-phase=prep] .kids-prep .kid.slim{padding:4px 5px;gap:5px}
+  #app.eight[data-phase=prep] .kids-prep .kface{width:26px;height:26px}
+  #app.eight[data-phase=prep] .kids-prep .kname{font-size:14px}
+}
+@media (max-height: 520px) and (orientation: landscape){
+  /* 左に2人（2段ぶん）、右に6人を3つずつ2段。横に送らなくても8人ぜんぶ見える */
+  #app.eight[data-phase=play] #panel{display:grid;grid-template-columns:repeat(2,minmax(0,1.35fr)) repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:4px;overflow:hidden}
+  #app.eight[data-phase=play] #panel .kid.main{grid-column:auto;grid-row:1 / span 2;padding:5px 7px;gap:4px;justify-content:center}
+  #app.eight[data-phase=play] #panel .kid.mini{grid-column:auto;padding:2px 6px;gap:2px;justify-content:center;min-height:0}
+  #app.eight[data-phase=play] #panel .kid.mini .kface{display:none}
+  #app.eight[data-phase=play] #panel .kid.mini .kname{font-size:13px;line-height:1.2}
+  #app.eight[data-phase=play] #panel .kid.mini .kstat{font-size:12px;line-height:1.2}
+  #app.eight[data-phase=play] #panel .kid.mini .kbar{height:6px}
+  #app.eight[data-phase=play] #panel .kid.main:has(.kstat) .kface{display:none}      /* ことばが出ているときは、顔より ことばを見せる */
+  #app.eight[data-phase=play] #panel .kid.main .kstat{font-size:12px}
+  #app.eight[data-phase=prep] .kids-prep .kid.slim{min-height:36px}
+}
+
+/* できごとの間は、時間の見出しを小さい窓の中に残さない */
+#app.eight[data-phase=event] .cutin{visibility:hidden}
+#app.eight[data-phase=event] .og-word{margin-top:0;font-size:clamp(17px,4.4vmin,34px);white-space:nowrap}
+/* 小窓の大ごま：頭が切れないよう絵を少し小さくし、名前は右の顔に出ているので省く */
+#app.eight[data-phase=event] .oogoma img{height:64%}
+#app.eight[data-phase=event] .og-name{display:none}
+/* 選択肢の支援カードの絵。.cpic.sm の 11px を引きつぐと約12pxに縮むので、ボタンの文字に合わせる */
+#app.eight[data-phase=event] #choices button .cpic.sm{font-size:inherit}
+/* 大ごまが出ているあいだは、時間割のカットインを重ねない */
+#stage:has(.oogoma.show) .cutin{visibility:hidden}

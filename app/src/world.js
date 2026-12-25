@@ -6,7 +6,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 const MARK = { rest:'z', away:'\u2192', down:'\u25bc', panic:'!!', out:'\u2015' };
 const RING = { yellow:'#F2D53C', pink:'#F29BC4' };
 
-export function createWorld(container, kidsData, supportsData) {
+// room：場面ごとの部屋（保育園は room-hoiku.js）。渡さなければ、下の buildRoom の教室になる
+export function createWorld(container, kidsData, supportsData, room = null) {
   const renderer = new THREE.WebGLRenderer({ antialias:true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -18,7 +19,7 @@ export function createWorld(container, kidsData, supportsData) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#2B3346');
-  scene.add(new THREE.HemisphereLight('#FFF6E8', '#8C7A66', 1.5));
+  const hemi = new THREE.HemisphereLight('#FFF6E8', '#8C7A66', 1.5); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#FFF1DC', 2.2);
   sun.position.set(-4, 9, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left:-9, right:9, top:9, bottom:-9, near:.5, far:30 });
@@ -34,7 +35,7 @@ export function createWorld(container, kidsData, supportsData) {
   };
 
   // ---------- 教室 ----------
-  (function buildRoom(){
+  function buildRoom(){
     for (let i=0;i<10;i++) for (let j=0;j<7;j++) {
       const t = rbox(.98,.1,.98,(i+j)%2?'#D9B98A':'#CDAA78', i+.5,-.05, j+.5,.04); t.castShadow = false;
     }
@@ -54,7 +55,8 @@ export function createWorld(container, kidsData, supportsData) {
       rbox(.5,.45,.06,'#7FB2D9', x,.5,z-1.0,.03);
     }
     rbox(1.3,.72,.6,'#B38A58', 1.9,.36,6.4,.08);                        // 教師机
-  })();
+  }
+  const stage = room ? room.build({ THREE, scene, rbox, mat, hemi, sun }) : buildRoom();
 
   // ---------- 支援カードの置き物 ----------
   const props = {};
@@ -222,6 +224,7 @@ export function createWorld(container, kidsData, supportsData) {
       add(.15,.15,.15,'#E58FB1',.22,.15,.11,.03,tb);
       add(.13,.13,.13,'#F2D53C',.06,.14,.14,.025,tb);
     }
+    room?.props?.[id]?.({ g, add, put, THREE });                    // 場面だけの置き物（保育園の足がたマークなど）
     g.visible = false; props[id] = g; return g;
   }
   supportsData.forEach(s => buildProp(s.id, s.spot[0], s.spot[1]));
@@ -248,7 +251,7 @@ export function createWorld(container, kidsData, supportsData) {
 
   function makePerson(look, adult=false) {
     const g = new THREE.Group();
-    const S = adult ? 1.20 : 1.0;
+    const S = adult ? 1.20 : look.size ?? 1.0;
     const skin = mat(look.skin, .75), hair = mat(look.hair, .8), shirt = mat(look.shirt, .85);
     const part = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x,y,z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
     const body = part(new RoundedBoxGeometry(.46,.44,.32,3,.12), shirt, 0, .40, 0);
@@ -267,6 +270,8 @@ export function createWorld(container, kidsData, supportsData) {
     if (look.style==='pony') tuft(0,-.06,-.28,.16);
     if (look.style==='long') { const o=tuft(0,-.22,-.1,.26); o.scale.set(1,1.2,.7); }
     if (look.style==='bob')  { tuft(-.27,-.14,-.02,.14); tuft(.27,-.14,-.02,.14); }
+    if (look.style==='bun')  { tuft(-.18,.27,-.02,.115); tuft(.18,.27,-.02,.115); }
+    if (look.style==='mush') { const o=tuft(0,.05,-.02,.30); o.scale.set(1.06,.78,1.02); }
     if (look.style==='spike'){ tuft(0,.2,0,.12); tuft(-.14,.17,.04,.09); tuft(.14,.17,.04,.09); }
     // 顔
     const eye = m => new THREE.Mesh(new THREE.SphereGeometry(.055,14,12), m);
@@ -289,7 +294,7 @@ export function createWorld(container, kidsData, supportsData) {
 
   const people = {};
   function addKid(k) {
-    const p = makePerson(k.look);
+    const p = makePerson(room ? { ...k.look, size:room.sizeOf(k) } : k.look);
     const m = markSprite();
     m.sp.position.set(0,1.42,0); p.g.add(m.sp); m.draw(k.name,'', '#8FB7EE');
     scene.add(p.g);
@@ -297,8 +302,8 @@ export function createWorld(container, kidsData, supportsData) {
     // 足元の輪は体に付けず床に置く。座ると体が持ち上がるので、体に付けると宙に浮く
     const ring = new THREE.Mesh(new THREE.RingGeometry(.34,.42,36),
       new THREE.MeshBasicMaterial({ color:RING.yellow, transparent:true, opacity:.8, depthWrite:false }));
-    ring.rotation.x = -Math.PI/2; ring.position.y = .015; ring.visible = false; scene.add(ring);
-    people[k.id] = { ...p, mark:m, ring, ringKind:null, name:k.name, home, pos:[...home], target:null, pose:'sit',
+    ring.rotation.x = -Math.PI/2; ring.position.y = room ? .06 : .015; ring.visible = false; scene.add(ring);
+    people[k.id] = { ...p, mark:m, ring, ringKind:null, name:k.name, home, pos:[...home], target:null, pose:'sit', sitY: room ? .20 * p.S : .20, baseFace:0, lift:0,
                      t:Math.random()*6, ph:Math.random()*6.28, spd:.85+Math.random()*.5 };
     setPose(k.id,'sit');
   }
@@ -306,11 +311,12 @@ export function createWorld(container, kidsData, supportsData) {
 
   // 大人（担任・支援員）
   const teacher = makePerson({ skin:'#F2C9A0', hair:'#2E2A28', style:'bob', shirt:'#4C7A93' }, true);
-  teacher.g.position.set(2.9,0,5.9); teacher.g.rotation.y = Math.PI; scene.add(teacher.g);
+  const T0 = room ? room.teacher.play : { x:2.9, z:5.9, span:1.25 };
+  teacher.g.position.set(T0.x,0,T0.z); teacher.g.rotation.y = Math.PI; scene.add(teacher.g);
   const helper = makePerson({ skin:'#EFC79C', hair:'#3A3330', style:'short', shirt:'#9AA8B8' }, true);
   helper.g.position.set(8.35,0,1.35); scene.add(helper.g);
   const adults = [
-    { ...teacher, base:[2.9,5.9], span:1.25, rate:.42, face:Math.PI, t:0 },
+    { ...teacher, base:[T0.x,T0.z], span:T0.span, rate:.42, face:T0.face ?? Math.PI, t:0 },
   ];
 
   // 支援員の巡回AI（机のあいだを歩き、子の横で少しかがんでのぞき込み・うなずき・指さし、ときどき前で教室を見わたす）
@@ -323,12 +329,19 @@ export function createWorld(container, kidsData, supportsData) {
     mei:    { x:6.00, z:4.55, lx:5.1, lz:5.0, laneZ:3.66 },
     rin:    { x:6.00, z:4.55, lx:6.9, lz:5.0, laneZ:3.66 },
   };
-  const HELPER_HOME = { x:8.35, z:1.35 };
+  const HELPER_HOME = room ? room.helperHome('play') : { x:8.35, z:1.35 };
   const hAi = {
     x: HELPER_HOME.x, z: HELPER_HOME.z, yaw: 0,
     state: 'scan', timer: 2.2, animT: 0, visits: 0, lastKid: null, kidId: null,
     goalFace: 0, action: 'nod',
     wpX: [0,0,0,0], wpZ: [0,0,0,0], wpLen: 0, wpIdx: 0,
+  };
+  // 保育園：通るのは時間ごとの1本の通り道（lane）だけ。子どもの近くまで横に歩いて、そちらを向く
+  let helperKind = 'play';
+  const helperSpot = id => {
+    if (!room) return HELPER_SPOTS[id];
+    const p = people[id], h = room.helperSpot(helperKind, p.home);
+    return { x:h.x, z:h.z, lx:p.home[0], lz:p.home[1], laneZ:h.z };
   };
   function kidPresent(id) {
     const p = people[id];
@@ -338,6 +351,9 @@ export function createWorld(container, kidsData, supportsData) {
   function helperRouteTo(tx, tz, targetLaneZ) {
     // 毎フレーム new しないため固定バッファ wpX / wpZ に経路を積む
     let n = 0;
+    if (room) {                                                     // 先に通り道へ出てから、横に動く
+      hAi.wpX[0] = hAi.x; hAi.wpZ[0] = tz; hAi.wpX[1] = tx; hAi.wpZ[1] = tz; hAi.wpLen = 2; hAi.wpIdx = 0; return;
+    }
     const curLaneZ = hAi.z > 3.1 ? 3.66 : 1.72;
     const push = (px, pz) => {
       if (n > 0 && Math.hypot(hAi.wpX[n-1]-px, hAi.wpZ[n-1]-pz) < .08) return;
@@ -355,17 +371,18 @@ export function createWorld(container, kidsData, supportsData) {
   }
   function helperPickNext() {
     const avail = [];
-    for (const id in HELPER_SPOTS) if (kidPresent(id)) avail.push(id);
+    for (const id in room ? people : HELPER_SPOTS) if (kidPresent(id)) avail.push(id);
     // 2〜3人まわったら一度前方へ戻って教室を見わたす
     const goScan = !avail.length || (hAi.visits >= 2 && (hAi.visits >= 3 || Math.random() < .5));
     if (goScan) {
       hAi.visits = 0; hAi.kidId = null; hAi.state = 'walk_scan';
-      helperRouteTo(HELPER_HOME.x, HELPER_HOME.z, 1.72);
+      const hm = room ? room.helperHome(helperKind) : HELPER_HOME;
+      helperRouteTo(hm.x, hm.z, 1.72);
       return;
     }
     const pool = avail.length > 1 ? avail.filter(id => id !== hAi.lastKid) : avail;
     const pick = pool[Math.floor(Math.random() * pool.length)];
-    const sp = HELPER_SPOTS[pick];
+    const sp = helperSpot(pick);
     hAi.kidId = pick; hAi.lastKid = pick; hAi.visits++;
     hAi.goalFace = Math.atan2(sp.lx - sp.x, sp.lz - sp.z);
     hAi.action = Math.random() < .5 ? 'point' : 'nod';
@@ -436,10 +453,17 @@ export function createWorld(container, kidsData, supportsData) {
   function setPose(id, pose) {
     const p = people[id]; if (!p) return; p.pose = pose;
     const sit = pose === 'sit' || pose === 'down';
-    p.lL.rotation.x = p.lR.rotation.x = sit ? -Math.PI/2 : 0;
-    p.lL.position.set(-.12, sit ? .30 : .12, sit ? .14 : 0);
-    p.lR.position.set( .12, sit ? .30 : .12, sit ? .14 : 0);
-    p.g.position.y = sit ? .20 : 0;
+    const low = pose === 'floor' || pose === 'huddle';                // 床にすわる・ひざをかかえる（保育園）
+    p.lL.rotation.x = p.lR.rotation.x = sit || low ? -Math.PI/2 : 0;
+    p.lL.position.set(-.12, sit ? .30 : low ? .26 : .12, sit ? .14 : low ? .16 : 0);
+    p.lR.position.set( .12, sit ? .30 : low ? .26 : .12, sit ? .14 : low ? .16 : 0);
+    p.g.position.y = sit ? p.sitY : 0;
+    p.eL.scale.y = p.eR.scale.y = pose === 'sleep' ? .14 : 1;          // 寝ている子は目をとじる
+    if (pose !== 'sleep') { p.g.rotation.x = 0; p.mark.sp.position.set(0, 1.42, 0); }
+    else {                                                            // あおむけに寝る。頭は奥（-z）
+      p.g.rotation.set(-Math.PI/2, 0, 0); p.mark.sp.position.set(0, .95, .62);
+      p.aL.rotation.set(0,0,0); p.aR.rotation.set(0,0,0);
+    }
     const ears = pose === 'ears';
     p.aL.rotation.z = ears ? -2.1 : 0; p.aR.rotation.z = ears ? 2.1 : 0;
     p.aL.position.set(ears?-.22:-.27, ears?.74:.46, ears?.02:0);
@@ -451,6 +475,31 @@ export function createWorld(container, kidsData, supportsData) {
   // 朝の会で前に出た日直を、みんなのほうへ向かせるのに使う。
   function setFace(id, a) { const p = people[id]; if (!p) return; p.face = a; if (!p.target) p.g.rotation.y = a ?? 0; }
   function placeAt(id, x, z) { const p = people[id]; if (!p) return; p.pos = [x,z]; p.target = null; p.g.position.x = x; p.g.position.z = z; }
+  // 保育園：その子の いまの場所と向き。home を動かすので、atHome・支援員の動きも付いてくる
+  function setHome(id, x, z, face = 0) {
+    const p = people[id]; if (!p) return;
+    p.home = [x, z]; p.baseFace = face; p.face = face;
+  }
+  function setLift(id, y) { const p = people[id]; if (p) p.lift = y; }     // ふとんの上など、床より高いところ
+  // 時間が変わったとき：家具を入れ替え、先生と支援員の場所も変える。jump なら子どもも一気に移す（園庭への出入り）
+  let roomKind = null;
+  function setRoom(kind) {
+    if (!room || roomKind === kind) return;
+    const moved = roomKind !== null && room.setOf(roomKind) !== room.setOf(kind);
+    roomKind = kind; helperKind = kind;
+    stage.setKind(kind);
+    for (const s of supportsData) {                                 // 置き物も、その時間の家具とぶつからない場所へ
+      const [x, z] = room.propAt(s.id, kind) ?? s.spot; props[s.id].position.set(x, 0, z);
+    }
+    const t = room.teacher[kind] ?? room.teacher.play, a = adults[0];
+    a.base = [t.x, t.z]; a.span = t.span; a.face = t.face ?? Math.PI;
+    a.g.position.z = t.z;
+    const hm = room.helperHome(kind);
+    if (moved) { hAi.x = hm.x; hAi.z = hm.z; }                       // 家具が入れ替わる瞬間に移す（歩かせると、机やふとんを突きぬける）
+    hAi.kidId = null; hAi.visits = 0; hAi.state = 'walk_scan'; helperRouteTo(hm.x, hm.z, 1.72);
+    ringY = room.ringY?.[kind] ?? .06;
+  }
+  let ringY = .06;
   function goHome(id) { const p = people[id]; if (p) walkTo(id, p.home[0], p.home[1]); }
   function atHome(id) { const p = people[id]; return Math.hypot(p.pos[0]-p.home[0], p.pos[1]-p.home[1]) < .12; }
   function setVisible(id, on) { const p = people[id]; if (p) p.g.visible = on; }
@@ -471,18 +520,43 @@ export function createWorld(container, kidsData, supportsData) {
       p.hgrp.rotation.x = .62; p.hgrp.rotation.z = Math.sin(p.t*.5+p.ph)*.02;
       p.aL.rotation.x = -1.35; p.aR.rotation.x = -1.35;
       p.aL.rotation.z = .35;   p.aR.rotation.z = -.35;
-      p.g.rotation.y = 0;
+      p.g.rotation.y = p.baseFace;
+    } else if (p.pose === 'huddle') {                              // ひざをかかえて、顔をふせる
+      p.g.position.y = -.15 * p.S + p.lift;
+      p.hgrp.rotation.x = .72; p.hgrp.rotation.z = Math.sin(p.t*.5+p.ph)*.02;
+      p.aL.rotation.x = p.aR.rotation.x = -1.2;
+      p.aL.rotation.z = .4; p.aR.rotation.z = -.4;
+      if (!moving) p.g.rotation.y = p.baseFace;
+    } else if (p.pose === 'floor') {                               // 床にすわって、聞く・見る・遊ぶ
+      p.g.position.y = -.15 * p.S + p.lift + Math.sin(p.t*1.8)*.005;
+      const w = Math.max(0, Math.sin(p.t * .4 * p.spd + p.ph));
+      p.aL.rotation.x = -.75 + Math.sin(p.t*1.4+p.ph)*.08; p.aR.rotation.x = -.75 + Math.sin(p.t*3.4*p.spd+p.ph)*.3*w;
+      p.aL.rotation.z = p.aR.rotation.z = 0; p.aR.position.x = .27;
+      p.hgrp.rotation.x = .06 + .1*w; p.hgrp.rotation.z = Math.sin(p.t*.7+p.ph)*.07;
+      if (!moving) p.g.rotation.y = p.baseFace + Math.sin(p.t*.42+p.ph)*.08;
+    } else if (p.pose === 'sleep') {                               // 寝息
+      p.g.rotation.set(-Math.PI/2, 0, 0);
+      p.g.position.y = .30 * p.S + p.lift + Math.sin(p.t*1.1+p.ph)*.008;
+      p.hgrp.rotation.set(0, 0, Math.sin(p.t*.12+p.ph)*.25);
+    } else if (p.pose === 'dance') {                               // リズム：その場で体をゆらして、足ぶみ
+      const b = p.t * 4.2;
+      p.g.position.y = Math.abs(Math.sin(b))*.06;
+      p.lL.rotation.x = Math.max(0, Math.sin(b))*-.7; p.lR.rotation.x = Math.max(0, -Math.sin(b))*-.7;
+      p.aL.rotation.x = -.9 + Math.sin(b)*.7; p.aR.rotation.x = -.9 - Math.sin(b)*.7;
+      p.aL.rotation.z = p.aR.rotation.z = 0;
+      p.hgrp.rotation.set(0, 0, Math.sin(b*.5)*.12);
+      p.g.rotation.y = p.baseFace;
     } else if (p.pose === 'sit') {
       const w = Math.max(0, Math.sin(p.t * .33 * p.spd + p.ph));   // 書く → 少し休む をくり返す
       const q = p.t * 4.4 * p.spd + p.ph;
-      p.g.position.y = .20 + Math.sin(p.t*1.8)*.006;
+      p.g.position.y = p.sitY + Math.sin(p.t*1.8)*.006;
       p.aL.rotation.x = -1.05 + Math.sin(p.t*1.6 + p.ph)*.07;      // 紙をおさえる手
       p.aR.rotation.x = -1.15 + Math.sin(q)*.34*w;                 // 書く手
       p.aR.rotation.z =  Math.sin(q*.7)*.16*w;
       p.aR.position.x = .27 - .05*w;
       p.hgrp.rotation.x = .10 + .10*w + Math.sin(p.t*1.1+p.ph)*.03;
       p.hgrp.rotation.z = Math.sin(p.t*.7+p.ph)*.05;
-      p.g.rotation.y = Math.sin(p.t*.42+p.ph)*.06;
+      p.g.rotation.y = p.baseFace + Math.sin(p.t*.42+p.ph)*.06;
     } else if (moving) {
       p.lL.rotation.x = Math.sin(p.t*9)*.6; p.lR.rotation.x = -Math.sin(p.t*9)*.6;
       p.aL.rotation.x = -Math.sin(p.t*9)*.5; p.aR.rotation.x = Math.sin(p.t*9)*.5;
@@ -515,7 +589,7 @@ export function createWorld(container, kidsData, supportsData) {
         } else { p.target = null; p.g.rotation.y = p.face ?? 0; }
       }
       p.g.position.x = p.pos[0]; p.g.position.z = p.pos[1];
-      if (p.ring) { p.ring.position.x = p.pos[0]; p.ring.position.z = p.pos[1]; p.ring.visible = !!p.ringKind && p.g.visible; }
+      if (p.ring) { p.ring.position.x = p.pos[0]; p.ring.position.z = p.pos[1]; if (room) p.ring.position.y = ringY; p.ring.visible = !!p.ringKind && p.g.visible; }
       anim(p, dt, moving);
     }
     for (const a of adults) {
@@ -533,6 +607,7 @@ export function createWorld(container, kidsData, supportsData) {
       a.hgrp.rotation.z = Math.sin(a.t*.8)*.05;
     }
     stepHelper(dt);
+    stage?.step?.(dt, people);
   }
 
   function render() { renderer.render(scene, cam); }
@@ -586,5 +661,5 @@ export function createWorld(container, kidsData, supportsData) {
   }
 
   return { step, render, resize, setPose, setMark, setRing, setProps, walkTo, placeAt, goHome, atHome, setFace,
-           screenOf, setVisible, setHelper, pick, people };
+           screenOf, setVisible, setHelper, pick, people, setHome, setLift, setRoom };
 }

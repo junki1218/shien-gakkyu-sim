@@ -1,7 +1,7 @@
 // OP のあとに出す漫画（12ページ）。タイトル → 漫画 →「詳しいルールを見ますか？」→ あそびかた or 準備。
 // 1ページずつ出し、「次へ」でめくる。☰ の「まんが」から、いつでも読み直せる。
 // 絵は横長 16:9 で、セリフも絵の中に入っている。たて画面では小さくなるので、よこ向きに回して大きく見るボタンを付ける。
-const SKIP = 'shien-sim-app.manga-skip';   // 「次からは出さない」にした印
+import { cardPic, faceTag, quietTaps } from './ui.js';
 const SRC = n => `assets/manga/manga_${String(n + 1).padStart(2, '0')}.webp`;
 
 // 絵が見えない人・読みこめなかったときのための、ページごとのあらすじ
@@ -20,10 +20,13 @@ const ALT = [
   '備えと気づきで守り、何度でも立て直せる。さあ、きょうの1日をはじめよう。',
 ];
 
-export function createManga({ onOpen, onClose, onRules, se = () => {} } = {}) {
+// 場面のデータに STORY（文字のおはなし）があれば、漫画のかわりにそれを1ページずつ出す（保育園）
+export function createManga(D, { onOpen, onClose, onRules, se = () => {} } = {}) {
+  const STORY = D.STORY;
+  const SKIP = STORY ? 'shien-sim-app.story-hoiku-skip' : 'shien-sim-app.manga-skip';   // 「次からは出さない」にした印
   const $ = id => document.getElementById(id);
   const root = $('manga');
-  const last = ALT.length - 1;
+  const last = (STORY ?? ALT).length - 1;
   const imgs = [];
   let i = 0, open = false, asking = false, turn = false, token = 0;
 
@@ -42,11 +45,24 @@ export function createManga({ onOpen, onClose, onRules, se = () => {} } = {}) {
       <h2 id="mg-ask-t">詳しいルールを見ますか？</h2>
       <button class="mg-btn main" id="mg-yes" type="button">ルールを見る</button>
       <button class="mg-btn" id="mg-no" type="button"></button>
-      <label class="mg-never" id="mg-never-l"><input type="checkbox" id="mg-never"> 次から まんがを出さない</label>
+      <label class="mg-never" id="mg-never-l"><input type="checkbox" id="mg-never"> 次から ${D.WORDS.story}を出さない</label>
     </div>`;
   const stage = $('mg-stage');
 
+  // 文字のおはなしの1ページ。絵が読めなかったら、絵の場所ごと消す
+  function storyPage(n) {
+    const s = STORY[n], p = document.createElement('div');
+    p.className = 'mg-page mg-story'; p.complete = true; p.ready = Promise.resolve();
+    p.innerHTML = (s.img ? `<img class="ms-img" src="${s.img}" alt="" draggable="false">` : '')
+      + (s.faces ? `<div class="ms-faces n${s.faces.length}">${s.faces.map(id => `<figure>${faceTag(id, false, 'ms-face')}<figcaption>${D.KIDS.find(k => k.id === id).name}</figcaption></figure>`).join('')}</div>` : '')
+      + (s.cards ? `<div class="ms-cards">${s.cards.map(id => cardPic(id)).join('')}</div>` : '')
+      + `<h2>${s.title}</h2><p>${s.text}</p>`;
+    p.querySelector('.ms-img')?.addEventListener('error', e => e.target.remove());
+    return p;
+  }
+
   function img(n) {
+    if (STORY) return storyPage(n);
     if (!imgs[n]) {
       const m = imgs[n] = new Image();
       m.className = 'mg-page'; m.alt = ALT[n]; m.draggable = false; m.decoding = 'async';
@@ -93,8 +109,8 @@ export function createManga({ onOpen, onClose, onRules, se = () => {} } = {}) {
   function layout() {
     const tall = innerHeight > innerWidth, on = turn && tall;
     root.classList.toggle('turned', on);
-    root.classList.toggle('side', on || (!tall && innerHeight < 560));
-    $('mg-turn').classList.toggle('hidden', !tall);
+    root.classList.toggle('side', !STORY && (on || (!tall && innerHeight < 560)));
+    $('mg-turn').classList.toggle('hidden', !tall || !!STORY);
     $('mg-turn').textContent = on ? 'たてに もどす' : 'よこ向きで大きく見る';
   }
   addEventListener('resize', layout);
@@ -107,6 +123,8 @@ export function createManga({ onOpen, onClose, onRules, se = () => {} } = {}) {
 
   function show({ op = false } = {}) {
     open = true; asking = false; turn = false; i = 0;
+    quietTaps(root, 450);
+    $('app').inert = true;                            // 下の画面のボタンへ Tab で抜けないように
     root.classList.remove('asking', 'hidden');
     $('mg-no').textContent = op ? '見ないで はじめる' : 'とじる';
     $('mg-never-l').classList.toggle('hidden', !op);
@@ -122,6 +140,7 @@ export function createManga({ onOpen, onClose, onRules, se = () => {} } = {}) {
     open = false; token++;
     if ($('mg-never').checked) { try { localStorage.setItem(SKIP, '1'); } catch (e) {} }
     root.classList.add('hidden');
+    quietTaps($('app')); $('app').inert = false;
     stage.replaceChildren();
     onClose && onClose();
   }

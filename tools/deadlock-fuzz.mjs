@@ -5,15 +5,17 @@
 //   B 時計が止まったまま進まない（一時停止していないのに）
 //   C 離席している子に、できごとも「見に行く」も無い時間が続く（＝ただ見ているしかない）
 import { createSim } from '../app/src/sim.js';
-import { SUPPORTS, PREP_POINTS, DAY_MINUTES } from '../app/src/data.js';
+//   うしろに hoiku を付けると保育園の場面で調べる（例：node tools/deadlock-fuzz.mjs 2000 hoiku）
+const D = process.argv.includes('hoiku') ? await import('../app/src/data-hoiku.js') : await import('../app/src/data.js');
+const { SUPPORTS, PREP_POINTS, DAY_MINUTES } = D;
 
-const RUNS = +(process.argv[2] ?? 2000);
+const RUNS = +(process.argv.slice(2).find(a => /^\d+$/.test(a)) ?? 2000);
 const DT = 0.05;
 const rnd = n => Math.floor(Math.random() * n);
 const found = { A:[], B:[], C:[] };
 
 for (let run = 0; run < RUNS; run++) {
-  const sim = createSim();
+  const sim = createSim(D);
   // 予算内でランダムに置く
   for (const sp of [...SUPPORTS].sort(() => Math.random() - .5))
     if (Math.random() < .5) sim.toggle(sp.id);
