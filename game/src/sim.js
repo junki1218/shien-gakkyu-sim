@@ -524,7 +524,7 @@ export function createSim(D = SCHOOL) {
     const h = [];
     if (loss)
       h.push(`保護者から申請のあった${asked.filter(r => !r.ok).map(r => `「${support(r.id).name}」（${kid(r.who).name}さん）`).join('と')}を用意しないまま、1時間目を終えた（−${loss}点）。` +
-             `申し出のあった合理的配慮は、合う・合わないで決めるものではない。負担が重すぎて用意できないときは、理由を伝えて、ほかの方法を保護者と話し合う。`);
+             `本人・保護者と話し合って、用意すると決めていた合理的配慮だった。負担が重すぎて用意できないと分かったときは、理由を伝えて、ほかの方法をもう一度話し合う。`);
     const uncovered = s.kids.filter(k => !k.quiet && fitCount(k) === 0);
     const coolMin = s.log.filter(l => l.cool).reduce((a, l) => a + (l.mins ?? 0), 0);
 

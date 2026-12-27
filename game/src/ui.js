@@ -316,7 +316,7 @@ export function createUI(D, handlers) {
     $('ci-body').innerHTML = `
       <div class="ci-head">${cardPic(id, 'lg')}<h3 id="ci-name">${sp.name}</h3><span class="sc-pt">${sp.cost} pt</span></div>
       <p class="ci-desc">${sp.desc}</p>
-      ${ask ? `<div class="ci-ask"><b>${nameOf(ask.who)}さんの 保護者からの申請</b><p>「${ask.text}」</p><small>用意しないと、おわりの成績で −${REQUEST_LOSS}点</small></div>` : ''}
+      ${ask ? `<div class="ci-ask"><b>${nameOf(ask.who)}さんの 保護者からの申請</b><p>「${ask.text}」</p><small>本人・保護者と話し合って、用意すると決めたもの。用意しないと、おわりの成績で −${REQUEST_LOSS}点</small></div>` : ''}
       <div class="ci-row"><b>効く苦手</b>${sp.tags.map(t => `<span class="sc-tag">${TRAIT_LABEL[t] ?? t}</span>`).join(' ')}</div>
       <div class="ci-row"><b>効く子</b>${fits.length ? fits.map(k => k.name + 'さん').join('・') : W.noFit}</div>
       ${harms.map(k => `<div class="ci-row ci-harm">${k.name}さんには 合わないことがある</div>`).join('')}`;
