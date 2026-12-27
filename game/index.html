@@ -4,20 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2A3349">
-<title>支援学級シミュレーション（たたき台）</title>
+<title>支援学級シミュレーション（体験版）</title>
 <!-- 数値がふわっと出るときの丸文字（M PLUS Rounded 1c・OFL）。使う字だけを読む（text=）ので軽い。
      読めないときは、端末の丸ゴシック → ふつうのゴシックで出る。 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&text=%E5%8F%82%E5%8A%A0%E5%BA%A6%E5%AE%89%E5%BF%83%E6%84%9F%E4%BD%93%E5%8A%9B%2B%E2%88%920123456789TAPOSR%E3%82%BF%E3%83%83%E3%83%97%E3%81%97%E3%81%A6%E3%81%AF%E3%81%98%E3%82%81%E3%82%8B&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&text=%E5%8F%82%E5%8A%A0%E5%BA%A6%E5%AE%89%E5%BF%83%E6%84%9F%E4%BD%93%E5%8A%9B%2B%E2%88%920123456789TAPOSR%E3%82%BF%E3%83%83%E3%83%97%E3%81%97%E3%81%A6%E3%81%AF%E3%81%98%E3%82%81%E3%82%8B%E3%82%A4%E3%83%99%E3%83%B3%E3%83%88%E7%89%B9%E5%88%A5%E6%94%AF%E6%8F%B4%E5%AD%A6%E7%B4%9A%E4%BF%9D%E8%82%B2%E5%9C%92%E3%81%A8%E3%81%B3%E3%81%A0%E3%81%8B%E3%81%9F%E3%81%BE%E3%83%91%E3%83%8B%E3%82%AF&display=swap">
+<link rel="stylesheet" href="style.css?v=202612270945">
 <!-- three.js は CDN から読む。オフラインで使う場合は game/ で `npm install three` して
      下の2行を "./node_modules/three/build/three.module.js" と
      "./node_modules/three/examples/jsm/" に書き換える。 -->
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "./src/audio.js":"./src/audio.js?v=202612270945",
+  "./src/data-trial.js":"./src/data-trial.js?v=202612270945",
+  "./src/data.js":"./src/data.js?v=202612270945",
+  "./src/game.js":"./src/game.js?v=202612270945",
+  "./src/main.js":"./src/main.js?v=202612270945",
+  "./src/manga.js":"./src/manga.js?v=202612270945",
+  "./src/sim.js":"./src/sim.js?v=202612270945",
+  "./src/tutorial.js":"./src/tutorial.js?v=202612270945",
+  "./src/ui.js":"./src/ui.js?v=202612270945",
+  "./src/world.js":"./src/world.js?v=202612270945"
 }}
 </script>
 </head>
@@ -29,36 +39,54 @@
   <div class="ti-name">支援学級シミュレーション</div>
   <div class="ti-spark" aria-hidden="true"><i style="--x:8%;--y:18%;--d:0s;--s:14px"></i><i style="--x:22%;--y:62%;--d:0.7s;--s:10px"></i><i style="--x:36%;--y:10%;--d:1.4s;--s:12px"></i><i style="--x:52%;--y:70%;--d:0.3s;--s:9px"></i><i style="--x:63%;--y:22%;--d:1.9s;--s:13px"></i><i style="--x:78%;--y:56%;--d:1.1s;--s:11px"></i><i style="--x:90%;--y:14%;--d:0.5s;--s:15px"></i><i style="--x:15%;--y:84%;--d:2.2s;--s:10px"></i><i style="--x:46%;--y:40%;--d:1.7s;--s:8px"></i><i style="--x:86%;--y:82%;--d:0.9s;--s:12px"></i></div>
   <div class="ti-tap"><b>TAP TO START</b><small>タップして はじめる</small></div>
+  <div class="ti-trial">体験版：1時間目まで</div>
   <div class="ti-flash"></div>
 </div>
 <div id="app">
 
   <header id="topbar">
     <div class="clock"><span id="clock">8:40</span><span id="now-seg" class="now-seg"></span></div>
-    <div id="timetable" class="timetable"></div>
-    <div class="gauges">
-      <div class="gauge"><span class="glabel">安心感</span>
-        <div class="gbar"><i id="gauge-calm" class="calm"></i></div><span id="gnum-calm" class="gnum">0</span></div>
-      <div class="gauge"><span class="glabel">参加度</span>
-        <div class="gbar"><i id="gauge-engage" class="engage"></i></div><span id="gnum-engage" class="gnum">0</span></div>
-      <div class="gauge"><span class="glabel">先生の体力</span>
-        <div class="gbar"><i id="gauge-stamina" class="stamina"></i></div><span id="gnum-stamina" class="gnum">0</span></div>
+    <div class="tb-main">
+      <div class="tb-row">
+        <div class="gauges">
+          <div class="gauge"><div class="ghead"><span class="glabel">安心感</span><span id="gnum-calm" class="gnum">0</span></div>
+            <div class="gbar"><i id="gauge-calm" class="calm"></i></div></div>
+          <div class="gauge"><div class="ghead"><span class="glabel">参加度</span><span id="gnum-engage" class="gnum">0</span></div>
+            <div class="gbar"><i id="gauge-engage" class="engage"></i></div></div>
+          <div class="gauge"><div class="ghead"><span class="glabel">先生の体力</span><span id="gnum-stamina" class="gnum">0</span></div>
+            <div class="gbar"><i id="gauge-stamina" class="stamina"></i></div></div>
+        </div>
+        <div class="tb-ctrl">
+          <div id="speed" class="speed">
+            <button id="btn-pause" type="button" title="一時停止" aria-label="一時停止">&#10073;&#10073;</button>
+            <button id="btn-fast" type="button" title="2倍速" aria-label="2倍速" aria-pressed="false">&#9654;&#9654;</button>
+          </div>
+          <button id="sound" class="sound on" title="音のオン・オフ" aria-hidden="true" tabindex="-1">&#9834;</button>
+          <button id="help" class="sound" title="あそびかた" aria-hidden="true" tabindex="-1">&#65311;</button>
+          <button id="menu-btn" class="sound menu-btn" title="メニュー" aria-label="メニュー"
+                  aria-expanded="false" aria-controls="menu">&#9776;</button>
+        </div>
+      </div>
     </div>
-    <div id="speed" class="speed">
-      <button data-speed="0" title="一時停止">&#10073;&#10073;</button>
-      <button data-speed="1" class="on" title="ふつう">&#9654;</button>
-      <button data-speed="2" title="2倍速">&#9654;&#9654;</button>
-    </div>
-    <button id="sound" class="sound on" title="音のオン・オフ">&#9834;</button>
-    <button id="help" class="sound" title="あそびかた">&#65311;</button>
-    <!-- スマホでだけ出る。音・あそびかた・時間割・置いた支援をここへ入れる。
-         毎回使う「一時停止」とゲージは外に出したまま（中に隠すと気づかれないため）。 -->
-    <button id="menu-btn" class="sound menu-btn" title="メニュー" aria-label="メニュー"
-            aria-expanded="false" aria-controls="menu">&#9776;</button>
+    <div id="day-progress" class="day-progress" aria-hidden="true"><i id="day-progress-bar"></i></div>
   </header>
 
   <main id="stage">
     <div id="canvas-wrap"></div>
+    <!-- 準備のあいだ、教室の場所に支援カードの一覧を出す。「教室で見る」で引っこめると、置いた小物が並んだ教室が見える -->
+    <section id="cards" class="cards" aria-label="支援カードの一覧">
+      <div class="cards-head"><b>支援カードを えらぶ</b></div>
+      <div class="cards-stage">
+        <button id="card-prev" class="card-nav prev" type="button" aria-label="前のカード">&#8249;</button>
+        <div id="card-grid" class="card-grid"></div>
+        <button id="card-next" class="card-nav next" type="button" aria-label="次のカード">&#8250;</button>
+      </div>
+      <div id="card-pager" class="card-pager" aria-label="カードのいち">
+        <div id="card-dots" class="card-dots"></div>
+        <span id="card-pos" class="card-pos">1 / 12</span>
+      </div>
+    </section>
+    <button id="view-toggle" class="view-toggle" type="button" aria-pressed="false">教室で見る</button>
     <div id="paused-badge" class="hidden">一時停止中</div>
     <div id="phase-badge">準備フェーズ</div>
     <div id="notice" class="hidden"></div>
@@ -66,21 +94,30 @@
     <div id="cutin" class="cutin" aria-live="polite"></div>
     <!-- 大ごま：離席・ふさぎ込み・パニックの瞬間に、約2秒だけ大きく出る絵 -->
     <div id="oogoma" class="oogoma" aria-live="polite"></div>
-    <!-- 対応を選んだあと、数値の変化をその子の頭の上にふわっと出す -->
-    <div id="pops" aria-hidden="true"></div>
   </main>
 
   <aside id="panel"></aside>
 
   <footer id="dialogue">
     <div id="speaker"><canvas id="face" width="112" height="112"></canvas><div id="speaker-name">　</div></div>
+    <div id="ev-faces" aria-hidden="true">
+      <div class="ev-person ev-teacher"><canvas id="ev-face-teacher" width="256" height="256"></canvas><div class="ev-name">先生</div></div>
+      <div id="ev-kids" class="ev-kids"></div>
+    </div>
     <div id="talk"></div>
+    <div id="ev-res" class="ev-res hidden" aria-live="polite"></div>
     <div id="choices"></div>
   </footer>
 
 </div>
 
+<!-- 対応を選んだ直後、数値の上がり下がりを画面全体のまんなかに大きくポップに出す -->
+<div id="bigpops" aria-hidden="true"></div>
+<!-- できごとが始まる前の「イベント」の看板 -->
+<div id="evboard" class="hidden"><div class="eb-sign"><i class="eb-rope"></i><i class="eb-rope r"></i><b>イベント</b></div></div>
 <div id="overlay" class="hidden"><div id="overlay-box"></div></div>
+<!-- OP のあとの漫画（中身は src/manga.js） -->
+<div id="manga" class="hidden" role="dialog" aria-modal="true" aria-label="まんが"></div>
 <div id="tutorial" class="hidden"></div>
 
 <!-- スマホのメニュー（右から出る）。開いているあいだは時間を止める -->
@@ -89,7 +126,9 @@
     <div class="menu-head"><b>メニュー</b><button id="menu-x" class="menu-x" aria-label="閉じる">&times;</button></div>
     <div class="menu-sec">
       <button id="menu-sound" class="menu-row"><span>音</span><em id="menu-sound-st">オン</em></button>
+      <button id="menu-manga" class="menu-row"><span>まんが</span><em>&#8250;</em></button>
       <button id="menu-help" class="menu-row"><span>あそびかた</span><em>&#8250;</em></button>
+      <button id="menu-title" class="menu-row"><span>タイトルに もどる</span><em>&#8250;</em></button>
     </div>
     <div class="menu-sec"><div class="menu-cap">時間割</div><ol id="menu-tt" class="menu-tt"></ol></div>
     <div class="menu-sec"><div class="menu-cap">置いた支援</div><div id="menu-placed" class="placed"></div></div>
@@ -97,6 +136,14 @@
   </div>
 </div>
 
-<script type="module" src="src/main.js"></script>
+<!-- 支援カードのくわしい説明（ⓘ・長押し） -->
+<div id="card-info" class="cinfo hidden" role="dialog" aria-modal="true" aria-labelledby="ci-name">
+  <div class="cinfo-box">
+    <button id="ci-x" class="ci-x" type="button" aria-label="閉じる">&times;</button>
+    <div id="ci-body"></div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js?v=202612270945"></script>
 </body>
 </html>

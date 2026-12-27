@@ -6,7 +6,8 @@
 import { createSim } from '../app/src/sim.js';
 //   どちらも、うしろに hoiku を付けると保育園の場面で測る（例：node tools/balance.mjs full hoiku）
 const HOIKU = process.argv.includes('hoiku');
-const D = HOIKU ? await import('../app/src/data-hoiku.js') : await import('../app/src/data.js');
+//   trial を付けると体験版 game/ で測る
+const D = process.argv.includes('trial') ? await import('../game/src/data-trial.js') : HOIKU ? await import('../app/src/data-hoiku.js') : await import('../app/src/data.js');
 const { SUPPORTS, PREP_POINTS } = D;
 // n=120 を付けると、組み合わせを120通りだけ抜き出して、刻みも粗くして測る（調整のあいだの見当用。十数秒）
 const N = +(process.argv.find(a => /^n=\d+$/.test(a))?.slice(2) ?? 0);

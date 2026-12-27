@@ -5,7 +5,7 @@ python -m http.server だとブラウザが JS をキャッシュしてしまい
 直したのに古いままで動く。ここでは毎回読み直させる。
 
     python devserver.py [ポート番号] [フォルダ]   （既定 8788 app）
-    python devserver.py 8789 game                 体験版（v0.1-trial。見るだけ。直さない）
+    python devserver.py 8789 game                 体験版（tools/build-trial.py で作ったもの）
 """
 import functools
 import http.server

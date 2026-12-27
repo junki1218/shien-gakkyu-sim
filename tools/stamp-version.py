@@ -10,10 +10,11 @@
 #
 #   python tools/stamp-version.py          今の日時で印を付け直す（何度走らせてもよい）
 #   python tools/stamp-version.py check    印がそろっているかだけ見る（終了コード 1 = ずれ）
+#   うしろに game を付けると体験版（ふだんは tools/build-trial.py が呼ぶ）
 import io, re, sys, glob, json, datetime, os
 sys.stdout.reconfigure(encoding='utf-8')
 
-APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
+APP = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game' if 'game' in sys.argv else 'app')
 HTML = os.path.join(APP, 'index.html')
 MODS = sorted(os.path.basename(f) for f in glob.glob(os.path.join(APP, 'src', '*.js')))
 THREE = {
@@ -24,7 +25,7 @@ MAP_RE = re.compile(r'(<script type="importmap">\s*)(\{.*?\})(\s*</script>)', re
 
 t = io.open(HTML, encoding='utf-8').read()
 
-if sys.argv[1:] == ['check']:
+if 'check' in sys.argv:
     imports = json.loads(MAP_RE.search(t).group(2))['imports']
     vs = set(re.findall(r'\?v=(\d+)', t))
     ok = len(vs) == 1 and all(f'./src/{m}' in imports for m in MODS)
