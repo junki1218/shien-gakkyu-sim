@@ -26,7 +26,7 @@ def cut(t, start, end, where):          # start から end の手前までを消
     assert i < j
     return t[:i] + t[j:]
 
-# 1) 部品（JS）。保育園・支援ずかんは入れない
+# 1) 部品（JS）。保育園・支援ずかん・保護者との面談は入れない
 JS = ['audio', 'data', 'game', 'manga', 'sim', 'tutorial', 'ui', 'world']
 EDIT = {
     'sim':   [('を用意しないまま、1日を終えた', 'を用意しないまま、1時間目を終えた'),
@@ -51,7 +51,7 @@ KIDS = re.findall(r"^    id:'(\w+)', name:'[^']+', seat:", texts['data.js'], re.
 assert len(KIDS) == 6, KIDS
 CARDS = re.findall(r"img:'(card_\w+\.png)'", texts['data.js'])
 def keep(d, f):
-    if d == 'scenes': return False
+    if d in ('scenes', 'mendan'): return False
     if d == 'faces':  return f.split('.')[0].split('_')[1] in KIDS + ['teacher']
     if d == 'cards':  return f in CARDS
     return not f.startswith('hoiku_')

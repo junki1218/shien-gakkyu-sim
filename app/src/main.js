@@ -1,8 +1,9 @@
-// 入口：タイトル → 場面をえらぶ → ゲーム（game.js）を始める
+// 入口：タイトル → 場面をえらぶ → ゲーム（game.js）か、保護者との面談（mendan.js）を始める
 import { startGame } from './game.js';
 import { createAudio } from './audio.js';
 import { quietTaps } from './ui.js';
 import { createZukan } from './zukan.js';
+import { createMendan } from './mendan.js';
 import * as GAKKYU from './data.js';
 import * as HOIKU from './data-hoiku.js';
 
@@ -43,7 +44,7 @@ $('app').inert = true;
   t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
 }
 
-// ---- 場面をえらぶ画面（特別支援学級／保育園）----
+// ---- 場面をえらぶ画面（特別支援学級／保育園／保護者との面談）----
 function openPick() {
   const box = $('scene-pick');
   box.classList.remove('hidden');
@@ -69,6 +70,13 @@ function openPick() {
     if (done) return;
     audio.init(); audio.se('page');
     zukan.show(e.currentTarget); box.inert = true;
+  };
+  // 保護者との面談。教室のゲーム（game.js）は使わず、場面えらびの上に重ねて開く。閉じるとここへ戻る
+  const mendan = createMendan({ audio, onClose: () => { box.inert = false; } });
+  $('pick-mendan').onclick = e => {
+    if (done) return;
+    audio.init(); audio.se('start');
+    mendan.show(e.currentTarget); box.inert = true;
   };
   $('pick-gakkyu').focus({ preventScroll:true });
 }

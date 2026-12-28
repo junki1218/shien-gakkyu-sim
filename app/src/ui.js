@@ -166,6 +166,75 @@ export function quietTaps(root, ms = 350) {
   root.quietUntil = performance.now() + ms;
 }
 
+// ---- 数値のポップ（本編と、保護者との面談で共通）----
+// 数値の変化を画面全体のまんなかに大きな丸文字でポップに出す（見るだけ。押す操作はじゃましない）。
+// 項目ごとに 0.12秒ずらし、ぜんぶで約 1.4秒で消える。上がったときだけ星・丸が10個はじける。
+// groups：[{ name, items:[{ label, val, up, cls }] }]／stam：下に小さく出す1項目／names：だれの数かを名前の札で出す
+const BP_SPARKS = [
+  { tx:'-2.05em', ty:'-0.78em', s:'0.22em', r:'-40deg', star:1, sd:0.00 },
+  { tx:'-1.15em', ty:'-0.98em', s:'0.15em', r:'20deg',  star:0, sd:0.03 },
+  { tx:'0.10em',  ty:'-1.02em', s:'0.20em', r:'35deg',  star:1, sd:0.01 },
+  { tx:'1.25em',  ty:'-0.92em', s:'0.16em', r:'-25deg', star:0, sd:0.04 },
+  { tx:'2.10em',  ty:'-0.70em', s:'0.23em', r:'48deg',  star:1, sd:0.02 },
+  { tx:'2.25em',  ty:'0.12em',  s:'0.14em', r:'15deg',  star:0, sd:0.05 },
+  { tx:'1.85em',  ty:'0.82em',  s:'0.21em', r:'-35deg', star:1, sd:0.01 },
+  { tx:'0.55em',  ty:'0.95em',  s:'0.15em', r:'28deg',  star:0, sd:0.04 },
+  { tx:'-0.85em', ty:'0.92em',  s:'0.20em', r:'42deg',  star:1, sd:0.02 },
+  { tx:'-2.15em', ty:'0.62em',  s:'0.15em', r:'-20deg', star:0, sd:0.03 },
+];
+let bigPopT = 0;
+export function clearPopNumbers() {
+  clearTimeout(bigPopT); bigPopT = 0;
+  const box = $('bigpops');
+  if (box) box.replaceChildren();
+}
+export function popNumbers(groups, { stam = null, names = false } = {}) {
+  clearPopNumbers();
+  const box = $('bigpops');
+  const total = groups.reduce((n, g) => n + g.items.length, 0) + (stam ? 1 : 0);
+  if (!box || !total) return;
+
+  const step = 0.12;
+  const dur = Math.max(0.92, +(1.4 - (total - 1) * step).toFixed(2));
+  const fmt = v => v > 0 ? `+${v}` : `\u2212${Math.abs(v)}`;
+  let idx = 0;
+
+  const makeItem = it => {
+    const d = +(idx++ * step).toFixed(2);
+    const sparks = it.up
+      ? `<span class="bp-sparks">${BP_SPARKS.map((sp, i) =>
+          `<i class="bp-spark ${sp.star ? 'star' : 'dot'} c${i % 3}" style="--tx:${sp.tx};--ty:${sp.ty};--s:${sp.s};--rot:${sp.r};--sd:${sp.sd}s"></i>`
+        ).join('')}</span>`
+      : '';
+    const node = el('div', `bp-item ${it.cls} ${it.up ? 'bp-up' : 'bp-down'}${it.stam ? ' bp-stam' : ''}`,
+      `${sparks}<span class="bp-lbl">${it.label}</span><span class="bp-num">${fmt(it.val)}</span>`);
+    node.style.setProperty('--d', `${d}s`);
+    node.style.setProperty('--dur', `${dur}s`);
+    return node;
+  };
+
+  const stageEl = el('div', 'bp-stage');
+  if (groups.length) {
+    const kidsWrap = el('div', `bp-kids${groups.length > 1 ? ' two' : ''}`);
+    for (const g of groups) {
+      const gEl = el('div', 'bp-kid');
+      const startIdx = idx;
+      if (names) {
+        const nm = el('div', 'bp-kname', g.name);
+        nm.style.setProperty('--d', `${+(startIdx * step).toFixed(2)}s`);
+        nm.style.setProperty('--ndur', `${+(dur + (g.items.length - 1) * step).toFixed(2)}s`);
+        gEl.appendChild(nm);
+      }
+      g.items.forEach(it => gEl.appendChild(makeItem(it)));
+      kidsWrap.appendChild(gEl);
+    }
+    stageEl.appendChild(kidsWrap);
+  }
+  if (stam) stageEl.appendChild(makeItem(stam));
+  box.appendChild(stageEl);
+  bigPopT = setTimeout(clearPopNumbers, Math.round((dur + (total - 1) * step + 0.12) * 1000));
+}
+
 export function createUI(D, handlers) {
   useScene(D);
   const stage = $('stage');
@@ -433,31 +502,9 @@ export function createUI(D, handlers) {
     clearTimeout(ogT); ogT = setTimeout(() => c.classList.remove('show'), 2100);
   }
 
-  // 数値の変化を画面全体のまんなかに大きな丸文字でポップに出す（見るだけ。押す操作はじゃましない）。
-  // 項目ごとに 0.12秒ずらし、ぜんぶで約 1.4秒で消える。上がったときだけ星・丸が10個はじける。
-  const BP_SPARKS = [
-    { tx:'-2.05em', ty:'-0.78em', s:'0.22em', r:'-40deg', star:1, sd:0.00 },
-    { tx:'-1.15em', ty:'-0.98em', s:'0.15em', r:'20deg',  star:0, sd:0.03 },
-    { tx:'0.10em',  ty:'-1.02em', s:'0.20em', r:'35deg',  star:1, sd:0.01 },
-    { tx:'1.25em',  ty:'-0.92em', s:'0.16em', r:'-25deg', star:0, sd:0.04 },
-    { tx:'2.10em',  ty:'-0.70em', s:'0.23em', r:'48deg',  star:1, sd:0.02 },
-    { tx:'2.25em',  ty:'0.12em',  s:'0.14em', r:'15deg',  star:0, sd:0.05 },
-    { tx:'1.85em',  ty:'0.82em',  s:'0.21em', r:'-35deg', star:1, sd:0.01 },
-    { tx:'0.55em',  ty:'0.95em',  s:'0.15em', r:'28deg',  star:0, sd:0.04 },
-    { tx:'-0.85em', ty:'0.92em',  s:'0.20em', r:'42deg',  star:1, sd:0.02 },
-    { tx:'-2.15em', ty:'0.62em',  s:'0.15em', r:'-20deg', star:0, sd:0.03 },
-  ];
-  let bigPopT = 0;
-  function clearBigPop() {
-    clearTimeout(bigPopT); bigPopT = 0;
-    const box = $('bigpops');
-    if (box) box.replaceChildren();
-  }
+  const clearBigPop = clearPopNumbers;
   function bigPop(resData) {
-    clearBigPop();
-    const box = $('bigpops');
-    if (!box || !resData) return;
-    const isTwo = resData.kids.length > 1;
+    if (!resData) { clearBigPop(); return; }
     const groups = [];
     for (const k of resData.kids) {
       const items = [];
@@ -474,48 +521,7 @@ export function createUI(D, handlers) {
     const stam = resData.stamina?.cost > 0
       ? { label:'体力', val:-resData.stamina.cost, up:false, cls:'stamina-down', stam:true }
       : null;
-    const total = groups.reduce((n, g) => n + g.items.length, 0) + (stam ? 1 : 0);
-    if (!total) return;
-
-    const step = 0.12;
-    const dur = Math.max(0.92, +(1.4 - (total - 1) * step).toFixed(2));
-    const fmt = v => v > 0 ? `+${v}` : `\u2212${Math.abs(v)}`;
-    let idx = 0;
-
-    const makeItem = it => {
-      const d = +(idx++ * step).toFixed(2);
-      const sparks = it.up
-        ? `<span class="bp-sparks">${BP_SPARKS.map((sp, i) =>
-            `<i class="bp-spark ${sp.star ? 'star' : 'dot'} c${i % 3}" style="--tx:${sp.tx};--ty:${sp.ty};--s:${sp.s};--rot:${sp.r};--sd:${sp.sd}s"></i>`
-          ).join('')}</span>`
-        : '';
-      const node = el('div', `bp-item ${it.cls} ${it.up ? 'bp-up' : 'bp-down'}${it.stam ? ' bp-stam' : ''}`,
-        `${sparks}<span class="bp-lbl">${it.label}</span><span class="bp-num">${fmt(it.val)}</span>`);
-      node.style.setProperty('--d', `${d}s`);
-      node.style.setProperty('--dur', `${dur}s`);
-      return node;
-    };
-
-    const stageEl = el('div', 'bp-stage');
-    if (groups.length) {
-      const kidsWrap = el('div', `bp-kids${groups.length > 1 ? ' two' : ''}`);
-      for (const g of groups) {
-        const gEl = el('div', 'bp-kid');
-        const startIdx = idx;
-        if (isTwo) {
-          const nm = el('div', 'bp-kname', g.name);
-          nm.style.setProperty('--d', `${+(startIdx * step).toFixed(2)}s`);
-          nm.style.setProperty('--ndur', `${+(dur + (g.items.length - 1) * step).toFixed(2)}s`);
-          gEl.appendChild(nm);
-        }
-        g.items.forEach(it => gEl.appendChild(makeItem(it)));
-        kidsWrap.appendChild(gEl);
-      }
-      stageEl.appendChild(kidsWrap);
-    }
-    if (stam) stageEl.appendChild(makeItem(stam));
-    box.appendChild(stageEl);
-    bigPopT = setTimeout(clearBigPop, Math.round((dur + (total - 1) * step + 0.12) * 1000));
+    popNumbers(groups, { stam, names: resData.kids.length > 1 });
   }
 
   // ---- スマホのメニュー ----
