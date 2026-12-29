@@ -3,7 +3,7 @@
 // 使い方
 //   const t = createTalk(NAO);
 //   t.scene()        いまの場面 { no, total, id, title, lines, choices }
-//   t.pick(choice)   返し方をえらぶ → { say, reply, heart, trust, agree, repair, over }
+//   t.pick(choice)   返し方をえらぶ → { say, reply, heart, trust, agree, trap, repair, over }
 //                    trust・agree は実際に動いた数（0〜100 の外へは出ない）。repair があれば、次はその中からえらぶ
 //   t.next()         次の場面へ。終わりなら false
 //   t.result()       { rank, name, comment, ending, trust, agree, low, memo, picks, over }
@@ -44,14 +44,14 @@ export function createTalk(C, { rand = Math.random } = {}) {
       s.repairing = null;
     } else {
       const best = sc.choices.find(x => x.kind === 'good');
-      s.picks.push({ id:sc.id, title:sc.title, kind:c.kind, say:choice.say, heart:c.heart, why:c.why, src:sc.src ?? [],
+      s.picks.push({ id:sc.id, title:sc.title, trap:!!sc.trap, kind:c.kind, say:choice.say, heart:c.heart, why:c.why, src:sc.src ?? [],
         best: c.kind === 'good' ? null : { say:val(best.say), why:best.why }, fix:null });
       s.last = { id:sc.id, kind:c.kind, poor:false };
       if (c.repair && s.trust > 0) s.repairing = s.picks.at(-1);
     }
     if (s.trust <= 0) s.over = true;           // 信頼がなくなったら、面談は後日に持ちこし
     return { kind:c.kind, say:choice.say, reply:val(c.reply), heart:c.heart,
-      trust:s.trust - t0, agree:s.agree - a0, repair:s.repairing ? show(c.repair) : null, over:s.over };
+      trust:s.trust - t0, agree:s.agree - a0, trap:!!sc.trap, repair:s.repairing ? show(c.repair) : null, over:s.over };
   }
 
   function next() {

@@ -422,14 +422,17 @@ export function createMendan({ audio, onClose } = {}) {
     root.querySelector('.md-talk-wrap')?.classList.remove('has-choices');
   }
 
-  function showChoices(list, isRepair) {
+  function showChoices(list, isRepair, trap) {
     waitingChoices = { list, isRepair };
     const wrap = $('md-choices-wrap');
     const box = $('md-choices');
     const note = $('md-repair-note');
     const nextMark = $('md-next-mark');
     if (nextMark) nextMark.classList.add('hidden');
-    if (note) note.classList.toggle('hidden', !isRepair);
+    if (note) {
+      note.textContent = trap ? 'ひっかけ！ 言い方を 立て直せます' : '言い方を 立て直せます';
+      note.classList.toggle('hidden', !isRepair);
+    }
     box.replaceChildren();
     list.forEach((ch, idx) => {
       const b = document.createElement('button');
@@ -454,7 +457,7 @@ export function createMendan({ audio, onClose } = {}) {
     curStep = next;
 
     if (next.type === 'choices') {
-      showChoices(next.list, next.isRepair);
+      showChoices(next.list, next.isRepair, next.trap);
       return;
     }
     if (next.type === 'afterPick') {
@@ -511,24 +514,43 @@ export function createMendan({ audio, onClose } = {}) {
 
     if (next.instant || reducedMotion()) {
       typedLen = fullText.length;
-      txtEl.textContent = fullText;
+      showTyped();
       onTextComplete();
     } else {
       typedLen = 0;
-      txtEl.textContent = '';
+      showTyped();
       startTypingTimer();
     }
     const stageEl = root.querySelector('.md-stage');
     if (stageEl) quietTaps(stageEl, 220);
   }
 
+  // 全文の場所をはじめから取っておき、まだの文字は透明にする。
+  // （文字を足していくと、行の変わり目が途中で動き、打ちかけの言葉が次の行へ飛んで見える）
+  function showTyped() {
+    const txtEl = $('md-text');
+    if (!txtEl) return;
+    if (txtEl.textContent !== fullText || txtEl.childNodes.length !== 1) txtEl.textContent = fullText;
+    const done = typedLen >= fullText.length;
+    if (window.Highlight && CSS.highlights) {        // 文字列を分けずに色だけ変える。分けると区切りで改行がずれることがある
+      if (done) { CSS.highlights.delete('md-yet'); return; }
+      const yet = document.createRange();
+      yet.setStart(txtEl.firstChild, typedLen); yet.setEnd(txtEl.firstChild, fullText.length);
+      CSS.highlights.set('md-yet', new Highlight(yet));
+      return;
+    }
+    if (done) return;                                // 古いブラウザは2つに分けて、うしろを透明にする
+    txtEl.innerHTML = '<span></span><span class="md-yet" aria-hidden="true"></span>';
+    txtEl.firstElementChild.textContent = fullText.slice(0, typedLen);
+    txtEl.lastElementChild.textContent = fullText.slice(typedLen);
+  }
+
   function startTypingTimer() {
     stopTyping();
-    const txtEl = $('md-text');
     typingTimer = setInterval(() => {
       if (logOpen || confirmOpen) return;
-      typedLen++;
-      if (txtEl) txtEl.textContent = fullText.slice(0, typedLen);
+      do typedLen++; while (fullText[typedLen] === '\u2060');   // 見えない「切らない印」では止まらない
+      showTyped();
       if (typedLen >= fullText.length) {
         stopTyping();
         onTextComplete();
@@ -551,8 +573,7 @@ export function createMendan({ audio, onClose } = {}) {
     if (typedLen < fullText.length) {
       stopTyping();
       typedLen = fullText.length;
-      const txtEl = $('md-text');
-      if (txtEl) txtEl.textContent = fullText;
+      showTyped();
       onTextComplete();
       return;
     }
@@ -597,7 +618,7 @@ export function createMendan({ audio, onClose } = {}) {
       { type: 'heart', who: 'parent', pose: null, text: res.heart, instant: false },
     ];
     if (res.repair) {
-      stepQueue.push({ type: 'choices', list: res.repair, isRepair: true });
+      stepQueue.push({ type: 'choices', list: res.repair, isRepair: true, trap: res.trap });
     } else {
       stepQueue.push({ type: 'afterPick' });
     }
@@ -706,7 +727,7 @@ export function createMendan({ audio, onClose } = {}) {
                   <details class="md-pick-item is-${b.cls}"${opened}>
                     <summary>
                       <span class="md-pick-no">${i + 1}.</span>
-                      <span class="md-pick-title">${esc(p.title)}</span>
+                      <span class="md-pick-title">${esc(p.title)}${p.trap ? '<i class="md-pick-trap">ひっかけ</i>' : ''}</span>
                       <span class="md-pick-badge ${b.cls}">${b.label}</span>
                     </summary>
                     <div class="md-pick-body">

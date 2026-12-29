@@ -21,8 +21,10 @@ for (const C of Object.values(CASES)) {
   for (const c of ch) lines.push(...c.reply);
   const says = ch.flatMap(c => all(c.say));
 
-  ok('8場面で、返し方は3つずつ（よい・足りない・こじれる）', C.scenes.length === 8 && C.scenes.every(s => s.choices.map(c => c.kind).sort().join() === 'bad,good,soso'));
+  ok('9場面で、返し方は3つずつ（よい・足りない・こじれる）', C.scenes.length === 9 && C.scenes.every(s => s.choices.map(c => c.kind).sort().join() === 'bad,good,soso'));
   ok('こじれる返し方には、立て直しが2つある', first.every(c => c.kind === 'bad' ? c.repair?.map(r => r.kind).sort().join() === 'good,poor' : !c.repair));
+  const trapAt = C.scenes.findIndex(s => s.trap), trap = C.scenes[trapAt];
+  ok('ひっかけは1問だけ、真ん中を過ぎた6場面目', C.scenes.filter(s => s.trap).length === 1 && trapAt === 5, trap?.title);
   ok('先生のセリフは55字まで', !says.some(t => t.length > 55), says.filter(t => t.length > 55).join(' ／ ') || 'いちばん長い ' + Math.max(...says.map(t => t.length)));
   ok('保護者のセリフは50字まで', !lines.some(l => l[2].length > 50), lines.filter(l => l[2].length > 50).map(l => l[2]).join(' ／ ') || 'いちばん長い ' + Math.max(...lines.map(l => l[2].length)));
   ok('心の声が全部にあり、35字まで', !bad(ch, c => !c.heart || c.heart.length > 35).length, bad(ch, c => !c.heart || c.heart.length > 35).join());
@@ -52,12 +54,15 @@ for (const C of Object.values(CASES)) {
   ok('全部よい返し方なら S', S.rank === 'S' && S.memo.every(m => m.text), show(S));
   ok('足りない返し方ばかりなら C', soso.rank === 'C', show(soso));
   ok('毎回こじれても、毎回立て直せば D にはならない', fixd.rank === 'C' || fixd.rank === 'B', show(fixd));
-  ok('こじれたままだと、途中で後日に持ちこし', worst.over && worst.rank === 'D' && worst.picks.length < 8, `${worst.picks.length}場面目で終わる`);
+  ok('こじれたままだと、途中で後日に持ちこし', worst.over && worst.rank === 'D' && worst.picks.length < C.scenes.length, `${worst.picks.length}場面目で終わる`);
   // 1回だけまちがえても、よい評価がねらえる
   const once = C.scenes.flatMap((_, n) => ['soso', 'bad'].map(k => run((list, t) => list.find(c => c.kind === (t.s.at === n && !t.s.repairing ? k : 'good')))));
   ok('1場面だけ足りない・こじれて立て直した なら、A 以上', once.every(r => 'SA'.includes(r.rank)), once.map(r => r.rank).join(''));
+  // S は、ほぼまちがいなしのときだけ（1場面目の小さなずれだけは取り返せる）
+  ok('まちがえると S は取れない（1場面目だけは取り返せる）', once.slice(2).every(r => r.rank !== 'S'), once.map(r => r.rank).join(''));
+  ok('ひっかけに かかったら、立て直しても S にならない', once[trapAt * 2 + 1].rank !== 'S', show(once[trapAt * 2 + 1]));
   // 信頼だけ・合意だけ高くても、よい評価にはならない
-  ok('評価は、信頼と合意の低いほうで決まる', rankOf(100, 40).rank === 'C' && rankOf(40, 100).rank === 'C' && rankOf(90, 90).rank === 'S');
+  ok('評価は、信頼と合意の低いほうで決まる', rankOf(100, 40).rank === 'C' && rankOf(40, 100).rank === 'C' && rankOf(95, 95).rank === 'S');
   // でたらめに選んだとき
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const cnt = {}; for (let i = 0; i < 4000; i++) { const r = run(l => l[Math.floor(rnd() * l.length)], rnd); cnt[r.over ? 'over' : r.rank] = (cnt[r.over ? 'over' : r.rank] ?? 0) + 1; }
