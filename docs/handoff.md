@@ -26,14 +26,19 @@
 
 ## 2026-12-28：「保護者との面談」（会話ゲーム）を足している
 
-- 企画・決まったこと・根拠・分業は [plan-mendan.md](plan-mendan.md)。最初は1人（はじめて相談する お母さん）だけ遊べて、残り2人は「準備中」
+- 企画・決まったこと・根拠・分業は [plan-mendan.md](plan-mendan.md)。保護者は3人（はじめて相談する お母さん・くわしく調べてきた お父さん・がまんしてほしい お母さん）
 - 台本と点数は `app/src/data-mendan.js`、進行と採点は `app/src/mendan-core.js`、画面は `app/src/mendan.js`＋`style.css` の末尾の節
 - テスト：`node tools/spec-test-mendan.mjs`（文の長さ・正解が文の長さで分からないか・評価の釣り合い）
 - 本編の数字のポップは `ui.js` の `popNumbers` に切り出し、面談と共通にした
 - 体験版には入れない（`tools/build-trial.py` で絵も外している）
-- 絵は11枚そろった（`app/assets/mendan/`。お母さん5・先生4・背景・場面えらび。原寸は `.agent_flow/assets/asset_TASK-023_*`）
+- 絵は21枚（`app/assets/mendan/`。保護者5枚×3人・先生4・背景・場面えらび。原寸は `.agent_flow/assets/asset_TASK-023_*`・`asset_TASK-026_*`）
 - スマホ縦は立ち絵の下が切れて浮いて見えるので、手前に机を置いてかくした（`.md-chars::after`。位置は `--md-ct`・`--md-ch` で立ち絵と連動）
-- 次：1人目を試してもらったあとで、「くわしく調べてきた 保護者」「がまんしてほしい 保護者」の台本を作る
+- 2026-12-29：「文字が小さい・下に寄りすぎ」と言われて直した。縦は 人物 → セリフ → 返し方 の順に上から並べる
+  - 原因は、ブラウザがページを縮小表示していて（幅がおよそ820と、ふつうのスマホの倍）、文字の大きさが固定だったこと。`mendan.js` の `fit()` が画面の大きさに合わせて `#mendan` を丸ごと拡大する（`zoom`）
+  - `#mendan` の中では `vw`・`dvh`・`@media` を使わない。`--md-vw`・`--md-vh`・`--md-vmin` と、`md-tall`・`md-short`・`md-low`・`md-wide` の印を使う
+- 2人目・3人目の絵は TASK-026（`father_*`・`mother2_*` 各5枚）。先生と背景は共通
+  - `mother2_surprise` だけは、AGY の画像上限に当たったので合成で作った（`mother2_normal` のまゆを上げ、`father_surprise` の口を重ねた）
+- 行の変わり目で「が／まん」のように切れる言葉は、`data-mendan.js` の `keepWords()` で切れないようにしている。言葉を足すときは `UNBROKEN` に入れる
 
 ## 2026-12-28：学習会の資料と食い違う文を3か所直した（クロコ）
 

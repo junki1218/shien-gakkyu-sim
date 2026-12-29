@@ -2025,6 +2025,17 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   }
   #scene-pick:has(.sp-list.three) .sp-extra{min-height:46px;padding:6px 18px}
 }
+/* 縮小表示のスマホ・タブレットの縦：画面の大きさに合わせて、カードも文字も大きくする */
+@media (orientation:portrait) and (min-width:560px){
+  #scene-pick:has(.sp-list.three) h2{font-size:min(5.4vw,3.2dvh)}
+  .sp-list.three{width:min(100%,64dvh);gap:2dvh}
+  .sp-list.three .sp-pic{min-height:16dvh}
+  .sp-list.three .sp-card b{font-size:min(6.2vw,3.6dvh)}
+  .sp-list.three .sp-card small{font-size:min(3.9vw,2.2dvh)}
+  #scene-pick:has(.sp-list.three) .sp-extra{min-height:7dvh;padding:8px 28px}
+  #scene-pick:has(.sp-list.three) .sp-extra b{font-size:min(4.6vw,2.6dvh)}
+  #scene-pick:has(.sp-list.three) :is(.sp-extra small,.sp-extra i){font-size:min(3.4vw,1.9dvh)}
+}
 @media (max-height:720px) and (orientation:portrait){
   #scene-pick:has(.sp-list.three){gap:8px}
   .sp-list.three{gap:8px}
@@ -2045,8 +2056,11 @@ img.cpic{object-fit:contain;background:#D9E6F5;border-radius:5px}
   .sp-list.three .sp-card small{font-size:14px;line-height:1.3}
 }
 
-/* 面談のあいだだけ、数値ポップを最前面に出す */
+/* 面談のあいだだけ、数値ポップを最前面に出す。縦の画面では人物のところへ寄せて、セリフにかぶせない（位置は mendan.js） */
 body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
+body:has(#mendan.md-tall:not(.hidden)) #bigpops{bottom:auto;height:var(--md-pop-h,100%);align-items:flex-end;padding-bottom:4px}
+body:has(#mendan.md-tall:not(.hidden)) .bp-item{font-size:min(20vw,10.5dvh)}
+body:has(#mendan.md-tall:not(.hidden)) .bp-kid{gap:0}
 
 #mendan{
   position:fixed;inset:0;z-index:78;background:#1C2740;color:#2A3349;
@@ -2073,7 +2087,7 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
   flex:none;display:flex;align-items:center;gap:10px;
   padding:8px 12px;background:#1C2740;color:#fff;border-bottom:3px solid #FFD45C;
 }
-.md-head h2{flex:1;margin:0;font-size:clamp(18px,3.2vmin,25px);text-align:center;line-height:1.3}
+.md-head h2{flex:1;margin:0;font-size:clamp(18px,calc(var(--md-vmin) * 3.2),25px);text-align:center;line-height:1.3}
 .md-x,.md-back{
   flex:none;min-width:44px;height:44px;padding:0 12px;border-radius:12px;
   border:2px solid rgba(255,255,255,.65);background:transparent;color:#fff;
@@ -2084,13 +2098,13 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
 .md-x:hover,.md-back:hover{background:rgba(255,255,255,.16)}
 .md-body{
   flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
-  padding:clamp(12px,2.6vmin,24px) clamp(12px,3vw,28px) 22px;outline:none;
+  padding:clamp(12px,calc(var(--md-vmin) * 2.6),24px) clamp(12px,calc(var(--md-vw) * 3),28px) 22px;outline:none;
 }
 .md-foot{
   flex:none;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
   padding:10px 14px;background:#F6EDD8;border-top:2px solid #E4D6B6;
 }
-.md-lead{margin:0 0 14px;font-size:clamp(15px,2.2vmin,17px);line-height:1.65;color:#3C4966}
+.md-lead{margin:0 0 14px;font-size:clamp(15px,calc(var(--md-vmin) * 2.2),17px);line-height:1.65;color:#3C4966}
 .md-fiction{margin:16px 0 0;font-size:14px;color:#5A6680;text-align:center}
 
 /* ---- 画面1：保護者をえらぶ ---- */
@@ -2104,7 +2118,7 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
 .md-parent:active:not(:disabled){transform:scale(.98)}
 .md-parent.soon{border-color:#D5C9AE;background:#F4EFE3;color:#626C82;cursor:not-allowed;box-shadow:none}
 .md-p-art{
-  position:relative;height:clamp(126px,22dvh,188px);
+  position:relative;height:clamp(126px,calc(var(--md-vh) * 22),188px);
   background:linear-gradient(180deg,#E5EEF8,#F7E7CE);
   display:flex;align-items:flex-end;justify-content:center;overflow:hidden;
 }
@@ -2127,7 +2141,7 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
 
 /* ---- 画面2：面談の前に ---- */
 .md-intro-card{display:flex;flex-direction:column;gap:14px;max-width:740px;margin:0 auto}
-.md-intro-text{margin:0;font-size:clamp(17px,2.6vmin,20px);line-height:1.7;font-weight:700;color:#1C2740}
+.md-intro-text{margin:0;font-size:clamp(17px,calc(var(--md-vmin) * 2.6),20px);line-height:1.7;font-weight:700;color:#1C2740}
 .md-know,.md-rules{
   background:#fff;border:2px solid #E3D6B8;border-radius:14px;padding:14px 16px;
 }
@@ -2183,7 +2197,7 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
 .md-icon-btn:hover,.md-top-btn:hover{border-color:#8FB7EE;background:#2E3E60}
 .md-sound.on{background:#3A5FA0;border-color:#8FB7EE;color:#fff}
 .md-gauges{
-  flex:0 0 min(360px,36vw);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+  flex:0 0 min(360px,calc(var(--md-vw) * 36));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
 }
 .md-gauges .glabel{font-size:14px;color:#DCE6F5}
 .md-gauges .gnum{
@@ -2209,11 +2223,11 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
   position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;
 }
 .md-char{
-  position:absolute;bottom:0;width:min(38vw,430px);height:min(88%,620px);
+  position:absolute;bottom:0;width:min(calc(var(--md-vw) * 34),430px);height:min(84%,590px);
   transition:filter .22s ease,transform .28s ease;
 }
-.md-char.left{left:clamp(6px,2.5vw,48px)}
-.md-char.right{right:clamp(6px,2.5vw,48px)}
+.md-char.left{left:calc(var(--md-vw) * -1.4)}
+.md-char.right{right:calc(var(--md-vw) * -1.4)}
 .md-char.speaking{filter:brightness(1) drop-shadow(0 8px 18px rgba(12,18,34,.35));z-index:2}
 .md-char.dim{filter:brightness(.72) saturate(.88);z-index:1}
 .md-char.zoom{transform:scale(1.03);transform-origin:50% 26%}
@@ -2247,7 +2261,7 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
   pointer-events:none;
 }
 .md-choices-wrap{
-  width:min(600px,54vw);max-width:100%;margin-bottom:12px;
+  width:min(620px,calc(var(--md-vw) * 49));max-width:100%;margin-bottom:12px;
   display:flex;flex-direction:column;align-items:stretch;gap:8px;
   pointer-events:auto;
 }
@@ -2261,7 +2275,7 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
   display:flex;align-items:flex-start;gap:10px;width:100%;min-height:48px;
   padding:11px 14px;border-radius:14px;border:2.5px solid #FFF9EC;
   background:rgba(28,39,64,.94);color:#FFF9EC;text-align:left;
-  font-size:17px;font-weight:700;line-height:1.45;
+  font-size:19px;font-weight:700;line-height:1.42;
   box-shadow:0 6px 16px rgba(8,14,28,.38);
   transition:background .12s ease,border-color .12s ease;
 }
@@ -2296,7 +2310,7 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
 }
 .md-box.is-heart .md-speaker{background:#7E57A6;border-color:#F0DCFF;color:#fff}
 .md-text{
-  font-size:22px;line-height:1.58;font-weight:700;padding-right:24px;
+  font-size:24px;line-height:1.5;font-weight:700;padding-right:24px;
 }
 .md-next-mark{
   position:absolute;right:16px;bottom:10px;
@@ -2310,7 +2324,7 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
   padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
 }
 .md-modal-box{
-  width:min(640px,100%);max-height:86dvh;display:flex;flex-direction:column;
+  width:min(640px,100%);max-height:calc(var(--md-vh) * 86);display:flex;flex-direction:column;
   background:#FFF9EC;color:#2A3349;border:3px solid #FFD45C;border-radius:18px;
   overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,.48);
 }
@@ -2353,15 +2367,15 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
 
 /* ---- 画面4：結果 (result) ---- */
 .md-res-hero{
-  display:flex;align-items:center;gap:clamp(14px,3vw,26px);
+  display:flex;align-items:center;gap:clamp(14px,calc(var(--md-vw) * 3),26px);
   padding:16px 18px;border-radius:16px;background:#1C2740;color:#FFF9EC;
   border:3px solid #FFD45C;
 }
 .md-res-rank{
-  flex:none;width:clamp(84px,16vmin,118px);height:clamp(84px,16vmin,118px);
+  flex:none;width:clamp(84px,calc(var(--md-vmin) * 16),118px);height:clamp(84px,calc(var(--md-vmin) * 16),118px);
   border-radius:20px;display:grid;place-items:center;
   font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","BIZ UDPGothic",var(--font);
-  font-size:clamp(54px,11vmin,76px);font-weight:800;line-height:1;
+  font-size:clamp(54px,calc(var(--md-vmin) * 11),76px);font-weight:800;line-height:1;
   background:#FFD45C;color:#1C2740;
 }
 .md-res-rank.rank-s{background:linear-gradient(180deg,#FFE27A,#F5B400);color:#1C2740}
@@ -2370,7 +2384,7 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
 .md-res-rank.rank-c{background:#E8CFA0;color:#423010}
 .md-res-rank.rank-d{background:#E7A6A6;color:#4D1919}
 .md-res-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
-.md-res-name{font-size:clamp(19px,3vw,24px);font-weight:800;color:#FFD45C;line-height:1.3}
+.md-res-name{font-size:clamp(19px,calc(var(--md-vw) * 3),24px);font-weight:800;color:#FFD45C;line-height:1.3}
 .md-res-comment{margin:0;font-size:16px;line-height:1.6;color:#EEF3FB}
 .md-res-scores{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
 .md-score{
@@ -2458,132 +2472,126 @@ body:has(#mendan:not(.hidden)) #bigpops{z-index:90}
 .md-res-foot .md-btn{flex:1 1 160px}
 
 /* ---- レスポンシブ：縦画面（390x844・375x667・タブレット縦）---- */
-@media (orientation: portrait){
-  .md-parents{grid-template-columns:1fr;gap:10px}
-  .md-parent{flex-direction:row;align-items:stretch}
-  .md-p-art{flex:0 0 104px;height:auto;min-height:108px}
-  .md-p-info{flex:1;min-width:0;padding:10px 12px}
-  .md-p-top{flex-wrap:wrap}
+#mendan.md-tall .md-parents{grid-template-columns:1fr;gap:10px}
+#mendan.md-tall .md-parent{flex-direction:row;align-items:stretch}
+#mendan.md-tall .md-p-art{flex:0 0 104px;height:auto;min-height:108px}
+#mendan.md-tall .md-p-info{flex:1;min-width:0;padding:10px 12px}
+#mendan.md-tall .md-p-top{flex-wrap:wrap}
 
-  /* 上の帯：2段（1段目: 操作と題 / 2段目: 2ゲージ） */
-  .md-top{
-    flex-direction:column;align-items:stretch;gap:6px;
-    padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));
-  }
-  .md-top-row{gap:8px}
-  .md-scene-head{font-size:16px}
-  .md-gauges{flex:none;width:100%;gap:10px}
-  .md-gauges .gnum{font-size:18px}
-  .md-gauges .gbar{height:10px}
-
-  /* 立ち絵：上端から固定配置。箱がのびても動かない・顔（あごまで）がかくれない */
-  .md-stage{--md-ct:6px;--md-ch:clamp(260px,44dvh,400px)}
-  .md-char{
-    top:var(--md-ct);bottom:auto;
-    width:52%;height:var(--md-ch);
-  }
-  /* 手前の机：立ち絵の下の切れ目をかくす（選択肢が出ていない間も、体が宙に浮いて見えないように） */
-  .md-chars::after{
-    content:"";position:absolute;z-index:3;left:0;right:0;bottom:0;
-    top:calc(var(--md-ct) + var(--md-ch) - 12px);
-    border-top:5px solid #F0CB97;
-    background:
-      linear-gradient(180deg,rgba(90,52,20,.30) 0,rgba(90,52,20,0) 16px),
-      repeating-linear-gradient(180deg,rgba(120,72,30,.07) 0 2px,transparent 2px 19px),
-      linear-gradient(180deg,#DDAE74 0%,#CB9659 55%,#B27E46 100%);
-    box-shadow:0 -5px 12px rgba(40,24,10,.26);
-  }
-  .md-char.left{left:-2%}
-  .md-char.right{right:-2%}
-  .md-fb-face{top:14%;height:30%}
-
-  .md-ui{
-    gap:8px;
-    padding:0 max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
-  }
-  .md-choices-wrap{width:100%;gap:6px;margin-bottom:10px}
-  .md-choices{gap:6px}
-  .md-choice{min-height:46px;padding:9px 12px;font-size:16px;line-height:1.38;border-radius:12px}
-  .md-box{min-height:104px;padding:18px 16px 14px;border-radius:16px}
-  .md-speaker{top:-15px;left:12px;padding:2px 13px;font-size:14px}
-  .md-text{font-size:18px;line-height:1.48;padding-right:20px}
-
-  .md-res-hero{flex-direction:column;text-align:center;gap:10px;padding:14px}
-  .md-res-scores{justify-content:center}
-  .md-memo-list > div{grid-template-columns:1fr;gap:2px}
+/* 上の帯：2段（1段目: 操作と題 / 2段目: 2ゲージ） */
+#mendan.md-tall .md-top{
+  flex-direction:column;align-items:stretch;gap:6px;
+  padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));
 }
+#mendan.md-tall .md-top-row{gap:8px}
+#mendan.md-tall .md-scene-head{font-size:16px}
+#mendan.md-tall .md-gauges{flex:none;width:100%;gap:10px}
+#mendan.md-tall .md-gauges .gnum{font-size:18px}
+#mendan.md-tall .md-gauges .gbar{height:10px}
+
+/* 立ち絵：上端から固定配置。箱がのびても動かない・顔（あごまで）がかくれない */
+/* 上から 人物 → 机の上のセリフ → 返し方。読む順に並べ、下のはしに寄せない */
+#mendan.md-tall .md-stage{--md-ct:6px;--md-ch:clamp(190px,calc(var(--md-vh) * 100 - 566px),340px)}
+#mendan.md-tall .md-char{
+  top:var(--md-ct);bottom:auto;
+  width:52%;height:var(--md-ch);
+}
+/* 手前の机：立ち絵の下の切れ目をかくす（選択肢が出ていない間も、体が宙に浮いて見えないように） */
+#mendan.md-tall .md-chars::after{
+  content:"";position:absolute;z-index:3;left:0;right:0;bottom:0;
+  top:calc(var(--md-ct) + var(--md-ch) - 12px);
+  border-top:5px solid #F0CB97;
+  background:
+    linear-gradient(180deg,rgba(90,52,20,.30) 0,rgba(90,52,20,0) 16px),
+    repeating-linear-gradient(180deg,rgba(120,72,30,.07) 0 2px,transparent 2px 19px),
+    linear-gradient(180deg,#DDAE74 0%,#CB9659 55%,#B27E46 100%);
+  box-shadow:0 -5px 12px rgba(40,24,10,.26);
+}
+#mendan.md-tall .md-char.left{left:-2%}
+#mendan.md-tall .md-char.right{right:-2%}
+#mendan.md-tall .md-fb-face{top:14%;height:30%}
+
+#mendan.md-tall .md-ui{
+  top:calc(var(--md-ct) + var(--md-ch) - 4px);justify-content:flex-start;gap:11px;overflow-y:auto;scrollbar-width:none;
+  padding:18px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+}
+#mendan.md-tall .md-choices-wrap{order:2;width:100%;gap:6px;margin:0}
+#mendan.md-tall .md-choices{gap:7px}
+#mendan.md-tall .md-choice{min-height:50px;padding:9px 12px;font-size:18.5px;line-height:1.34;border-radius:13px}
+#mendan.md-tall .md-box{order:1;flex:none;min-height:124px;padding:21px 16px 12px;border-radius:16px}
+#mendan.md-tall .md-speaker{top:-16px;left:12px;padding:2px 14px;font-size:16px}
+#mendan.md-tall .md-text{font-size:21.5px;line-height:1.44;padding-right:14px}
+
+#mendan.md-tall .md-res-hero{flex-direction:column;text-align:center;gap:10px;padding:14px}
+#mendan.md-tall .md-res-scores{justify-content:center}
+#mendan.md-tall .md-memo-list > div{grid-template-columns:1fr;gap:2px}
 
 /* 背の低いスマホ縦（375x667）：選択肢3つでも顔が確実に見えるよう詰める */
-@media (max-width:420px) and (max-height:700px) and (orientation:portrait){
-  .md-top{gap:4px;padding-bottom:6px}
-  .md-icon-btn,.md-top-btn{height:44px}
-  .md-stage{--md-ct:4px;--md-ch:244px}
-  .md-fb-face{top:14%;height:30%}
-  .md-ui{gap:6px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
-  .md-choices-wrap{margin-bottom:10px}
-  .md-choices{gap:5px}
-  .md-choice{min-height:44px;padding:7px 10px;font-size:16px;line-height:1.3}
-  .md-box{min-height:86px;padding:15px 14px 11px}
-  .md-text{font-size:18px;line-height:1.38}
-}
+#mendan.md-short .md-top{gap:4px;padding-bottom:6px}
+#mendan.md-short .md-icon-btn,#mendan.md-short .md-top-btn{height:44px}
+#mendan.md-short .md-stage{--md-ct:4px;--md-ch:clamp(136px,calc(var(--md-vh) * 100 - 493px),214px)}
+#mendan.md-short .md-fb-face{top:14%;height:30%}
+#mendan.md-short .md-ui{gap:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#mendan.md-short .md-choices{gap:5px}
+#mendan.md-short .md-choice{min-height:46px;padding:7px 10px;font-size:17px;line-height:1.28}
+#mendan.md-short .md-box{min-height:104px;padding:18px 14px 10px}
+#mendan.md-short .md-text{font-size:19.5px;line-height:1.38}
 
 /* ---- レスポンシブ：横向きの低い画面（844x390）----
    左右の端に立ち絵、まんなかに返し方、下にセリフの箱 */
-@media (max-height:520px) and (orientation:landscape){
-  .md-head{padding:5px 10px}
-  .md-body{padding:10px 16px 14px}
-  .md-foot{padding:7px 12px}
-  .md-parents{gap:10px}
-  .md-p-art{height:92px}
-  .md-p-info{padding:8px 10px;gap:4px}
-  .md-p-top b{font-size:15px}
-  .md-start{min-height:46px;font-size:18px;padding:8px 24px}
+#mendan.md-low .md-head{padding:5px 10px}
+#mendan.md-low .md-body{padding:10px 16px 14px}
+#mendan.md-low .md-foot{padding:7px 12px}
+#mendan.md-low .md-parents{gap:10px}
+#mendan.md-low .md-p-art{height:92px}
+#mendan.md-low .md-p-info{padding:8px 10px;gap:4px}
+#mendan.md-low .md-p-top b{font-size:15px}
+#mendan.md-low .md-start{min-height:46px;font-size:18px;padding:8px 24px}
 
-  /* 上の帯：1行にまとめる */
-  .md-top{
-    flex-direction:row;gap:8px;
-    padding:4px max(10px,env(safe-area-inset-right)) 5px max(10px,env(safe-area-inset-left));
-  }
-  .md-icon-btn,.md-top-btn{height:44px;min-width:44px;font-size:14px}
-  .md-scene-head{font-size:15px}
-  .md-gauges{flex:0 0 240px;gap:8px}
-  .md-gauges .glabel{font-size:14px}
-  .md-gauges .gnum{font-size:17px}
-  .md-gauges .gbar{height:8px}
-
-  /* 左右の端に立ち絵 */
-  .md-char{
-    top:auto;bottom:0;
-    width:clamp(160px,23vw,210px);height:96%;
-  }
-  .md-char.left{left:max(2px,env(safe-area-inset-left))}
-  .md-char.right{right:max(2px,env(safe-area-inset-right))}
-  .md-fb-face{top:15%;height:31%}
-
-  /* まんなかに返し方、下にセリフの箱 */
-  .md-ui{
-    gap:6px;
-    padding:0 max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
-  }
-  .md-choices-wrap{
-    width:min(480px,calc(100% - 336px));gap:4px;margin-bottom:8px;
-  }
-  .md-repair-note{font-size:14px;padding:2px 12px}
-  .md-choices{gap:5px}
-  .md-choice{min-height:44px;padding:6px 10px;font-size:16px;line-height:1.28;border-radius:10px}
-  .md-ch-num{width:22px;height:22px;font-size:14px}
-  .md-box{
-    width:min(820px,100%);min-height:70px;
-    padding:12px 16px 10px;border-radius:14px;border-width:2.5px;
-  }
-  .md-speaker{top:-14px;left:14px;padding:1px 12px;font-size:14px}
-  .md-text{font-size:18px;line-height:1.38;padding-right:20px}
-  .md-next-mark{right:12px;bottom:8px;font-size:14px}
-
-  .md-res-hero{padding:10px 14px;gap:14px}
-  .md-res-rank{width:76px;height:76px;font-size:48px}
-  .md-res-foot .md-btn{min-height:44px;padding:8px 12px;font-size:15px}
+/* 上の帯：1行にまとめる */
+#mendan.md-low .md-top{
+  flex-direction:row;gap:8px;
+  padding:4px max(10px,env(safe-area-inset-right)) 5px max(10px,env(safe-area-inset-left));
 }
+#mendan.md-low .md-icon-btn,#mendan.md-low .md-top-btn{height:44px;min-width:44px;font-size:14px}
+#mendan.md-low .md-scene-head{font-size:15px}
+#mendan.md-low .md-gauges{flex:0 0 240px;gap:8px}
+#mendan.md-low .md-gauges .glabel{font-size:14px}
+#mendan.md-low .md-gauges .gnum{font-size:17px}
+#mendan.md-low .md-gauges .gbar{height:8px}
+
+/* 左右の端に立ち絵 */
+#mendan.md-low .md-char{
+  top:auto;bottom:0;
+  width:clamp(160px,calc(var(--md-vw) * 23),210px);height:96%;
+}
+#mendan.md-low .md-char.left{left:max(2px,env(safe-area-inset-left))}
+#mendan.md-low .md-char.right{right:max(2px,env(safe-area-inset-right))}
+#mendan.md-low .md-fb-face{top:15%;height:31%}
+
+/* まんなかに返し方、下にセリフの箱 */
+#mendan.md-low .md-ui{
+  gap:6px;
+  padding:0 max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+}
+#mendan.md-low .md-choices-wrap{
+  width:min(480px,calc(100% - 336px));gap:4px;margin-bottom:8px;
+}
+#mendan.md-low .md-repair-note{font-size:14px;padding:2px 12px}
+#mendan.md-low .md-choices{gap:5px}
+#mendan.md-low .md-choice{min-height:44px;padding:6px 10px;font-size:17px;line-height:1.26;border-radius:10px}
+#mendan.md-low .md-ch-num{width:22px;height:22px;font-size:14px}
+#mendan.md-low .md-box{
+  width:min(820px,100%);min-height:70px;
+  padding:12px 16px 10px;border-radius:14px;border-width:2.5px;
+}
+#mendan.md-low .md-speaker{top:-14px;left:14px;padding:1px 12px;font-size:14px}
+#mendan.md-low .md-text{font-size:20px;line-height:1.34;padding-right:20px}
+#mendan.md-low .md-next-mark{right:12px;bottom:8px;font-size:14px}
+
+#mendan.md-low .md-res-hero{padding:10px 14px;gap:14px}
+#mendan.md-low .md-res-rank{width:76px;height:76px;font-size:48px}
+#mendan.md-low .md-res-foot .md-btn{min-height:44px;padding:8px 12px;font-size:15px}
 
 @media (prefers-reduced-motion:reduce){
   .md-char,.md-parent,.md-start,.md-choice,.md-pick-item summary::after{transition:none}

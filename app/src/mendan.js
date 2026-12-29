@@ -1,11 +1,11 @@
 // 保護者との面談（会話ゲーム）の画面。台本は data-mendan.js、進行と採点は mendan-core.js。
 // 場面えらび（#scene-pick）の上に重ねて開き、閉じると場面えらびへ戻る。
-import { PARENTS, CASES, MENDAN_SOURCES } from './data-mendan.js';
+import { PARENTS, CASES, MENDAN_SOURCES, keepWords } from './data-mendan.js';
 import { createTalk } from './mendan-core.js';
 import { popNumbers, clearPopNumbers, quietTaps } from './ui.js';
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+const esc = s => keepWords(s).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // 無地の人の影（準備中の保護者・立ち絵が読めないときの保護者の代わり）
@@ -29,6 +29,10 @@ const cite = s => `<li><a href="${s.url}" target="_blank" rel="noopener noreferr
   <small>${esc(s.who)}${s.year ? `（${esc(s.year)}）` : ''}「${esc(s.title)}」</small></li>`;
 
 const CHAR_MS = 28;
+
+// 画面の形ごとの、もとの大きさ（これより大きい画面では、文字も箱もまとめて拡大する）。
+// スマホのブラウザがページを縮小して表示していても、文字が小さくならないようにするため
+const SHAPES = { 'md-tall':[400, 740], 'md-low':[844, 380], 'md-wide':[1100, 640] };
 
 export function createMendan({ audio, onClose } = {}) {
   const root = $('mendan');
@@ -57,6 +61,25 @@ export function createMendan({ audio, onClose } = {}) {
   const loadedPoses = { t: new Set(), p: new Set() };
   let poseImgs = { t: {}, p: {} };
   let curPose = { t: 'normal', p: 'worry' };
+
+  function fit() {
+    const w = innerWidth, h = innerHeight, touch = matchMedia('(pointer: coarse)').matches;
+    const shape = h >= w ? 'md-tall' : h <= 520 || (touch && w / h >= 1.8) ? 'md-low' : 'md-wide';
+    const [bw, bh] = SHAPES[shape];
+    const k = CSS.supports('zoom', '2') ? Math.max(1, Math.min(w / bw, h / bh)) : 1;
+    for (const c of Object.keys(SHAPES)) root.classList.toggle(c, c === shape);
+    root.classList.toggle('md-short', shape === 'md-tall' && h / k < 739);
+    root.style.zoom = k;
+    root.style.setProperty('--md-vw', `${w / k / 100}px`);
+    root.style.setProperty('--md-vh', `${h / k / 100}px`);
+    root.style.setProperty('--md-vmin', `${Math.min(w, h) / k / 100}px`);
+    placePops();
+  }
+  // 縦の画面では、数字のポップを人物の高さにそろえる
+  function placePops() {
+    const ui = root.querySelector('.md-ui');
+    if (ui) document.body.style.setProperty('--md-pop-h', `${Math.round(ui.getBoundingClientRect().top)}px`);
+  }
 
   function stopTyping() {
     if (typingTimer) { clearInterval(typingTimer); typingTimer = 0; }
@@ -109,7 +132,7 @@ export function createMendan({ audio, onClose } = {}) {
               <button class="md-parent${p.ready ? '' : ' soon'}" type="button" data-id="${esc(p.id)}"${p.ready ? '' : ' disabled'}>
                 <span class="md-p-art">
                   ${SILHOUETTE_SVG}
-                  ${p.ready ? `<img class="md-p-img" src="assets/mendan/mother_normal.webp" alt="" decoding="async">` : ''}
+                  ${p.ready ? `<img class="md-p-img" src="assets/mendan/${CASES[p.id]?.imgPrefix ?? 'mother'}_normal.webp" alt="" decoding="async">` : ''}
                 </span>
                 <span class="md-p-info">
                   <span class="md-p-top">
@@ -205,7 +228,7 @@ export function createMendan({ audio, onClose } = {}) {
     loadedPoses.t.clear();
     loadedPoses.p.clear();
     poseImgs = { t: {}, p: {} };
-    curPose = { t: 'normal', p: 'worry' };
+    curPose = { t: 'normal', p: C.poses.p[0] };
 
     const pPrefix = C.imgPrefix ?? 'mother';
 
@@ -281,6 +304,7 @@ export function createMendan({ audio, onClose } = {}) {
       </div>`;
 
     updateSoundBtn();
+    placePops();
     preloadStandingArt(C, pPrefix);
 
     $('md-x').onclick = () => { se('click'); openConfirm($('md-x')); };
@@ -482,7 +506,7 @@ export function createMendan({ audio, onClose } = {}) {
     const displayText = isHeart ? `（${next.text}）` : next.text;
     logs.push({ who: isHeart ? 'heart' : next.who, name: speakerName, text: displayText });
 
-    fullText = displayText;
+    fullText = keepWords(displayText);
     markEl.classList.add('hidden');
 
     if (next.instant || reducedMotion()) {
@@ -637,7 +661,8 @@ export function createMendan({ audio, onClose } = {}) {
     clearPopNumbers();
     setView('result');
 
-    const srcList = Object.values(MENDAN_SOURCES);
+    const used = new Set(curCase.scenes.flatMap(s => s.src ?? []));
+    const srcList = Object.entries(MENDAN_SOURCES).filter(([k]) => used.has(k)).map(([, s]) => s);
     const rankCls = `rank-${r.rank.toLowerCase()}`;
 
     root.innerHTML = `
@@ -736,6 +761,7 @@ export function createMendan({ audio, onClose } = {}) {
     open = true;
     from = btn ?? null;
     root.classList.remove('hidden');
+    fit();
     audio?.setMode('title');
     showPick();
   }
@@ -753,6 +779,7 @@ export function createMendan({ audio, onClose } = {}) {
     from?.focus({ preventScroll: true });
   }
 
+  addEventListener('resize', () => { if (open) fit(); });
   addEventListener('keydown', e => {
     if (!open) return;
     if (e.key === 'Escape') {
